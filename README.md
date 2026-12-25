@@ -159,8 +159,9 @@ vai na própria curva de torque. Usado no S2000 e no NSX.
 Copiados de 14 gravações de carros estalando. Um sopro de ruído, que era o que havia, não
 tem nada do que elas mostram (`PopVoice`):
 
-- **Forma**: vários picos secos nos primeiros 5 a 10 ms e, atrás, um balanço grave de 60 a
-  110 Hz que leva uns 50 ms para morrer. O grave sai do comprimento do cano.
+- **Forma**: vários picos secos nos primeiros 5 a 10 ms e, atrás, um baque curto sem nota.
+  As gravações têm um grave mais longo ali, mas recriado com senoide ele virava bumbo de
+  sintetizador ("tuuum"). Por isso nada abaixo de 340 Hz sai do estouro.
 - **Força**: varia mais de 12 dB. Muitos estalinhos, poucos estouros.
 - **Ritmo**: o combustível que não queimou é um estoque. Enche puxando e, ao soltar o pé,
   vem uma rajada que rareia até o silêncio. Um estouro acende o próximo. No 2-step é um

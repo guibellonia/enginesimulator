@@ -706,7 +706,7 @@ const MAX_DELAY = 4096;
    que volta, estalo por corte e agudo extra na ponteira. */
 const CUT_K = 1 - Math.exp(-1 / (0.0022 * SR));
 const RELIGHT_K = Math.exp(-1 / (0.030 * SR));
-const POP_GAIN = 0.27, START_GAIN = 0.056;
+const RUMBLE_REF = -32, POP_GAIN = 0.31, START_GAIN = 0.056;
 const CUT_KICK = 0.70, CUT_TAP = 0.42, CUT_OPEN = 2.8;
 
 /* -----------------------------------------------------------------
@@ -1020,57 +1020,89 @@ class TurboVoice {
  * entra no cano, para ele responder junto.
  * ================================================================= */
 const POP_MODES = [   // o quebrado do estalo: [Hz, queda em ms, peso]
-  [620, 3.6, 0.95], [1080, 4.2, 1.15], [1900, 3.8, 1.00]
+  [840, 4.0, 0.42], [1520, 3.4, 0.42]
 ];
-const POP_N = POP_MODES.length, POP_THUD = 5, POP_HP = 340;
+/* O corpo: ruido em oito faixas largas, cada uma com a queda medida.
+   [Hz, queda do estalo em ms, peso, queda da cauda em ms, peso da cauda] */
+const POP_BANDS = [
+  [63, 13.1, 0.00576, 40, 0.0965],
+  [127, 4.03, 0.372, 40, 0.00378],
+  [252, 13.7, 0.149, 26, 0.00246],
+  [502, 3.45, 0.132, 22, 0.00095],
+  [996, 7.24, 0.0288, 20, 0.00075],
+  [1979, 12, 0.0256, 18, 0.000504],
+  [3959, 5.82, 0.0194, 16, 0.00035],
+  [7848, 10.3, 0.0014, 14, 0.00035]
+];
+const POP_N = POP_MODES.length, POP_B = POP_BANDS.length;
 class PopVoice {
   constructor(seed) {
     this.rng = new Rng(seed); this.v = [];
-    for (let i = 0; i < 6; i++) this.v.push({ on: 0, re: new Float64Array(POP_N), im: new Float64Array(POP_N), c: new Float64Array(POP_N), s: new Float64Array(POP_N), spikes: new Float64Array(16), n: 0, t: 0, nz: 0, dec: 0, hp: 0, pan: 0.5, k: 0, sh: 0, th: 0, thDec: 0, lo1: 0, lo2: 0, lo3: 0 });
-    this.i = 0; this.L = 0; this.R = 0; this.core = 0; this.lpL = new LP1(9000); this.lpR = new LP1(9000); this.hp = [0, 1, 2, 3].map(() => new HP1(POP_HP)); this.low = 0.02; this.two = false; this.mute = 0; this.snap = 1;
+    const arr = (n) => new Float64Array(n);
+    for (let i = 0; i < 6; i++) {
+      this.v.push({ on: 0, t: 0, k: 0, pan: 0.5, n: 0, sh: 0, hold: 0, spikes: arr(16),
+        re: arr(POP_N), im: arr(POP_N), c: arr(POP_N), s: arr(POP_N),
+        a1: arr(POP_B), a2: arr(POP_B), a3: arr(POP_B), z1: arr(POP_B), z2: arr(POP_B),
+        e: arr(POP_B), d: arr(POP_B), e2: arr(POP_B), d2: arr(POP_B) });
+    }
+    this.i = 0; this.L = 0; this.R = 0; this.core = 0; this.lpL = new LP1(9000); this.lpR = new LP1(9000); this.hpL = new HP1(38); this.hpR = new HP1(38);
+    this.pipe = 1; this.two = false; this.mute = 0; this.snap = 1;
   }
-  reset() { for (const v of this.v) { v.on = 0; v.re.fill(0); v.im.fill(0); v.nz = 0; v.sh = 0; } this.L = this.R = this.core = 0; this.lpL.reset(); this.lpR.reset(); for (const f of this.hp) f.reset(); }
+  reset() {
+    for (const v of this.v) { v.on = 0; v.re.fill(0); v.im.fill(0); v.z1.fill(0); v.z2.fill(0); v.e.fill(0); v.e2.fill(0); v.sh = 0; }
+    this.L = this.R = this.core = 0; this.lpL.reset(); this.lpR.reset(); this.hpL.reset(); this.hpR.reset();
+  }
   configure(p, muffler, harshness) {
     const x = p.exhaust;
-    // o baque: cano comprido, baque mais surdo
-    this.low = 1 - Math.exp(-TAU * clamp(620 / x.mainPipeLength, 170, 420) * INV_SR);
+    this.pipe = clamp(Math.pow(2.6 / x.mainPipeLength, 0.35), 0.78, 1.3);   // cano comprido, corpo mais surdo
     this.two = (x.banks | 0) > 1; this.mute = clamp(muffler, 0, 1); this.snap = p.backfire.decayMs / 3.3;
-    const hz = clamp((9500 - 6500 * this.mute) * harshness, 1800, 16000); this.lpL.setHz(hz); this.lpR.setHz(hz);
+    const hz = clamp((8500 - 5800 * this.mute) * harshness, 1800, 15000); this.lpL.setHz(hz); this.lpR.setHz(hz);
   }
   /** a: forca (1 = um estouro cheio) */
   fire(a) {
     const r = this.rng, v = this.v[this.i]; this.i = (this.i + 1) % this.v.length;
-    const big = clamp(a, 0, 1.6), size = (0.80 + 0.45 * r.next()) * (1.15 - 0.18 * big);
+    const big = clamp(a, 0, 1.6), size = this.pipe * (0.82 + 0.36 * r.next()) * (1.18 - 0.18 * big), ms = 0.001 * SR;
     v.on = 1; v.t = 0; v.k = a * (1 - 0.55 * this.mute); v.pan = this.two ? (r.next() < 0.5 ? 0.24 : 0.76) : 0.42 + 0.16 * r.next();
     for (let m = 0; m < POP_N; m++) {
-      const [hz, ms, g] = POP_MODES[m], w = TAU * hz * size * (0.86 + 0.28 * r.next()) * INV_SR, d = Math.exp(-1 / (ms * (0.75 + 0.5 * r.next()) * 0.001 * SR));
+      const [hz, q, g] = POP_MODES[m], w = TAU * hz * size * (0.86 + 0.28 * r.next()) * INV_SR, d = Math.exp(-1 / (q * (0.75 + 0.5 * r.next()) * ms));
       v.c[m] = Math.cos(w) * d; v.s[m] = Math.sin(w) * d;
       v.im[m] += g * (0.7 + 0.6 * r.next()) * (r.next() < 0.5 ? -1 : 1);
     }
+    /* Faixa larga (Q 0,8) nao toca nota. O filtro ja nasce carregado, com
+       sinal sorteado: o grave bate JUNTO com o estalo, e nao depois dele. */
+    for (let b = 0; b < POP_B; b++) {
+      const [hz, q, g, q2, g2] = POP_BANDS[b], w = Math.tan(Math.PI * Math.min(0.42, hz * size * (0.85 + 0.3 * r.next()) * INV_SR)), k = 1.25;
+      const low = b < 4 ? 0.40 + 0.60 * big : 1, amp = low * (0.72 + 0.56 * r.next()) * Math.sqrt(9000 / hz);   // estalo pequeno e quase so agudo
+      v.a1[b] = 1 / (1 + w * (w + k)); v.a2[b] = w * v.a1[b]; v.a3[b] = w * v.a2[b];
+      const z = (r.next() < 0.5 ? -1 : 1) * amp * g * Math.sqrt(w) * 0.5; v.z1[b] += z; v.z2[b] += z * r.bi();
+      v.e[b] = amp * g; v.d[b] = Math.exp(-1 / (q * (0.75 + 0.5 * r.next()) * ms));
+      v.e2[b] = amp * g2; v.d2[b] = Math.exp(-1 / (q2 * (0.75 + 0.5 * r.next()) * ms));
+    }
+    v.hold = (0.2 + 3 * r.next() * big) * ms;          // quanto a parte forte se segura
     // a frente de choque e seus rebotes: cada vez mais fracos e espacados
     v.n = 3 + ((r.next() * 4) | 0); let t = 0, g = 1;
-    for (let q = 0; q < v.n; q++) { v.spikes[q * 2] = t; v.spikes[q * 2 + 1] = g * (q % 2 ? -1 : 1); t += (0.55 + 1.7 * r.next()) * 0.001 * SR * this.snap; g *= 0.55 + 0.30 * r.next(); }
-    // estalo pequeno e quase so agudo; estouro grande traz o baque junto
-    v.th = 0.35 + 0.65 * big; v.thDec = Math.exp(-1 / ((9 + 7 * r.next()) * 0.001 * SR));
-    v.nz = 0.55; v.dec = Math.exp(-1 / ((1.6 + 2.6 * r.next()) * this.snap * 0.001 * SR));
+    for (let q = 0; q < v.n; q++) { v.spikes[q * 2] = t; v.spikes[q * 2 + 1] = g * (q % 2 ? -1 : 1); t += (0.55 + 1.7 * r.next()) * ms * this.snap; g *= 0.55 + 0.30 * r.next(); }
   }
   tick() {
     let l = 0, r = 0, core = 0;
     for (const v of this.v) {
       if (!v.on) continue;
-      let y = 0;
+      let y = 0, body = 0;
       for (let m = 0; m < POP_N; m++) { const a = v.re[m] * v.c[m] - v.im[m] * v.s[m], b = v.re[m] * v.s[m] + v.im[m] * v.c[m]; v.re[m] = a; v.im[m] = b; y += a; }
       for (let q = 0; q < v.n; q++) if (v.t >= v.spikes[q * 2] && v.t < v.spikes[q * 2] + 1) v.sh += v.spikes[q * 2 + 1];
       v.sh *= 0.905;                         // cada pico dura uns 0,2 ms
-      const n = this.rng.bi(); v.hp += (n - v.hp) * 0.35; v.nz *= v.dec; v.th *= v.thDec;
-      v.lo1 += (n - v.lo1) * this.low; v.lo2 += (v.lo1 - v.lo2) * this.low; v.lo3 += (v.lo2 - v.lo3) * 0.005;   // passa-baixa em dois polos, sem o subsonico
-      y = Math.tanh((y * 0.80 + v.sh * 0.95 + (n - v.hp * 0.6) * v.nz + (v.lo2 - v.lo3) * v.th * POP_THUD) * 1.25) * v.k;
+      const n = this.rng.bi(), held = v.t < v.hold;
+      for (let b = 0; b < POP_B; b++) {
+        const x = n * (v.e[b] + v.e2[b]) - v.z2[b], bp = v.a1[b] * v.z1[b] + v.a2[b] * x, lp = v.z2[b] + v.a2[b] * v.z1[b] + v.a3[b] * x;
+        v.z1[b] = 2 * bp - v.z1[b]; v.z2[b] = 2 * lp - v.z2[b]; body += bp;
+        if (!held) v.e[b] *= v.d[b];
+        v.e2[b] *= v.d2[b];
+      }
+      y = Math.tanh((y * 0.60 + v.sh * 0.50 + body) * 1.5) * v.k;
       l += y * (1 - v.pan); r += y * v.pan; core += y;
-      if (++v.t > 0.16 * SR) { v.on = 0; v.re.fill(0); v.im.fill(0); v.sh = 0; }
+      if (++v.t > 0.22 * SR) { v.on = 0; v.re.fill(0); v.im.fill(0); v.z1.fill(0); v.z2.fill(0); v.e.fill(0); v.e2.fill(0); v.sh = 0; }
     }
-    // sem grave na saida: ele cutucaria as ressonancias da cabine, e elas cantam
-    const h = this.hp;
-    this.L = h[1].process(h[0].process(this.lpL.process(l))) * 1.6; this.R = h[3].process(h[2].process(this.lpR.process(r))) * 1.6; this.core = core;
+    this.L = this.hpL.process(this.lpL.process(l)) * 1.5; this.R = this.hpR.process(this.lpR.process(r)) * 1.5; this.core = core;
   }
 }
 
@@ -1415,6 +1447,7 @@ class EngineSynth {
     // estouro no escapamento
     this.bfEnv = 0;          // estalinho do corte de giro (dentro do cano)
     this.vapor = 0; this.chain = 0; this.popWait = 0; this.liftT = 9; this.wasFuel = false;
+    this.bed = 0; this.bedHp = new HP1(200); this.bedLp = new LP1(1200);   // o ronco por baixo dos estouros
     this.pops = 0;           // conta estouros, para a chama na ponteira
 
     this.apR = new AllPass(71, 0.5);
@@ -1542,7 +1575,7 @@ class EngineSynth {
     this.bpPlenum.reset(); this.bpHorn.reset();
     this.intakeLp.reset(); this.intakeHp.reset();
     this.bpTick.reset(); this.bpTick2.reset(); this.rumbleLp.reset();
-    this.pop.reset(); this.crank.reset();
+    this.pop.reset(); this.crank.reset(); this.bed = 0; this.bedHp.reset(); this.bedLp.reset();
     this.turbo.reset(); this.knock.reset(); this.whine.reset(); this.gearWhine.reset(); this.sideHp.reset();
     this.airNzLp.reset(); this.growlHp.reset(); this.growlLp.reset();
     this.prevMono = 0; this.levelEnv = 0; this.levelGain = 1;
@@ -1642,11 +1675,16 @@ class EngineSynth {
   /** um estouro: na ponteira, com um tranco no cano */
   bang(a) {
     this.pop.fire(a);
-    this.bfEnv = Math.max(this.bfEnv, 0.03 * a);
     if (a > 0.45) this.pops++;            // so os que soltam chama
   }
 
   /** Estouro no escapamento disparado de fora (botao / tecla). */
+  /* Nas gravacoes o estouro fica uns 7 a 9 dB acima do ronco do carro. Motor
+     que ronca alto sem pe pede estouro mais forte; o quieto, mais contido. */
+  overRumble() {
+    const db = 10 * Math.log10(this.bed + 1e-12) + 20 * Math.log10(Math.max(0.05, this.p.mix.master));
+    return Math.pow(10, clamp((db - RUMBLE_REF) * 0.7, -4, 7) / 20);
+  }
   triggerBackfire(strength) {
     if (this.knock.on) return;   // diesel nao deixa vapor de gasolina no escape
     // o botao e um estouro de verdade, as vezes com um ou dois restos atras
@@ -1733,7 +1771,7 @@ class EngineSynth {
     const dts = count * INV_SR, pi = this.ecu.popIntensity;
     const armed = !diesel && (phys.antiLag || mode === 'overrun' || mode === '2step' || mode === '3step');
     if (phys.fuelOn && !phys.antiLag) this.vapor += (clamp(phys.airCharge * phys.rpm / p.engine.limiterRpm * 1.5 - 0.25, 0, 1) - this.vapor) * (1 - Math.exp(-dts / 0.45));
-    else if (phys.dfco) this.vapor *= Math.exp(-dts / 1.25);
+    else if (phys.dfco) this.vapor *= Math.exp(-dts / 2.4);
     if (phys.antiLag) this.vapor = Math.max(this.vapor, 0.85);
     this.liftT = phys.dfco || phys.antiLag ? this.liftT + dts : 0;
     this.chain *= Math.exp(-dts / 0.11); this.popWait -= dts;
@@ -1744,13 +1782,14 @@ class EngineSynth {
     else if (this.chain > 0.02 && this.vapor > 0.02 && !phys.fuelOn) popRate = 7 * this.chain;   // restos do botao
     if (popRate > 0 && this.popWait <= 0 && this.rng.next() < popRate * Math.min(1.6, 0.35 + 0.65 * pi) * dts) {
       // muitos pequenos, poucos grandes
-      const z = this.rng.next(), a = (0.16 + 0.95 * z * z * z + (this.liftT < 0.35 ? 0.22 : 0)) * (0.45 + 0.55 * Math.min(1, this.vapor * 1.4)) * pi;
-      this.bang(a); this.chain = Math.min(1, this.chain + 0.55); this.vapor *= 1 - 0.10 * z; this.popWait = 0.024 + 0.045 * z;
+      const z = this.rng.next(), a = (0.60 + 1.15 * z * z + (this.liftT < 0.35 ? 0.15 : 0)) * (0.45 + 0.55 * Math.min(1, this.vapor * 1.4)) * pi;
+      this.bang(Math.min(2.2, a * this.overRumble())); this.chain = Math.min(1, this.chain + 0.55); this.vapor *= 1 - 0.05 * z; this.popWait = 0.024 + 0.045 * z;
     }
 
     const gEx = this.mix.exhaust * ex.gain;
     const gIn = this.mix.intake * p.intake.gain;
     // relativo ao volume geral: o estouro soa igual em qualquer motor
+    const bedK = 1 - Math.exp(-INV_SR / 0.25);
     const gPop = this.mix.exhaust * bf.level * POP_GAIN / Math.max(0.2, p.mix.master);
     const gBk = this.mix.block * me.blockGain;
     const gMe = this.mix.mech;
@@ -2044,6 +2083,7 @@ class EngineSynth {
          676 Hz, e tudo que era ruido ganhava timbre metalico de
          videogame. Com +lado e -lado, a soma mono cancela o truque. */
       const side = this.sideHp.process(this.apR.process(airMono)) * 0.30;
+      { const b = this.bedLp.process(this.bedHp.process(exL + exR + blkOut * 2)) * 0.5; this.bed += (b * b - this.bed) * bedK; }
       let l = exL + blkOut + airMono + side + this.pop.L * gPop;
       let r = exR + blkOut + airMono - side + this.pop.R * gPop;
       if (diesel) { l += this.knock.L * gKn; r += this.knock.R * gKn; }

@@ -208,8 +208,7 @@ export const DEFAULT_PROFILE = {
 
   /* ---------------------------------------------------------------
    * Estouro no escapamento (backfire). Combustivel nao queimado pega
-   * fogo dentro do tubo: e um pulso violento injetado direto no
-   * escapamento, que a rede de guias de onda transforma no estalo.
+   * fogo na ponteira: um estalo com corpo, sem nota (ver PopVoice).
    * --------------------------------------------------------------- */
   backfire: {
     level: 2.2,             // forca do estouro

@@ -156,19 +156,20 @@ vai na própria curva de torque. Usado no S2000 e no NSX.
 
 ### Estouros no escape
 
-Copiados de 14 gravações de carros estalando. Um sopro de ruído, que era o que havia, não
-tem nada do que elas mostram (`PopVoice`):
+Copiados de gravações de carros estalando, faixa por faixa e milissegundo a milissegundo
+(`PopVoice`):
 
-- **Forma**: vários picos secos nos primeiros 5 a 10 ms e, atrás, um baque curto sem nota.
-  As gravações têm um grave mais longo ali, mas recriado com senoide ele virava bumbo de
-  sintetizador ("tuuum"). Por isso nada abaixo de 340 Hz sai do estouro.
-- **Força**: varia mais de 12 dB. Muitos estalinhos, poucos estouros.
+- **Forma**: picos secos nos primeiros milissegundos e, **junto** com eles, um corpo de
+  ruído em oito faixas (`POP_BANDS`), cada uma com a queda medida. O grave não é senoide:
+  senoide morrendo vira bumbo de sintetizador ("tuuum"). E nada é injetado dentro do cano,
+  que devolvia sempre a mesma nota. Sem grave nenhum, sobrava só um "tec" fino.
+- **Força**: na desaceleração e no anti-lag o estouro se mede pelo ronco do próprio carro
+  (`overRumble`). Nas gravações ele salta de 5 a 14 dB acima do ronco, entre 200 e 1200 Hz.
 - **Ritmo**: o combustível que não queimou é um estoque. Enche puxando e, ao soltar o pé,
-  vem uma rajada que rareia até o silêncio. Um estouro acende o próximo. No 2-step é um
+  vem uma rajada que rareia em 2 a 3 segundos. Um estouro acende o próximo. No 2-step é um
   por corte, e não um por ignição.
 
-A chama estala na ponteira, então o som sai dali; só um tranco entra no cano. O abafador
-escolhido na Oficina fecha o estouro também.
+O abafador escolhido na Oficina fecha o estouro também.
 
 ### Partida
 

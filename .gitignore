@@ -1,0 +1,6 @@
+# audios gerados pelas ferramentas de medicao
+tools/out/
+__pycache__/
+.vercel/
+.env*
+.claude/

@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulador de Som de Motor</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">
+    <!-- biela e pistao -->
+    <svg viewBox="0 0 24 32" width="24" height="32" aria-hidden="true">
+      <path fill="currentColor" fill-rule="evenodd" d="M4 1h16a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-4.2l1 8.3a6.2 6.2 0 1 1-9.6 0l1-8.3H4a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1Zm1 3v1.6h14V4H5Zm7 17.6a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4Z"/>
+    </svg>
+    <h1>Simulador de Som de Motor</h1>
+  </div>
+  <p id="engine-desc" class="desc"></p>
+  <div class="picks">
+    <div class="pick">
+      <span id="engine-label">Motor</span>
+      <button id="btn-engine" type="button" popovertarget="catalog" aria-describedby="engine-label"></button>
+    </div>
+    <div class="pick">
+      <span id="interior-label">Interior</span>
+      <button id="btn-interior" type="button" popovertarget="garage" aria-describedby="interior-label"></button>
+    </div>
+  </div>
+</header>
+
+<div id="garage" class="garage" popover>
+  <h2>Interior</h2>
+  <div id="garage-list" class="garage-list"></div>
+</div>
+
+<div id="catalog" class="catalog" popover aria-label="Escolher motor">
+  <div class="cat-top">
+    <input id="cat-search" type="search" placeholder="Buscar carro, motor ou personagem" aria-label="Buscar motor" autocomplete="off" spellcheck="false" autofocus>
+    <div id="cat-layouts" class="cat-chips" role="group" aria-label="Arquitetura"></div>
+    <div id="cat-air" class="cat-chips" role="group" aria-label="Alimentação"></div>
+  </div>
+  <div class="cat-body">
+    <div id="cat-groups" class="cat-groups" role="group" aria-label="Coleções"></div>
+    <div id="cat-list" class="cat-list"></div>
+    <aside id="cat-detail" class="cat-detail" aria-label="Ficha do motor"></aside>
+  </div>
+</div>
+
+<main>
+  <section class="dash" aria-label="Painel de instrumentos">
+    <div class="hood"><canvas id="cluster" role="img" aria-label="Quadro de instrumentos"></canvas></div>
+    <div class="under">
+      <ul id="lamps" class="lamps" aria-label="Luzes de aviso"></ul>
+      <p id="info-line" class="info"></p>
+    </div>
+    <p id="status" class="sr" role="status"></p>
+  </section>
+  <div class="trim" id="trim"></div>
+
+  <section class="console" aria-label="Comandos">
+    <div class="bay drive">
+      <div class="keys">
+        <button id="btn-ignition" type="button" class="turn" aria-pressed="false">
+          <span class="cyl" aria-hidden="true"><i></i></span>
+          <span class="txt"><b>Ignição</b><span class="sw-state">desligada</span></span>
+        </button>
+        <button id="btn-starter" type="button" class="push">
+          <span class="cap" aria-hidden="true"></span>
+          <span class="txt"><b>Partida</b><span class="sw-state">segure</span></span>
+        </button>
+      </div>
+      <div class="pedals">
+        <div class="foot">
+          <div id="brake" class="pedal brake" title="Arraste para dosar"><div class="pad"></div></div>
+          <span>Freio</span><b id="brake-val">0%</b>
+        </div>
+        <div class="foot">
+          <div id="pedal" class="pedal gas" title="Arraste para dosar"><div class="pad"></div></div>
+          <span>Acelerador</span><b id="pedal-val">0%</b>
+        </div>
+      </div>
+    </div>
+
+    <div class="bay shift">
+      <h2>Câmbio</h2>
+      <div id="shifter"></div>
+      <div class="ecu" id="ecu-block">
+        <h2>Injeção e turbo</h2>
+        <label class="sel" id="row-bov"><span>Alívio do turbo</span>
+          <select id="bov-mode">
+            <option value="valve">Válvula (pshhh)</option>
+            <option value="flutter">Flutter (stututu)</option>
+            <option value="none">Nenhum</option>
+          </select>
+        </label>
+        <label class="range" id="row-flutter"><span>Cadência</span>
+          <input type="range" data-ecu="flutterRate" min="0.3" max="2.5" step="0.01"><b class="val"></b></label>
+        <label class="sel" id="row-backfire"><span>Backfire</span>
+          <select id="backfire-mode">
+            <option value="off">Desligado</option>
+            <option value="overrun">Estala no corte</option>
+            <option value="antilag">Anti-lag</option>
+            <option value="2step">2-step (largada)</option>
+            <option value="3step">3-step (andando)</option>
+          </select>
+        </label>
+        <label class="range" id="row-pop"><span>Intensidade</span>
+          <input type="range" data-ecu="popIntensity" min="0" max="2" step="0.01"><b class="val"></b></label>
+        <label class="range" id="row-2step"><span>Giro do 2-step</span>
+          <input type="range" data-ecu="twoStepRpm" min="1500" max="7000" step="50"><b class="val"></b></label>
+        <label class="range" id="row-3step"><span>Giro do 3-step</span>
+          <input type="range" data-ecu="threeStepRpm" min="2000" max="8000" step="50"><b class="val"></b></label>
+        <button id="btn-backfire" type="button" class="bang">Estourar o escapamento</button>
+      </div>
+    </div>
+
+    <div class="bay sound">
+      <div class="eq">
+        <fieldset><legend>Mixagem</legend>
+          <label class="fader"><b class="val"></b><input type="range" data-mix="master" min="0" max="2" step="0.01"><span>Volume</span></label>
+          <label class="fader"><b class="val"></b><input type="range" data-mix="exhaust" min="0" max="2" step="0.01"><span>Escape</span></label>
+          <label class="fader"><b class="val"></b><input type="range" data-mix="intake" min="0" max="2" step="0.01"><span>Admissão</span></label>
+          <label class="fader"><b class="val"></b><input type="range" data-mix="block" min="0" max="2" step="0.01"><span>Bloco</span></label>
+          <label class="fader"><b class="val"></b><input type="range" data-mix="mech" min="0" max="2" step="0.01"><span>Válvulas</span></label>
+          <label class="fader" id="turbo-slider"><b class="val"></b><input type="range" data-mix="turbo" min="0" max="2" step="0.01"><span>Turbo</span></label>
+          <label class="fader" id="knock-slider"><b class="val"></b><input type="range" data-mix="knock" min="0" max="2" step="0.01"><span>Batida</span></label>
+          <label class="fader" id="whine-slider"><b class="val"></b><input type="range" data-mix="whine" min="0" max="2" step="0.01"><span>Uivo</span></label>
+        </fieldset>
+        <fieldset><legend>Ambiente</legend>
+          <label class="fader"><b class="val"></b><input type="range" data-tune="growl" min="0" max="2" step="0.01"><span>Ronco</span></label>
+          <label class="fader"><b class="val"></b><input type="range" data-conv="wet" min="0" max="1" step="0.01"><span>Corpo</span></label>
+          <label class="fader"><b class="val"></b><input type="range" data-tune="airNoise" min="0" max="1" step="0.01"><span>Ar</span></label>
+          <label class="fader"><b class="val"></b><input type="range" data-tune="hfGain" min="0" max="0.12" step="0.001"><span>Ataque</span></label>
+          <label class="fader"><b class="val"></b><input type="range" data-tune="leveling" min="0" max="1" step="0.01"><span>Nivelar</span></label>
+        </fieldset>
+        <fieldset><legend>Escapamento</legend>
+          <label class="fader"><b class="val"></b><input type="range" data-tune="pipeScale" min="0.45" max="2.2" step="0.01"><span>Tubo</span></label>
+          <label class="fader"><b class="val"></b><input type="range" data-tune="muffler" min="0" max="1.3" step="0.01"><span>Abafador</span></label>
+          <label class="fader"><b class="val"></b><input type="range" data-tune="harshness" min="0.35" max="1.8" step="0.01"><span>Brilho</span></label>
+        </fieldset>
+      </div>
+      <canvas id="scope" role="img" aria-label="Forma de onda da saída"></canvas>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="hints keys-only">
+    <span><kbd>I</kbd> ignição</span><span><kbd>P</kbd> partida</span><span><kbd>W</kbd> acelera</span><span><kbd>S</kbd> freia</span>
+    <span><kbd>Q</kbd> <kbd>E</kbd> trocam marcha</span><span><kbd>N</kbd> neutro</span><span data-bang><kbd>B</kbd> backfire</span><span><kbd>M</kbd> motores</span>
+  </div>
+  <div class="hints pad-only">
+    <span><kbd>Start</kbd> ignição</span><span><kbd>A</kbd> partida</span><span><kbd>RT</kbd> acelera</span><span><kbd>LT</kbd> freia</span>
+    <span><kbd>LB</kbd> <kbd>RB</kbd> trocam marcha</span><span><kbd>Y</kbd> neutro</span><span data-bang><kbd>X</kbd> backfire</span><span><kbd>Back</kbd> motores</span>
+  </div>
+</footer>
+
+<section id="tablet" class="tablet" aria-label="Oficina">
+  <button id="tab-handle" type="button" class="tab-handle" aria-expanded="false" aria-controls="tab-body">
+    <b>Oficina</b><span id="tab-sum"></span><em id="tab-live"></em>
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 15l7-7 7 7"/></svg>
+  </button>
+  <div id="tab-body" class="tab-body" inert>
+    <div class="scene">
+      <canvas id="engine3d" role="img" aria-label="Motor em corte, com as peças escolhidas em movimento"></canvas>
+      <div id="part-labels" class="part-labels" aria-hidden="true"></div>
+      <canvas id="cutaway" width="1280" height="400" role="img" aria-label="Motor em corte, com as peças escolhidas em movimento"></canvas>
+    </div>
+    <div class="presets"><span>Receitas prontas</span><div id="presets" role="group" aria-label="Receitas prontas"></div></div>
+    <div class="bench">
+      <div id="parts" class="parts" role="group" aria-label="Peças"></div>
+      <div class="pick-part"><h2 id="choice-title"></h2><div id="choices" class="options"></div></div>
+      <div class="result">
+        <div class="figures"><p id="r-cv"></p><p id="r-nm"></p><p id="r-rpm"></p></div>
+        <div class="chart-head">
+          <div class="toggle"><button type="button" data-metric="1">Potência</button><button type="button" data-metric="2">Torque</button></div>
+          <p id="legend" class="legend"><span class="k0">original</span><span class="k1">o seu</span></p>
+          <p id="probe-text" class="probe"></p>
+        </div>
+        <svg id="dyno" class="dyno" viewBox="0 0 380 128" role="img"></svg>
+        <div class="acts"><button id="btn-compare" type="button">Ouvir o original</button><button id="btn-reset" type="button">Restaurar</button></div>
+        <form id="save-form" class="save"><input id="save-name" type="text" maxlength="40" placeholder="Nome do seu motor" aria-label="Nome do seu motor" autocomplete="off"><button type="submit">Salvar</button><button id="btn-delete" type="button" hidden>Excluir</button></form>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div id="overlay" class="overlay">
+  <div class="overlay-card">
+    <h2>Pronto para dar partida</h2>
+    <p id="overlay-msg">O navegador só toca som depois de um clique. Em seguida, ligue a ignição e segure a partida.</p>
+    <button id="overlay-btn" type="button">Ligar o som</button>
+  </div>
+</div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

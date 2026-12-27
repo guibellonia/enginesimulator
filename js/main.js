@@ -17,6 +17,7 @@ import { buildProfile, tidy } from './setup/parts.js';
 import { tidyLook } from './setup/looks.js';
 import { Catalog } from './ui/catalog.js';
 import { Pad } from './ui/gamepad.js';
+import { Track } from './track/track.js';
 
 const $ = (sel) => document.querySelector(sel);
 const audio = new EngineAudio();
@@ -41,6 +42,7 @@ const keepMine = () => { try { localStorage.setItem('meus-motores', JSON.stringi
 
 /* ---------------- estado dos controles ---------------- */
 const ctl = { gear: -1, ignition: false, starter: false };
+let track = null;   // dinamometro e cronometro: enquanto medem, quem dirige sao eles
 
 let telemetry = {
   rpm: 0, speed: 0, gear: -1, running: false, stalled: false,
@@ -144,6 +146,9 @@ class Pedal {
     this.val.textContent = Math.round(t * 100) + '%';
   }
 
+  /** so mostra: alguem de fora esta pisando. `value` vazio obriga a reenviar depois */
+  show(v) { this.value = NaN; this.el.style.setProperty('--v', v.toFixed(3)); this.val.textContent = Math.round(v * 100) + '%'; }
+
   /** rampa do teclado e gatilho do controle (o mouse tem prioridade) */
   tick(dt) {
     this.ramp = this.key
@@ -156,12 +161,12 @@ class Pedal {
 const throttle = new Pedal({
   el: $('#pedal'), val: $('#pedal-val'),
   rise: 4.5, fall: 7,
-  onChange: (v) => audio.setControls({ throttle: v })
+  onChange: (v) => { if (!track || !track.tied) audio.setControls({ throttle: v }); }
 });
 const brake = new Pedal({
   el: $('#brake'), val: $('#brake-val'),
   rise: 6, fall: 9,
-  onChange: (v) => audio.setControls({ brake: v })
+  onChange: (v) => { if (!track || !track.tied) audio.setControls({ brake: v }); }
 });
 
 function applyProfileToUi() {
@@ -176,6 +181,7 @@ function applyProfileToUi() {
   if (shifter.n !== profile.drivetrain.gearRatios.length) shifter.setGears(profile.drivetrain.gearRatios.length);
   shifter.place(ctl.gear, false);
   tablet.set(base, setup, profile, saved, lookNow());
+  if (track) track.changed();
   applySkin();
   const turbo = !!(profile.turbo && profile.turbo.enabled);
   els.turboSlider.style.display = turbo ? '' : 'none';
@@ -271,6 +277,7 @@ function chooseEngine(id) {
 
 /* ---------------- marchas ---------------- */
 function setGear(g) {
+  if (track && track.tied) return;
   const max = profile.drivetrain.gearRatios.length - 1;
   ctl.gear = Math.max(-1, Math.min(max, g));
   shifter.place(ctl.gear);
@@ -407,6 +414,8 @@ window.addEventListener('keydown', async (e) => {
   if (e.repeat || catalog.open || cabin.open || e.target.matches('input[type=text]')) return;   // digitando
   setInput('keys');
   const k = e.key.toLowerCase();
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (track.key(k)) { e.preventDefault(); return; }
   if (THROTTLE_KEYS.includes(k)) {
     e.preventDefault(); await boot();
     heldThrottle.add(k); throttle.key = true; return;
@@ -471,6 +480,7 @@ const PAD_DRIVE = {
   rb: () => setGear(ctl.gear + 1),
   lb: () => setGear(ctl.gear - 1),
   y: () => setGear(-1),
+  left: () => track.key('d'), right: () => track.key('t'), ls: () => track.key('g'),
   x: () => { if (profile.engine.fuel !== 'diesel') audio.backfire(1); }
 };
 const PAD_LIST = {
@@ -628,7 +638,14 @@ const tablet = new Tablet({
   onDelete: () => {
     mine = mine.filter((m) => m !== saved);
     saved = null; keepMine(); applyProfileToUi();
-  }
+  },
+  onToggle: (open) => { if (open && track) track.close(); }
+});
+track = new Track({
+  audio, boot, tablet,
+  tele: () => telemetry, sens: () => senders.v,
+  engine: () => { const n = Object.keys(setup).length; return { id: saved ? 'my:' + saved.id : base.id, car: saved ? saved.name : base.car, spec: saved ? `${base.car}, ${base.spec}` : base.spec, parts: n ? `${n} ${n > 1 ? 'peças trocadas' : 'peça trocada'}` : 'original', setup, profile }; },
+  start: () => { setIgnition(true); setStarter(true); starterAutoUntil = performance.now() + 4000; }
 });
 applyProfileToUi();
 
@@ -645,7 +662,12 @@ async function boot() {
     try {
       await audio.init(profile);
       await audio.resume();
-      audio.onTelemetry = (t) => { telemetry = t; };
+      audio.onTelemetry = (t) => {
+        const held = track.tied; telemetry = t; track.feed(t);
+        // a alavanca acompanha o piloto; quando ele devolve o carro, e em neutro
+        const g = track.tied ? t.gear : held ? -1 : ctl.gear;
+        if (g !== ctl.gear) { ctl.gear = g; shifter.place(g); }
+      };
       audio.onProcessorError = () => {
         els.overlayMsg.textContent = 'O processador de áudio parou. Recarregue a página (F5).';
         els.overlay.classList.remove('hidden');
@@ -691,8 +713,7 @@ function loop(now) {
 
   pad.poll(now);
   updateStarter(now);
-  throttle.tick(dt);
-  brake.tick(dt);
+  if (track.tied) { throttle.show(telemetry.foot || 0); brake.show(telemetry.brake || 0); } else { throttle.tick(dt); brake.tick(dt); }
 
   const t = telemetry;
   feel(t, now);
@@ -701,6 +722,7 @@ function loop(now) {
   cabin.frame(t, sens);
   scope.draw(audio.waveform());
   tablet.frame(t, dt);
+  track.frame(now, dt);
   lamps.update(t, { preheat: t.ignition && !t.running && now < preheatUntil });
   // a fita de luz do seda de tela esquenta perto do corte
   els.trim.style.setProperty('--heat', Math.max(0, Math.min(1, t.rpm / profile.engine.limiterRpm * 1.6 - 0.55)).toFixed(2));
@@ -724,7 +746,8 @@ window.SIM = {
   brake,
   get telemetria() { return telemetry; },
   get perfil() { return profile; },
-  senders, cabin, tablet
+  senders, cabin, tablet,
+  get pista() { return track; }
 };
 
 const onResize = () => { cluster.resize(); scope.resize(); if (cabin.open) cabin.stage.resize(); };

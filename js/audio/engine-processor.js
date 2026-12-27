@@ -271,12 +271,50 @@ class EnginePhysics {
     this.eng.peakNm = Math.max(...this.eng.torqueCurve.map((c) => c[1]))
       * (profile.turbo && profile.turbo.enabled ? profile.turbo.torqueGain : 1);
     this.antiLag = false; this.clutchFeel = 1;
+    this.launchRpm = profile.engine.idleRpm + 0.30 * (profile.engine.limiterRpm - profile.engine.idleRpm);
     this.ecu = Object.assign({
       backfireMode: 'off', popIntensity: 1, twoStepRpm: 4200, threeStepRpm: 6000
     }, profile.ecu || {});
   }
 
   setEcu(e) { Object.assign(this.ecu, e); }
+
+  /* ---- onde o carro esta ----
+     null    na rua, com quem estiver no volante
+     'dyno'  amarrado nos rolos: quem segura e a massa deles e o freio, que
+             deixa o giro subir no ritmo pedido (`sweep`, rpm/s) ou o prende
+             num ponto (`hold`, rpm). Sem vento e sem patinar.
+     'drag'  na pista, com piloto automatico: larga no giro pedido e troca
+             em `up[marcha]`, para a marcha `next[marcha]` */
+  setRig(r) {
+    const was = this.rig && this.rig.kind, now = r && r.kind;
+    if (was !== now && (was === 'dyno' || now === 'dyno')) { this.speed = 0; this.gear = this.pendingGear = -1; this.shiftTimer = 0; }   // subir e descer dos rolos e parado
+    if (was === 'drag' && !now) this.throttleIn = this.brakeIn = 0;
+    this.rig = r || null; this.brakeT = 0;
+  }
+
+  /** piloto automatico da arrancada */
+  pilot(a) {
+    const last = this.dtr.gearRatios.length - 1;
+    if (a.end) { this.throttleIn = 0; this.brakeIn = a.end; return; }
+    if (!a.go) {
+      // na linha: embreagem no fundo e o pe segurando o giro de largada
+      const two = this.ecu.backfireMode === '2step' && !this.diesel;
+      this.throttleIn = !this.running ? 0 : two ? 1 : clamp(0.05 + (a.launch - this.rpm) / (0.22 * a.launch), 0, 1);
+      this.brakeIn = 1; return;
+    }
+    this.brakeIn = 0;
+    if (this.shiftTimer > 0) {
+      /* Cambio rapido corta so a faisca e segura a pressao; no manual o pe
+         sai do acelerador, e o turbo alivia. */
+      if (a.flat) { this.throttleIn = 1; this.limiterCut = Math.max(this.limiterCut, 0.02); } else this.throttleIn = 0;
+      return;
+    }
+    this.throttleIn = 1;
+    if (this.gear >= 0 && this.gear < last && this.clutch > 0.9 && this.rpm >= a.up[this.gear]) {
+      this.pendingGear = a.next[this.gear]; this.shiftTimer = this.dtr.shiftTime;
+    }
+  }
 
   /* Limite de giro em vigor. O 2-step e o limitador de largada: parado,
      com o pe no fundo, a ECU segura a rotacao cortando faisca, e o
@@ -285,6 +323,7 @@ class EnginePhysics {
   activeLimit() {
     const e = this.eng;
     if (this.diesel) return e.limiterRpm;   // sem faisca nao ha 2-step
+    if (this.rig && (this.rig.kind === 'dyno' || this.rig.go)) return e.limiterRpm;   // medindo, vale o corte de verdade
     const parado = this.gear < 0 || this.speed < 2.5;
     const pisando = this.throttleIn > 0.5;
     if (this.ecu.backfireMode === '2step' && parado && pisando) {
@@ -325,6 +364,9 @@ class EnginePhysics {
     this.phi = 0;                // vazao no compressor (Greitzer)
     this.psi = 0;                // pressao no coletor (Greitzer)
     this.surgeNz = 0;
+    this.inT = 9;                // s desde que o ar voltou a entrar
+    this.gulp = 0;               // o "tu" de cada golpe, 0..1
+    this.vigor = 1;
     this.govern = 1;             // governador do diesel
     this.idleValve = this.eng.idleAirBase;
     this.idleI = 0;
@@ -338,6 +380,10 @@ class EnginePhysics {
     this.shiftTimer = 0;
     this.clutch = 0;             // 0 = livre, 1 = acoplada
     this.speed = 0;              // m/s
+    this.dist = 0;               // m rodados desde que o motor entrou
+    this.time = 0;               // s de simulacao
+    this.brakeT = 0;             // freio dos rolos, visto do virabrequim (Nm)
+    this.spin = 0;               // quanto da forca o pneu recusou, 0..1
     this.slip = 0;
     this.load = 0;
     this.lastTorque = 0;
@@ -385,12 +431,19 @@ class EnginePhysics {
     this.antiLag = this.ecu.backfireMode === 'antilag' && this.running && !this.diesel
       && this.throttleIn < 0.08 && this.rpm > this.eng.idleRpm + 1500;
     if (this.antiLag) drive = Math.max(drive, 0.55);
+    // na linha de largada o motor trabalha contra o freio, e o turbo ja enche
+    if (this.rig && this.rig.kind === 'drag' && !this.rig.go && this.running) drive = Math.max(drive, flow * 0.8);
     const spin = clamp(this.rpm / this.eng.idleRpm, 0, 1);
     const target = r0 * spin + (1 - r0) * Math.sqrt(drive);
     // no surge o compressor freia o proprio rotor: cada golpe rouba giro
-    const tau = target > this.rotor ? tb.spoolTime * 0.7
-      : (this.surging ? tb.flutterTime * 1.3 : tb.coastTime);
-    this.rotor += (target - this.rotor) * Math.min(1, dt / Math.max(0.02, tau));
+    if (this.surging && target < this.rotor && !this.diesel) {
+      /* Medido no R34: solto no surge, o assobio cai com o quadrado do proprio
+         giro. Despenca no comeco e depois demora a chegar embaixo. */
+      this.rotor = Math.max(target, this.rotor - this.rotor * this.rotor * dt / (tb.flutterTime * 0.34));
+    } else {
+      const tau = target > this.rotor ? tb.spoolTime * 0.7 : (this.surging ? tb.flutterTime * 1.3 : tb.coastTime);
+      this.rotor += (target - this.rotor) * Math.min(1, dt / Math.max(0.02, tau));
+    }
 
     // pressao que o rotor consegue sustentar: cresce com o quadrado do giro
     const rn = clamp((this.rotor - r0) / (1 - r0), 0, 1);
@@ -412,7 +465,7 @@ class EnginePhysics {
     }
     if (this.bov > 0) {
       this.bovT += dt;
-      const dur = mode === 'flutter' ? tb.flutterTime + (this.diesel ? 0 : SNEEZE) : tb.bovTime;
+      const dur = mode === 'flutter' ? tb.flutterTime * (this.diesel ? 1 : 1.2) + (this.diesel ? 0 : SNEEZE) : tb.bovTime;
       this.bov = Math.max(0, 1 - this.bovT / dur);
       /* No stututu a valvula tambem abre: da o espirro, nao da conta de tanto
          ar, fecha, e o que sobrou volta pelo compressor. (Diesel nao tem.) */
@@ -447,7 +500,10 @@ class EnginePhysics {
        cadencia cai sozinha conforme a vazao fecha. */
     this.surging = this.bov > 0 && mode === 'flutter';
     if (this.surging) {
-      const wh = 2 * Math.PI * tb.flutterHz * (this.ecu.flutterRate || 1) * this.beat / 0.62;
+      /* Os golpes apressam: com menos pressao no duto, cada um esvazia e enche
+         mais rapido. No R34 o intervalo foi de 130 para 68 ms em 1,3 s. */
+      const quick = this.diesel ? 1 : 1.24 - 0.62 * Math.exp(-Math.max(0, this.bovT - 0.08) / 0.62);
+      const wh = 2 * Math.PI * tb.flutterHz * quick * (this.ecu.flutterRate || 1) * this.beat / 0.62;
       const B = 1.8;
       const leak = this.diesel ? 0.14 : 0.04;   // o diesel continua engolindo ar
       const gamma = leak + 0.10 * Math.exp(-this.bovT / 0.15);
@@ -459,13 +515,19 @@ class EnginePhysics {
         this.phi = clamp(this.phi + B * wh * (curve - this.psi) * h, -0.5, 1);
         this.psi = clamp(this.psi + (wh / B) * (this.phi - gamma * Math.sqrt(Math.max(0, this.psi))) * h, 0, 1.2);
       }
-      // nenhum ciclo repete o anterior: medido, o intervalo varia uns 12%
-      if (this.phi < 0 && was >= 0) this.beat = 1 + 0.16 * this.rng.bi();
-      // o stututu cresce por baixo do espirro e toma o lugar dele
-      const late = this.diesel ? 0 : SNEEZE, rise = this.diesel ? Math.min(1, 0.55 + this.bovT * 2.4) : clamp((this.bovT - late * 0.45) / 0.13, 0.05, 1);
-      this.surgeAmp = this.liftP * rise * Math.exp(-Math.max(0, this.bovT - 0.2) / (tb.flutterTime * 0.24)) * Math.min(1, this.bov * 6);
+      // nenhum ciclo repete o anterior: em volta da tendencia, o intervalo varia uns 6%
+      if (this.phi < 0 && was >= 0) this.beat = 1 + 0.10 * this.rng.bi();
+      // o "tu": do instante em que o ar volta a entrar, por uns 35 ms
+      this.inT = this.phi > -0.05 && was <= -0.05 ? 0 : this.inT + dt;
+      const k = clamp(1.05 / quick, 0.66, 1.75), up = clamp(this.inT / (0.009 * k), 0, 1), off = clamp((this.inT - 0.024 * k) / (0.020 * k), 0, 1);
+      this.gulp = up * up * (3 - 2 * up) * (1 - off * off * (3 - 2 * off));
+      // entra no fim do espirro ja com tudo ("STUTU"), e depois vai fraquejando
+      const t = Math.max(0, this.bovT - 0.25), rise = this.diesel ? Math.min(1, 0.55 + this.bovT * 2.4) : clamp(this.bovT / 0.05, 0.25, 1) * (1 + 0.45 * Math.exp(-this.bovT / 0.14));
+      const fall = this.diesel ? Math.exp(-t / (tb.flutterTime * 0.35)) : 0.34 + 0.66 * Math.exp(-t / (tb.flutterTime * 0.36));
+      this.vigor = fall;   // 1 no comeco, um terco no fim: muda a cor do golpe, nao so a forca
+      this.surgeAmp = this.liftP * rise * fall * Math.min(1, this.bov * 5);
     } else {
-      this.surgeAmp *= Math.exp(-dt / 0.02);
+      this.surgeAmp *= Math.exp(-dt / 0.02); this.gulp = 0; this.inT = 9;
       this.phi *= Math.exp(-dt / 0.03);
     }
 
@@ -512,9 +574,23 @@ class EnginePhysics {
     }
   }
 
+  /** carro, quem dirige e o que gira junto com as rodas (kg) */
+  mass(d) { return (d.mass + 80) * 1.035; }
+
+  /** forca que segura o carro (N): vento, pneus e freio */
+  resist(v, rig) {
+    const d = this.dtr, brake = v > 0.02 ? this.brake * d.brakeForce : 0;
+    // nos rolos nao ha vento, mas o pneu dobra duas vezes em cima deles
+    if (rig && rig.kind === 'dyno') return (v > 0.05 ? rig.loss : 0) + brake * 0.4;
+    return 0.5 * 1.2 * d.dragArea * v * Math.abs(v) + (Math.abs(v) > 0.05 ? d.rollResist * (d.mass + 80) * 9.81 : 0) + brake;
+  }
+
   step(dt) {
     const e = this.eng;
     const d = this.dtr;
+    const rig = this.rig, rolls = rig && rig.kind === 'dyno', drag0 = rig && rig.kind === 'drag';
+    this.time += dt;
+    if (drag0) this.pilot(rig);
 
     /* ---- borboleta: a massa de ar do coletor nao muda instantaneamente ---- */
     this.throttle += (this.throttleIn - this.throttle) * Math.min(1, dt * 16);
@@ -620,8 +696,7 @@ class EnginePhysics {
       const a = (this.crankA = ((this.crankA || 0) + this.omega * dt) % (4 * Math.PI)), wave = Math.sin(a * this.p.cylinders.length * (this.p.engine.cycleDeg === 360 ? 1 : 0.5));
       this.squeeze = wave; starterT *= 1 - this.p.starter.squeeze * wave;
     }
-    const Te = indicated - friction - pumping + starterT;
-    this.lastTorque = Te;
+    let Te = indicated - friction - pumping + starterT;
 
     /* ---- acoplamento com a transmissao ---- */
     const inGear = this.gear >= 0 && this.shiftTimer <= 0;
@@ -634,56 +709,73 @@ class EnginePhysics {
          patina, e abre de vez se o giro ameaca cair da lenta: o motor nao
          morre ao engatar, ao arrancar em segunda nem ao frear ate parar. */
       const sideRpm = omegaClutchSide * 60 / (2 * Math.PI);
-      const engTarget = (sideRpm > e.idleRpm * 0.88 || this.rpm > e.idleRpm + 900)
-        ? 1
-        : clamp((this.rpm - e.idleRpm * 0.93) / 900, 0, 1);
+      /* Largada com o pe embaixo: ela morde aos poucos e nao deixa o giro
+         despencar. Soltar de uma vez afogaria o motor, e o turbo junto. */
+      const launch = drag0 ? rig.launch : this.launchRpm, room = launch - e.idleRpm;
+      const engTarget = drag0 && !rig.go ? 0
+        : !rolls && this.slip !== 0 && (this.gear === 0 || this.speed < 4) && this.throttleIn > 0.35 && sideRpm < launch * 0.92 && room > 300 ? clamp((this.rpm - e.idleRpm - 0.5 * room) / (0.42 * room), 0, 1)
+          : (sideRpm > e.idleRpm * 0.88 || this.rpm > e.idleRpm + 900) ? 1
+            : clamp((this.rpm - e.idleRpm * 0.93) / 900, 0, 1);
       this.clutch += (engTarget - this.clutch) * Math.min(1, dt * (engTarget < this.clutch ? 30 : 9));
 
-      // inercia do veiculo refletida ao virabrequim
-      const Jv = Math.max(0.02, (d.mass * d.wheelRadius * d.wheelRadius) / (ratio * ratio));
+      // vento, rolamento e freio -> torque resistente no virabrequim
+      const v = this.speed, mass = rolls ? rig.mass : this.mass(d);
+      const Tload = this.resist(v, rig) * d.wheelRadius / (ratio * d.efficiency);
 
-      // arrasto aerodinamico + rolamento -> torque resistente no virabrequim
-      const v = this.speed;
-      const drag = 0.5 * 1.2 * d.dragArea * v * Math.abs(v);
-      const roll = Math.abs(v) > 0.05 ? d.rollResist * d.mass * 9.81 : 0;
-      // o freio atua nas rodas: entra junto com as resistencias de pista
-      const brakeF = v > 0.02 ? this.brake * d.brakeForce : 0;
-      const Tload = (drag + roll + brakeF) * d.wheelRadius / (ratio * d.efficiency);
+      /* Inercia do carro refletida ao virabrequim. A transmissao cobra a parte
+         dela quando o motor empurra; na retencao quem empurra e o carro. */
+      const Jv = Math.max(0.02, (mass * d.wheelRadius * d.wheelRadius) / (ratio * ratio) / (Te > Tload ? d.efficiency : 1));
+
+      /* ---- o que o pneu aceita ----
+         Acima disso a roda patinaria. Quem segura e o controle de tracao, ou
+         o pe de quem dirige: a forca fica no limite do pneu e o giro sobe no
+         passo do carro. */
+      const Tgrip = rolls ? 1e9 : d.grip * mass * 9.81 * d.wheelRadius / (ratio * d.efficiency);
 
       this.slip = this.omega - omegaClutchSide;
       const capacity = this.clutch * d.clutchCapacity;
-      const Tclutch = capacity * Math.tanh(this.slip * 1.6);
+      const Tclutch = Math.min(Tgrip, capacity * Math.tanh(this.slip * 1.6));
+      const want = Te;
 
       if (this.clutch > 0.985 && Math.abs(this.slip) < 1.2) {
         // acoplada: inercia unica
         const Jtot = e.inertia + Jv;
-        this.omega += (Te - Tload) / Jtot * dt;
+        Te = Math.min(Te, (Tgrip * Jtot - e.inertia * Tload) / Jv);
+        let Tb = 0;
+        if (rolls && (rig.hold || rig.sweep)) {
+          const rate = rig.hold ? (rig.hold - this.rpm) * 4 : rig.sweep;   // rpm/s
+          this.brakeT += (Math.max(0, Te - Tload - rate * Math.PI / 30 * Jtot) - this.brakeT) * Math.min(1, dt * 30);
+          Tb = this.brakeT;
+        } else this.brakeT = 0;
+        this.omega += (Te - Tload - Tb) / Jtot * dt;
         if (this.omega < 0) this.omega = 0;
         this.speed = (this.omega / ratio) * d.wheelRadius;
         this.slip = 0;
       } else {
+        /* Largada: ate o carro alcancar o giro, a embreagem patina e o motor
+           nao pode disparar. O pe (ou o controle de largada) segura. */
+        const top = launch * Math.PI / 30;
+        if (omegaClutchSide < top && this.omega > top && this.clutch > 0.3) Te = Math.min(Te, Tclutch + e.inertia * (top - this.omega) * 9);
         this.omega += (Te - Tclutch) / e.inertia * dt;
         let omegaV = omegaClutchSide + (Tclutch - Tload) / Jv * dt;
         if (omegaV < 0) omegaV = 0;
         this.speed = (omegaV / ratio) * d.wheelRadius;
         if (this.omega < 0) this.omega = 0;
       }
+      this.spin += ((want > 1 ? clamp(1 - Te / want, 0, 1) : 0) - this.spin) * Math.min(1, dt * 20);
       this.load = clamp(Math.abs(Tload) / 180, 0, 1);
     } else {
       // neutro ou embreagem aberta: o motor gira livre
       this.clutch += (0 - this.clutch) * Math.min(1, dt * 12);
       this.omega += Te / e.inertia * dt;
       if (this.omega < 0) this.omega = 0;
-      this.slip = 0;
+      this.slip = 0; this.spin = 0; this.brakeT = 0;
       this.load = 0;
       const v = this.speed;
-      if (v > 0.02) {
-        const drag = 0.5 * 1.2 * d.dragArea * v * v;
-        const roll = d.rollResist * d.mass * 9.81;
-        const brakeF = this.brake * d.brakeForce;
-        this.speed = Math.max(0, v - (drag + roll + brakeF) / d.mass * dt);
-      } else this.speed = 0;
+      this.speed = v > 0.02 ? Math.max(0, v - this.resist(v, rig) / (rolls ? rig.mass : this.mass(d)) * dt) : 0;
     }
+    this.lastTorque = Te;
+    this.dist += this.speed * dt;
 
     this.rpm = this.omega * 60 / (2 * Math.PI);
     this.clutchFeel += ((this.gear < 0 ? 1 : this.clutch) - this.clutchFeel) * Math.min(1, dt * 40);
@@ -802,6 +894,7 @@ const JET = [   // dB por banda, de 0 a 100% do evento em passos de 1/8
 const SING_GAIN = 0.110, AIR_GAIN = 0.024, HUFF_GAIN = 0.20;
 const SEAT_GAIN = 0.190, BODY_GAIN = 0.16, JET_HOLD = 0.10, JET_PUFF = 0.30;
 const PUFF_K = Math.exp(-1 / (0.045 * SR));
+const TU_GAIN = 0.85, TU_DRIVE = 4.5, TU_BIAS = 0.75, U_GAIN = 0.10, ESS_GAIN = 0.60;   // as vozes do stututu: "u", "i" e "s"
 const BODY_HZ = [2800, 4700, 6200], BODY = [0.2, 0.6, 1];
 
 /** Ruido lento de variancia 1: move a nota sem nunca repetir o caminho. */
@@ -856,8 +949,8 @@ class TurboVoice {
     this.jetG = new Float32Array(JET_HZ.length);
     this.jetT = new Float32Array(JET_HZ.length);
     this.far = two(() => new LP1(8500));
-    this.coo = new Biquad(); this.coo2 = new Biquad(); this.chuff = two(() => new Biquad());
-    this.envLp1 = new LP1(30); this.envLp2 = new LP1(45);
+    this.tu = two(() => new Biquad()); this.tuVoice = new Whistle(this.rng); this.tuEnv = new LP1(160); this.thread = new Whistle(this.rng); this.kSlow = 1 - Math.exp(-1 / (0.030 * SR)); this.ess = [0, 1, 2].map(() => new PinkNoise(this.rng)); this.essMid = two(() => new Biquad()); this.essHp = two(() => new HP1(6200)); this.essLp = two(() => new LP1(11000));
+    this.revT = new LP1(45); this.revS = new LP1(19); this.revS2 = new LP1(48);
     this.slowA = new LP1(9); this.exhHp = new HP1(1300); this.exhLp = new LP1(7000);
     this.wheel = two(() => new Whistle(this.rng));
     this.seat = new Whistle(this.rng);
@@ -867,10 +960,10 @@ class TurboVoice {
   }
 
   zero() {
-    this.g = { air: 0, huff: 0, hiss: 0, flut: 0, valve: 0, sing: 0, seat: 0 };
-    this.t = { air: 0, huff: 0, hiss: 0, flut: 0, valve: 0, sing: 0, seat: 0 };
+    this.g = { air: 0, huff: 0, hiss: 0, flut: 0, valve: 0, sing: 0, seat: 0, pipe: 0 };
+    this.t = { air: 0, huff: 0, hiss: 0, flut: 0, valve: 0, sing: 0, seat: 0, pipe: 0 };
     this.fv = 0; this.fvT = 0; this.puff = 0; this.pSlow = 0; this.fade = 1;
-    this.f1 = 0; this.f1T = 0; this.back = 0; this.jetT.fill(0); this.jetG.fill(0);
+    this.f1 = 0; this.f1T = 0; this.back = 0; this.phiOut = 0; this.tuHz = 285; this.essUp = 1; this.fade2 = 1; this.kTu = TU_GAIN; this.kEss = ESS_GAIN; this.jetT.fill(0); this.jetG.fill(0);
   }
 
   reset() {
@@ -932,15 +1025,23 @@ class TurboVoice {
       if (this.puff === 0) { this.puff = 1; this.fv = this.fvT; }
     } else { t.seat = 0; this.puff = 0; }
 
-    // stututu: a nota do duto cai junto com a pressao que resta
-    t.flut = phys.surgeAmp * tb.flutterLevel;
+    // stututu: tres vozes, uma na frente (ver tick)
+    t.pipe = 0; t.flut = phys.surgeAmp * tb.flutterLevel; const live = phys.surgeAmp > 1e-4;
     if (t.flut > 1e-4) {
-      const hz = tb.cooHz * (0.62 + 0.38 * Math.sqrt(clamp(phys.surgeAmp / Math.max(0.2, phys.liftP), 0, 1)));
-      this.coo.bandpass(hz, 11);
-      this.coo2.bandpass(hz * 2.04, 6);
-      this.chuff[0].bandpass(hz * 2.6, 0.7); this.chuff[1].bandpass(hz * 2.8, 0.7);
+      /* A nota do "u" no R34, golpe a golpe: 600, 480, 400, 340, 290... 240 Hz.
+         Entra aguda, vai engrossando, e dentro de cada golpe ainda escorrega. */
+      const v = phys.vigor, slide = Math.exp(-Math.max(0, phys.bovT - 0.08) / (0.20 * tb.flutterTime)), hz = this.tuHz = tb.cooHz * (0.42 + 0.72 * slide) * (1 + 0.25 * (phys.beat - 1)) * (1.09 - 0.17 * clamp(phys.inT / 0.060, 0, 1));
+      this.tu[0].bandpass(hz * 1.02, 5); this.tu[1].bandpass(hz * 2.5, 1.6);
+      const size = clamp(tb.cooHz / 570, 0.55, 1.15); for (const f of this.essMid) f.bandpass(size * (1500 + 2100 * v), 0.95); for (const f of this.essHp) f.setHz(size * (1300 + 4300 * v)); for (const f of this.essLp) f.setHz(size * (2600 + 7000 * v));
+      /* O assobio nao acompanha os golpes: e um fio continuo, como o da valvula,
+         que desce e some. Desce para onde o ouvido e mais sensivel, por isso
+         recua mais depressa que o "u". Ele toma o lugar do assobio normal, que
+         balancaria com a pressao. */
+      t.pipe = phys.liftP * tb.flutterLevel * Math.pow(v, 1.6) * Math.min(1, phys.bov * 4) * U_GAIN * (phys.diesel ? 0.55 : 1); t.sing = 0;
+      this.essUp = Math.pow(v, 0.72); this.fade2 = Math.pow(v, 0.55);   // o rasgo comprime: sem isto o fim nao fraqueja
     }
-    this.phiIn = phys.surgeAmp > 1e-4 ? clamp(-phys.phi / 0.28, 0, 1.2) : 0;
+    const rough = phys.diesel ? 0.55 : 1; this.kTu = TU_GAIN; this.kEss = ESS_GAIN * rough;
+    this.phiIn = live ? clamp(-phys.phi / 0.28, 0, 1.2) : 0; this.phiOut = live ? phys.gulp : 0;
   }
 
   tick(exGate, inGate) {
@@ -957,8 +1058,8 @@ class TurboVoice {
     const sway = 1 + 0.25 * clamp(this.slowA.process(nr) * 48, -1.5, 1.5);
     let l = 0, r = 0;
 
-    /* golpe do refluxo: sobe em ~20 ms, desce em ~35, como no real */
-    const e = this.envLp2.process(this.envLp1.process(this.phiIn || 0));
+    /* refluxo no compressor: `e` e a virada rapida, `late` chega depois */
+    const e = this.revT.process(this.phiIn || 0), late = this.revS2.process(this.revS.process(this.phiIn || 0));
 
     /* ---- ar entrando ---- */
     const pulse = (0.70 + 0.55 * inGate) * sway * (1 - 0.35 * Math.min(1, e));
@@ -979,13 +1080,26 @@ class TurboVoice {
       }
     }
 
-    /* ---- stututu ---- */
+    /* ---- stututu ----
+       Medido num R34 (RB26). Parece alguem falando porque e feito como fala:
+         "u"  a voz. O ar volta a entrar e o duto canta, com harmonicos; a nota
+              cai de 600 para 240 Hz ao longo dos golpes. E o que manda;
+         "i"  o rotor assobia ao fundo, continuo, e desce uma oitava (5,5 para
+              2,7 kHz);
+         "s"  o ar escapando pelas pas. Na frente, vira hi-hat: fica atras. */
     if (g.flut > 1e-5) {
-      const hit = Math.pow(e, 1.5) * g.flut;
-      const note = this.coo.process(nm * hit) * 9.5 + this.coo2.process(nm * hit) * 1.3;
-      l += note + this.chuff[0].process(nL * hit) * 0.34 + nL * g.flut * 0.012;
-      r += note + this.chuff[1].process(nR * hit) * 0.34 + nR * g.flut * 0.012;
-    }
+      /* Nota limpa com harmonico soa a videogame: aqui o tom (Whistle) ja vem com
+         sopro dentro, e os dois juntos sao empurrados ate rasgar. A forca do
+         golpe decide quanto: rasga no comeco e amacia no fim. */
+      const tuA = this.tuEnv.process(this.phiOut) * g.flut * this.kTu, V = this.tuVoice; V.process(this.tuHz, 0.26);
+      const x = (V.L + V.R) * 0.5 * tuA + this.tu[0].process(nm * tuA) * 1.5, tu = (Math.tanh(x * TU_DRIVE + TU_BIAS * Math.min(1, tuA * 2)) - Math.tanh(TU_BIAS * Math.min(1, tuA * 2))) / TU_DRIVE * 2.6 * this.fade2 + this.tu[1].process(nl * tuA) * 0.30;
+
+      const m = this.ess[0].process() * 0.72, a = m + this.ess[1].process() * 0.70, b = m + this.ess[2].process() * 0.70, E = g.flut * this.kEss * this.essUp, eM = Math.pow(e, 1.2) * E * 1.25, eH = Math.pow(late, 1.3) * E;
+      l += tu + this.essMid[0].process(a) * eM + this.essLp[0].process(this.essHp[0].process(a)) * eH;
+      r += tu + this.essMid[1].process(b) * eM + this.essLp[1].process(this.essHp[1].process(b)) * eH;
+    } else this.tuEnv.reset();
+    g.pipe += (t.pipe - g.pipe) * this.kSlow;
+    if (g.pipe > 1e-5) { const w = this.thread; w.process(this.f1, 0.60); l += w.L * g.pipe; r += w.R * g.pipe; }
 
     /* ---- valvula de alivio ---- */
     if (g.valve > 1e-4) {
@@ -2308,6 +2422,7 @@ class EngineProcessor extends AudioWorkletProcessor {
     this.phys = new EnginePhysics(profile);
     this.synth = new EngineSynth(profile);
     this.blocks = 0;
+    this.quick = false;      // telemetria a cada centesimo: ha um cronometro ligado
     this.pending = null;
     this.fade = 1;
     this.alive = true;
@@ -2338,6 +2453,12 @@ class EngineProcessor extends AudioWorkletProcessor {
       case 'ecu':
         this.phys.setEcu(msg.values);
         this.synth.setEcu(msg.values);
+        break;
+      case 'rig':
+        this.phys.setRig(msg.rig);
+        break;
+      case 'pace':
+        this.quick = msg.fast;
         break;
       case 'backfire':
         this.synth.triggerBackfire(msg.strength);
@@ -2395,7 +2516,7 @@ class EngineProcessor extends AudioWorkletProcessor {
     }
 
     this.blocks++;
-    if (this.blocks % TELEMETRY_BLOCKS === 0) {
+    if (this.blocks % (this.quick || this.phys.rig ? 4 : TELEMETRY_BLOCKS) === 0) {
       const p = this.phys;
       this.port.postMessage({
         type: 'telemetry',
@@ -2416,6 +2537,10 @@ class EngineProcessor extends AudioWorkletProcessor {
         brake: p.brake,
         load: p.load,
         torque: p.lastTorque,
+        time: p.time,
+        dist: p.dist,
+        spin: p.spin,
+        foot: p.throttleIn,
         boost: p.boost,
         spool: p.spool,
         rotor: p.rotor,

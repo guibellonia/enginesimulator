@@ -53,6 +53,7 @@ import { gt3Rs992 } from './porsche-992-gt3-rs.js';
 import { gt2Rs } from './porsche-gt2-rs.js';
 import { carreraGt } from './porsche-carrera-gt.js';
 import { spyder918 } from './porsche-918.js';
+import { TRACTION } from './traction.js';
 
 /* O catalogo separa por marca, e a marca e a colecao estao em cada perfil.
    Dentro da marca vale a ordem daqui. */
@@ -70,6 +71,8 @@ export const ENGINE_PROFILES = [
   // diesel
   vw20Tdi, cummins6bt, om352, scaniaV8
 ];
+
+for (const p of ENGINE_PROFILES) Object.assign(p.drivetrain, TRACTION[p.id]);
 
 export function getProfile(id) {
   return ENGINE_PROFILES.find((p) => p.id === id) || genericI4;

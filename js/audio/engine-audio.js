@@ -114,6 +114,18 @@ export class EngineAudio {
   setTune(values) { this.post({ type: 'tune', values }); }
   setEcu(values) { this.post({ type: 'ecu', values }); }
   backfire(strength) { this.post({ type: 'backfire', strength }); }
+  /** rolos do dinamometro, piloto da arrancada, ou null: rua (ver setRig no processador) */
+  setRig(rig) { this.post({ type: 'rig', rig }); }
+  /** telemetria mais densa, para o cronometro */
+  setPace(fast) { this.post({ type: 'pace', fast }); }
+
+  /** o que sai nas caixas, para o video dos tablets */
+  tap(on) {
+    if (!this.analyser) return null;
+    if (this.tapNode) { try { this.analyser.disconnect(this.tapNode); } catch (_) { /* ja solto */ } this.tapNode = null; }
+    if (!on) return null;
+    this.tapNode = this.ctx.createMediaStreamDestination(); this.analyser.connect(this.tapNode); return this.tapNode.stream;
+  }
 
   /** troca pecas com o motor ligado, sem mexer em giro nem marcha */
   retune(profile, { mix, tune, ecu }) {

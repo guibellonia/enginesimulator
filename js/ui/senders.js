@@ -55,7 +55,7 @@ export class Senders {
     const lam = !run ? 1.36
       : this.diesel ? (t.fuelCut ? 4.2 : 4.0 - 2.72 * Math.sqrt(load))
         : t.fuelCut || t.limiter ? 1.36
-          : 1 + 0.012 * Math.sin(performance.now() / 210) - (this.turbo ? 0.21 : 0.13) * clamp((load - 0.55) / 0.35, 0, 1) - 0.06 * clamp((60 - v.water) / 40, 0, 1);
+          : 1 + 0.012 * (1 - 0.8 * load) * Math.sin(performance.now() / 210) - (0.10 + 0.045 * rn + (this.turbo ? 0.075 * clamp((t.spool || 0) * 1.1, 0, 1) : 0)) * clamp((load - 0.55) / 0.35, 0, 1) - 0.06 * clamp((60 - v.water) / 40, 0, 1);
     go('afr', lam * this.stoich, 0.16);
 
     // escape: sobe com a carga e o giro, e o par de sondas demora a acompanhar

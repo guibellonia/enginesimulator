@@ -132,7 +132,7 @@ export const DEFAULT_PROFILE = {
     // a cadencia cai sozinha - ver stepTurbo().
     flutterHz: 11.5,
     flutterLevel: 0.70,
-    cooHz: 560,             // nota do duto no primeiro golpe; cai dai para baixo
+    cooHz: 560,             // nota do "u": entra em 1,1x isto e engrossa ate 0,4x
     // a turbina fica entre o coletor e o tubo: ela come os pulsos
     exhaustTransmit: 0.55,  // fracao da onda que passa para o escapamento
     exhaustLp: 900          // Hz, alisamento dos pulsos pela turbina
@@ -317,6 +317,8 @@ export const DEFAULT_PROFILE = {
     mass: 1380,             // kg
     dragArea: 0.66,         // Cd * A (m2)
     rollResist: 0.014,
+    drive: 'traseira',      // rodas que empurram: 'dianteira', 'traseira' ou 'integral'
+    grip: 0.62,             // g que elas seguram; o de cada carro esta em traction.js
     clutchCapacity: 380,    // Nm
     efficiency: 0.92,
     shiftTime: 0.35,        // s com a embreagem aberta

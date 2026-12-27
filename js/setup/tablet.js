@@ -15,8 +15,8 @@ const nf = (v) => Math.round(v).toLocaleString('pt-BR');
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 
 export class Tablet {
-  constructor({ onParts, onLook, onCompare, onSave, onDelete }) {
-    this.on = { onParts, onLook, onCompare, onSave, onDelete };
+  constructor({ onParts, onLook, onCompare, onSave, onDelete, onToggle }) {
+    this.on = { onParts, onLook, onCompare, onSave, onDelete, onToggle };
     this.sel = 'abafador'; this.side = 'peca'; this.look = {}; this.open = false; this.metric = 1; this.comparing = false;
     const pick = (id) => this.select(id, true);
     try { this.cut = new Engine3D($('#engine3d'), $('#part-labels'), pick); }
@@ -41,6 +41,7 @@ export class Tablet {
   flat(err, pick = (id) => this.select(id)) { console.warn('[oficina] sem 3D:', err.message); $('#tablet').classList.remove('wait'); $('#tablet').classList.add('flat'); this.cut = new Cutaway($('#cutaway'), pick); this.dirty = true; }
 
   toggle(want = !this.open) {
+    if (want !== this.open && this.on.onToggle) this.on.onToggle(want);
     this.open = want;
     $('#tablet').classList.toggle('open', want);
     $('#tab-handle').setAttribute('aria-expanded', want);

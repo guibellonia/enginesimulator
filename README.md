@@ -35,6 +35,10 @@ Depois de abrir: clique em **Habilitar áudio**, ligue a **Ignição** e clique 
 | `B` | estourar o escapamento |
 | `M` | abrir o catálogo de motores |
 | `C` | customizar o interior |
+| `D` | abrir ou fechar o dinamômetro |
+| `T` | abrir ou fechar o cronômetro |
+| `G` | no aparelho aberto: iniciar ou cancelar |
+| `Esc` | cancela a medida; de novo, fecha o aparelho |
 
 Os dois pedais também respondem ao mouse: arraste para dosar a pressão, como um
 pedal de verdade.
@@ -54,6 +58,8 @@ padrão. É só conectar e apertar um botão. O rodapé troca os atalhos sozinho
 | `Y` | neutro | |
 | `Back` | abre o catálogo | fecha (`B` também) |
 | `R3` | customizar o interior | |
+| `◄` / `►` | dinamômetro / cronômetro | |
+| `L3` | inicia ou cancela a medida | |
 | direcional ou analógico | | anda na lista |
 
 Ele vibra a cada batida no corte, a cada estouro e na partida. O navegador só libera
@@ -123,6 +129,33 @@ Por que o 3D é leve: tudo que não se mexe é um lote só, desenhado de uma vez
 cópias, um desenho por tipo de peça; a cor é uma linha numa tabela da placa, e por isso trocá-la é
 instantâneo; quem serra o motor é a placa, e abrir ou fechar não remonta nada; parado, não redesenha.
 Se o computador não der conta, reflexo, sombra de contato e brilho saem um por vez.
+
+### Dinamômetro e cronômetro
+
+Dois tablets no rodapé, ao lado da Oficina. Nenhum lê o resultado da ficha: os dois medem a
+física que está rodando no `AudioWorklet`, com atraso do turbo, troca de marcha e pneu.
+
+- **Dinamômetro**: automático. Prende o carro nos rolos, dá partida se preciso, sobe até a
+  marcha mais perto de 1 para 1 e pisa fundo; os rolos seguram o giro num ritmo constante
+  (uns 9,5 s até o corte). Sai com potência e torque contra o giro, potência nas rodas, perda,
+  mistura, pressão, velocidade nos rolos, correção pela sala (DIN 70020) e a comparação com
+  outra puxada, para ver o que uma peça mudou. A leitura treme um pouco e duas puxadas diferem
+  em até meio por cento, como numa célula de carga.
+- **Cronômetro**: marca 0–60 a 0–300, 80–120, 100–200, 18, 201, 402 e 1000 m. No **automático**
+  há semáforo e piloto: larga no giro certo e troca quando a próxima marcha empurra mais. No
+  **manual** você dirige: parou, armou; andou, está valendo. O desconto de 1 pé imita a pista.
+- **Imagem e vídeo**: o filme é gravado enquanto a medida acontece, com o som, a 60 quadros
+  por segundo, em MP4 (Chrome e Edge) ou WebM. Nada sai do computador.
+- **Visuais**: cinco para o dinamômetro (o padrão é o notebook do filme de 2001) e quatro para
+  o cronômetro. Um visual é uma função em `dyno-skins.js` ou `timer-skins.js` que desenha a
+  tela inteira a partir do mesmo estado.
+
+**Aderência.** `js/engines/traction.js` diz com quais rodas cada carro empurra e quantos g elas
+seguram. Acima disso a força é limitada, como faria o controle de tração ou o pé de quem dirige.
+Também contam agora quem dirige, a inércia das rodas e a perda da transmissão ao acelerar. Com
+isso os 402 m ficaram a até 5% dos publicados para os carros de verdade, e o 0 a 100 e o 0 a 200
+a até 14% (fora o 0 a 200 de quem mal chega nessa velocidade). `tools/track-test.mjs` confere
+os 28 que têm número de referência.
 
 ### Interior
 
@@ -214,12 +247,22 @@ Quatro fontes somam o som:
   válvula (2,8 / 4,7 / 6,2 kHz) e o assobio caindo por cima (no 2JZ, de 11,5
   para 8,5 kHz). `bovHz` escolhe a nota de partida; em 0 ela segue `whistleHz`.
   Passada a parte forte, o resto escoa até sumir; só pisar de novo interrompe.
-- **Surge ("stututu")**: cada golpe é quase uma nota grave. O refluxo faz o duto
-  ressoar perto de 560 Hz, 20 a 30 dB acima do resto, e a nota cai golpe a golpe
-  conforme a pressão acaba. O ritmo vem do modelo de Greitzer (1976): com a
-  borboleta fechada o sistema entra sozinho em ciclo de encher e esvaziar, e
-  nenhum intervalo repete o anterior. Antes dele a válvula abre por 0,15 s:
-  é o espirro do comecinho, que não dá conta do ar todo.
+- **Surge ("stututu")**: parece alguém falando porque é feito como fala. Medido na gravação de
+  um R34 com RB26, cada golpe é uma sílaba, e uma voz manda nas outras:
+  - **"u"**: o ar volta a entrar e o duto canta, com harmônicos. A nota entra aguda e vai
+    engrossando, 600, 480, 400, 340, 290 até 240 Hz, e dentro de cada golpe ainda escorrega.
+  - **"i"**: o rotor assobia ao fundo e desce uma oitava (5,5 para 2,7 kHz). No R34 ele vem
+    picotado e alto; aqui é um fio contínuo, como o da válvula, uns 12 dB atrás do "u". Desce
+    para onde o ouvido é mais sensível, e picotado chamava mais atenção que a voz.
+  - **"s"**: o ar escapando pelas pás. Fica de 12 a 20 dB atrás do "u"; na frente, vira hi-hat.
+
+  Começa forte e espaçado (130 ms entre golpes) e vai fraquejando e apressando (70 ms). O ritmo
+  vem do modelo de Greitzer (1976), e nenhum intervalo repete o anterior. Duas armadilhas
+  custaram duas versões ruins: medir só volume por faixa (chiado picotado passa na conta e soa a
+  vento) e tirar a média de todos os golpes (a nota que desce vira uma nota parada). Por isso
+  `tools/stututu.mjs` compara com o R34 golpe a golpe, só com o que pulsa no ritmo deles. Os pesos
+  são `TU_GAIN`, `U_GAIN` e `ESS_GAIN`; `cooHz` dá a altura do "u". Antes dele a válvula abre por
+  0,15 s: é o espirro do comecinho.
 
 O equilíbrio entre assobio e ar está nas constantes `SING_GAIN`, `SEAT_GAIN`,
 `BODY_GAIN`, `AIR_GAIN`, `HUFF_GAIN` e `JET_*`, logo acima de `TurboVoice`.
@@ -495,8 +538,7 @@ projeto: das gravações saíram só números.
 - **Backfire**: desligado, padrão (estala na desaceleração), 2-step (limitador de largada)
   ou 3-step (limitador com o carro andando). Ver *Estouros no escape*.
 - **Alívio do turbo**: válvula (`pshhh`), flutter (`stututu`) ou nenhum.
-  O flutter é surge profundo do compressor, em torno de 12 a 16 Hz e
-  desacelerando (ver *Turbo* acima). Meça com `tools/flutter-rate.mjs`.
+  O flutter é surge profundo do compressor (ver *Turbo* acima); a cadência é ajustável.
 
 ## Adicionar um motor
 
@@ -547,6 +589,8 @@ node tools/v12-check.mjs                        # V12 sem corneta, em cada ouvid
 node tools/dash-test.mjs                        # todas as peças em todos os interiores
 node tools/engine3d-test.mjs                    # monta todos os motores 3D com todas as peças
 node tools/looks-test.mjs                       # marcas, acabamentos e caras de fábrica
+node tools/track-test.mjs --ver                 # dinamômetro e tempos de todos os motores, contra os reais
+node tools/stututu.mjs vf-skyline-r34           # o stututu contra o da gravação de referência
 ```
 
 `hnr.mjs` é o mais útil: ele trava a rotação, faz média síncrona sobre dezenas de
@@ -562,6 +606,7 @@ qualquer parâmetro de escapamento.
 
 ```
 index.html  styles.css         interface
+tablets.css                    corpo do dinamômetro e do cronômetro
 js/main.js                     entrada do usuário, laço de desenho
 js/ui/skins.js                 interiores de fábrica: cores, materiais e mostradores (dados)
 js/ui/dash-parts.js            peças do interior: relógios, fundos, ponteiros, aros, kits (dados)
@@ -582,6 +627,13 @@ js/setup/looks.js              aparência: acabamentos, marcas e cara de fábric
 js/setup/engine3d.js           montagem e animação do motor 3D
 js/setup/geo.js  stage.js      formas e renderizador WebGL2
 js/setup/tablet.js             painel da oficina
+js/track/plan.js               giro de largada, pontos de troca, marcha da puxada
+js/track/bench.js  watch.js    a medida: dinamômetro e cronômetro, sem tela
+js/track/dyno-view.js          tablet do dinamômetro (timer-view.js, o do cronômetro)
+js/track/dyno-skins.js         visuais das telas (timer-skins.js, kit.js)
+js/track/device.js  record.js  moldura, botões, foto e vídeo
+js/track/picker.js             lista de escolha com miniaturas
+js/engines/traction.js         rodas de tração e aderência de cada carro
 js/engines/layouts.js          famílias (V6, V8, V12, boxer), o ponto de partida de cada arquitetura
 js/engines/schema.js           esquema do perfil, com valores padrão comentados
 js/engines/*.js                perfis de motor (dados puros)

@@ -99,7 +99,7 @@ engrenagens andando. **Ampliar** dá a tela inteira ao motor.
 Cada peça tem dois lados. **Peça** é o que ela faz, e muda o som. **Visual** é como ela aparece, e não
 muda nada no som:
 
-- **Marca**: 109, cada uma só nas peças que faz (Valvetronic, Akrapovič, HKS, GReddy, Tomei, Garrett,
+- **Marca**: 116, cada uma só nas peças que faz (Valvetronic, Akrapovič, HKS, GReddy, Tomei, Garrett,
   Turbosmart, K&N, FuelTech, NGK...). A marca traz o acabamento dela, e às vezes a forma: o abafador
   da Valvetronic ganha a borboleta com o motorzinho, o filtro da HKS vira cogumelo. Um botão usa a
   mesma marca em tudo que ela faz.
@@ -160,6 +160,41 @@ do som. Em carga, a batida do diesel recua para o escape aparecer.
   filtros de dentro dela: eles são o amortecimento, e sem eles os tubos cantam.
 - `synth.rescues` conta quantas vezes a proteção contra erro numérico zerou o som.
   Tem de ficar em zero; `stress-tune.mjs` reprova se não ficar.
+
+- `exhaust.octave`: onda muito forte em cano fino não é simétrica, a crista corre e o
+  vale atrasa, e isso cria o dobro de cada nota. No 992 GT3 RS com escape de titânio a
+  ordem 6 sai quase tão alta quanto a 3, e é ela que faz o grito.
+
+### Montagem do escape
+
+As montagens não são filtros: são emendas de tubos, resolvidas pela área dos canos na
+mesma rede que faz o ronco. A diferença entre elas sai da conta.
+
+- **X-pipe** (`exhaust.cross`): os quatro canos num ponto. O que as duas linhas têm em
+  comum passa direto, e o que só uma tem volta. Num V8 americano as meias-ordens caem de
+  10 a 20 dB: some o borbulho, o tom fica liso e parece mais agudo.
+- **H-pipe**: um tubo ligando as duas de lado. No grave ele funciona como o X; no agudo a
+  onda nem o percebe. Engrossa e guarda a batida.
+- **Y-pipe**: as duas viram um cano maior, com uma saída só.
+- **4-2-1** (`exhaust.pairs`): os tubos se juntam em dois grupos, com um cano cada, antes da
+  junção final.
+- **Cruzado, 180 graus** (só V8 de virabrequim cruzado): cada lado recebe uma queima a cada
+  meia volta, e o V8 americano canta como um de corrida.
+- **Com válvula** (`exhaust.valve`): fechada, só o grave sai; abre pelo giro ou pelo pé.
+
+O X e o H foram conferidos [no mesmo Mustang com um e com outro](https://www.youtube.com/watch?v=0z5JEhbkeqM):
+na lenta o H guarda a fila de meias-ordens entre 160 e 320 Hz e no X ela some, e o X tem de
+7 a 10 dB a mais de agudo. As ponteiras europeias, de corrida, clássicas e a chaminé, os
+coletores e as admissões seguem a acústica de cada forma e o que donos e lojas descrevem;
+não foram medidos em gravação.
+
+### Admissão
+
+De fábrica ela toca de 20 a 30 dB abaixo do escape, então dobrar o ganho não muda nada: cada
+admissão da oficina entra num nível fixo em relação ao escape daquele motor (`breathe`). O
+comprimento do cano dá a nota (um quarto de onda) e o diâmetro alarga a ressonância.
+`intake.bite` é o rosnado: a coluna de ar achata a onda e cria múltiplos dela, presos a cada
+válvula que abre. `intake.air` baixa o sopro que vem junto.
 
 ### Turbo
 
@@ -352,7 +387,7 @@ escape cai só 4 a 7 dB ao tirar o pé. `combustion.overrunLevel` regula isso.
 
 ## Motores
 
-São 49, em `js/engines/`. O catálogo (botão **Motor** ou tecla `M`) separa por marca, busca por
+São 50, em `js/engines/`. O catálogo (botão **Motor** ou tecla `M`) separa por marca, busca por
 carro, motor ou personagem e filtra por coleção, arquitetura e alimentação. O desenho de cada
 linha é a ordem de ignição em duas voltas do virabrequim, uma bancada para cima e a outra para
 baixo. O botão de tocar dá uma amostra sem trocar de motor. Trocar com o motor ligado
@@ -376,7 +411,7 @@ já coloca o novo na lenta.
 | Mercedes-Benz | 1113 (OM 352) |
 | Mitsubishi | Lancer Evo VIII (4G63) |
 | Nissan | Skyline R34 do Brian (RB26DETT), 350Z da Rachel (VQ35DE), GT-R R35 (VR38DETT) |
-| Porsche | Boxster S 986, Cayman S do Baron (nº 10 da Blacklist do Most Wanted), 911 Turbo 930, 911 GT3 RS 992, 911 GT2 RS 991, Carrera GT (V10), 918 Spyder (V8) |
+| Porsche | Boxster S 986, Cayman S do Baron (nº 10 da Blacklist do Most Wanted), 911 Turbo 930, 911 GT3 RS 992 de fábrica e com escape JCR, 911 GT2 RS 991, Carrera GT (V10), 918 Spyder (V8) |
 | Scania | V8 |
 | Toyota | Supra T-66 do Brian, Supra de 800 cv, Supra (2JZ), Chaser (1JZ) |
 | Volkswagen | Golf VR6, Golf TDI |
@@ -421,7 +456,7 @@ O que as gravações ensinaram sobre cada arquitetura:
 
 ### Calibração por gravação
 
-Os 29 motores mais novos e o RX-7 bridge port tiveram o timbre ajustado por gravações de
+Os 30 motores mais novos e o RX-7 bridge port tiveram o timbre ajustado por gravações de
 carros reais, de preferência em túnel, com escape aberto e sem música. De cada trecho em
 aceleração sai o giro, quadro a quadro, e a força de cada ordem do virabrequim em cada
 faixa. Um ajuste automático procura então os comprimentos dos tubos, a força de cada
@@ -442,6 +477,7 @@ que 4.000 e 6.000 rpm se confundem.
 | Boxster S | [986 com escape esportivo, visto da calçada](https://www.youtube.com/watch?v=iKQfq75D5w4) |
 | Cayman S | [compilado do Gumbal, 14:55](https://www.youtube.com/watch?v=T3ApuVbPWwo&t=895s) |
 | 911 Turbo 930 | [um arrancando](https://www.youtube.com/watch?v=t23r8XTHNuc) e [um com kit Kremer](https://www.youtube.com/watch?v=A9QdHOXRlnk) |
+| 992 GT3 RS com escape JCR | [o mesmo 992 em Monza](https://www.youtube.com/watch?v=N9SjyUdVCWM), só com a traseira virada para a câmera |
 | 911 GT3 RS | [992 em Monza](https://www.youtube.com/watch?v=N9SjyUdVCWM) e [991 em túnel](https://www.youtube.com/watch?v=0V_Fh0NfloY) |
 | 911 GT2 RS | [escape reto](https://www.youtube.com/watch?v=2MLGS-mIf4M), [Goodwood](https://www.youtube.com/watch?v=dVgWz8rr0aI) e [na rua](https://www.youtube.com/watch?v=mtaGmOb499g) |
 | Carrera GT | [câmera ao lado da ponteira, 0:47](https://www.youtube.com/watch?v=rHiIFeBi6GU&t=47s) |
@@ -503,6 +539,7 @@ node tools/flutter-rate.mjs js/engines/2jz-gte.js
 node tools/demos.mjs                            # demonstrações curtas
 node tools/diesel-check.mjs                     # batida do diesel contra gravações reais
 node tools/noise-check.mjs                      # quanto de cada motor é ar, válvula e batida
+node tools/parts-test.mjs                       # ouve as montagens da oficina, uma peça e várias
 node tools/ab-conv.mjs js/engines/corvette-v8-cam.js  # A/B com e sem convolução
 node tools/ir-check.mjs                         # ganho de banda das IRs
 node tools/conv-cal.mjs                         # calibra a mistura seco/molhado

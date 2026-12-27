@@ -40,7 +40,7 @@ export const persp = (fov, asp, n, f) => { const k = 1 / Math.tan(fov / 2); retu
 export const ortho = (w, h, n, f) => [1 / w, 0, 0, 0, 0, 1 / h, 0, 0, 0, 0, -2 / (f - n), 0, 0, 0, -(f + n) / (f - n), 1];
 /** poe uma peca de eixo Y em `at`, apontando para `d`; o X dela fica deitado */
 export function aim(at, d) {
-  const [a, b, c] = norm(d), h = Math.hypot(a, c) || 1, x = [c / h, 0, -a / h], z = [x[1] * c - x[2] * b, x[2] * a - x[0] * c, x[0] * b - x[1] * a];
+  const [a, b, c] = norm(d), h = Math.hypot(a, c), x = h > 1e-6 ? [c / h, 0, -a / h] : [1, 0, 0], z = [x[1] * c - x[2] * b, x[2] * a - x[0] * c, x[0] * b - x[1] * a];
   return [...x, 0, a, b, c, 0, ...z, 0, ...at, 1];
 }
 export const LAY = RZ(-Math.PI / 2);   // deita no eixo x o que foi torneado em y

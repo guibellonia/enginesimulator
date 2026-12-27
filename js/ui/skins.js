@@ -228,7 +228,7 @@ export const MATCH = {
   'cb-db9-wolf': 'supercarro16', 'cb-rx7-kenji': 'tuner05', 'cb-charger-angie': 'muscle05', 'cb-lemans-darius': 'supercarro16', 'cb-corvette-cross': 'pista05',
   'gm-vectra-8v': 'jdm93', 'gm-vectra-16v': 'jdm93', 'gm-vectra-v6': 'jdm93', 'golf-vr6': 'jdm93', 'ap-chevette': 'esportivo73', 'alfa-busso': 'esportivo73',
   'bmw-m3-e30': 'esportivo73', 'bmw-m3-e46': 'jdm93', 'bmw-m5-e60': 'supercarro16', 'bmw-m5-f90': 'sedan25', 'bmw-m3-g80': 'sedan25',
-  'porsche-boxster-s': 'esportivo73', 'mw-cayman-baron': 'tuner05', 'porsche-930-turbo': 'esportivo73', 'porsche-gt3-rs': 'pista05', 'porsche-gt2-rs': 'supercarro16', 'porsche-carrera-gt': 'esportivo73', 'porsche-918': 'supercarro16',
+  'porsche-boxster-s': 'esportivo73', 'mw-cayman-baron': 'tuner05', 'porsche-930-turbo': 'esportivo73', 'porsche-gt3-rs': 'pista05', 'porsche-992-gt3-rs': 'pista05', 'porsche-gt2-rs': 'supercarro16', 'porsche-carrera-gt': 'esportivo73', 'porsche-918': 'supercarro16',
   'gtr-r35': 'supercarro16', 'murcielago-lp640': 'supercarro16', 'mclaren-f1': 'pista05', 'ferrari-599': 'supercarro16'
 };
 export const skinById = (id) => SKINS.find((s) => s.id === id);

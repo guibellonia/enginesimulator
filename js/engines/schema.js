@@ -234,6 +234,9 @@ export const DEFAULT_PROFILE = {
     banks: 1,               // 1 = coletor unico; 2 = escapamento duplo (V8)
     bankSpread: 0.12,       // diferenca de comprimento entre as duas linhas
     zoomies: false,         // um cano aberto por cilindro, sem coletor (dragster)
+    pairs: 0,               // coletor 4-2-1: metros de cano entre a primeira juncao e a segunda; 0 = 4 em 1
+    cross: null,            // cruzamento entre as duas linhas: { kind: 'x' | 'h' | 'y', at: fracao do cano }
+    valve: null,            // escape com valvula: { rpm: abre em, shut: quanto passa fechado }
     width: 0.56,            // quanto cada ouvido separa as duas ponteiras: 0 = juntas, 1 = uma de cada lado
     gasSpeed: 480,          // m/s (velocidade do som no gas quente)
     injectGain: 1.0,
@@ -254,6 +257,7 @@ export const DEFAULT_PROFILE = {
     outletGain: 1.0,
     open: 1.6,               // agudo do escape devolvido na ponteira (0 = abafado)
     steepen: 1.0,            // quanto a onda se empina em carga: o "rasgado"
+    octave: 0,              // dobro de cada nota criado pela onda forte: 0 = nenhum, 1.5 = quase igual a ela
     bark: [],                // latido do cano: [[Hz, Q, ganho], ...]
     gain: 1.0
   },
@@ -269,6 +273,8 @@ export const DEFAULT_PROFILE = {
     hornHz: 640,            // boca do filtro de ar
     hornQ: 3.0,
     airboxLp: 1400,         // Hz, abafamento da caixa de ar
+    air: 1,                 // quanto de sopro vai junto com a puxada de cada valvula
+    bite: 0,                // rosnado da boca aberta, em multiplos da ressonancia dela
     gain: 0.45
   },
 

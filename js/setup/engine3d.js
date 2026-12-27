@@ -74,7 +74,7 @@ export class Engine3D {
     const same = this.base && this.base.id === base.id; this.base = base; this.p = profile; this.t = traits(base); this.setup = setup; this.look = look; this.pickd = {};
     for (const part of PARTS) this.pickd[part.id] = chosen(part, base, setup).id;
     this.f = FACTORY[base.id] || {}; this.fuel = fuelLook(base, setup); this.boost = boosted(this.t, setup); this.boxer = (base.layout || '').startsWith('Boxer');
-    this.dual = profile.exhaust.banks > 1 && profile.cylinders.some((c) => c.bank === 1);
+    this.dual = profile.exhaust.banks > 1 && profile.cylinders.some((c) => c.bank === 1 || c.line === 1);
     this.accent = null; this.build(); if (!same) { this.home(); this.pitch = this.pitchT; this.snap = true; }
   }
   /** so cor, acabamento e letreiros: nao mexe na geometria */
@@ -272,13 +272,13 @@ export class Engine3D {
   /* ---- ar ---- */
   intake() {
     this.scoop = false;
-    const { p, t, yPl, zPl, x0, xE, w, f, boxer } = this, pick = this.pickd, turbo = p.turbo.enabled, blower = p.whine.enabled, horns = pick.admissao === 'cornetas', open = pick.admissao !== 'original' || t.openAir, xm = x0 + w / 2, D = this.D, part = 'admissao', itb = f.itb && !blower;
+    const { p, t, yPl, zPl, x0, xE, w, f, boxer } = this, pick = this.pickd, turbo = p.turbo.enabled, blower = p.whine.enabled, horns = pick.admissao.startsWith('cornetas'), long = pick.admissao === 'cornetaslongas', open = !['original', 'painel'].includes(pick.admissao) || t.openAir, xm = x0 + w / 2, D = this.D, part = 'admissao', itb = f.itb && !blower;
     const ends = t.rotary ? [0, 1].map((k) => ({ s: [[x0 + 0.62 + k * 1.62, 0.95, 0], [x0 + 0.52 + k * 1.62, 1.16, -0.06], [x0 + 0.50 + k * 1.62, 1.30, -0.16]], x: x0 + 0.50 + k * 1.62, z: -0.16 }))
       : this.banks.flatMap((b) => b.xs.map((x, k) => { const a = -this.R * 0.46, z = b.iz, q = (y, c) => apply(b.m, [x + a, this.yD + y, c]), at = mul(b.m, T(x + a, this.yD + 0.20, z * (D + 0.012)), RY(z > 0 ? 0 : Math.PI)); this.put('aco', part, plate(rrect(0.22, 0.17, 0.06), 0.03, { bevel: 0.006 }), at); for (const o of [-1, 1]) this.put('parafuso', part, bolt(0.015, 0.016), mul(at, T(o * 0.088, 0, 0.014), RX(Math.PI / 2))); const s = [q(0.10, 0), q(0.17, z * 0.20), q(0.21, z * D), q(0.27, z * (D + 0.13))]; return { s, x: s[3][0], b, k }; }));
     ends.forEach(({ s, x, b }) => {
       const e = s.at(-1), z1 = t.rotary ? zPl : boxer ? Math.sign(e[2]) * 0.34 : t.vee ? Math.sign(e[2] || 1) * 0.20 : zPl;
       if (horns) {
-        const up = t.rotary ? [x, 1.62, -0.2] : boxer ? [x, 1.02, e[2] * 0.97] : t.vee ? [x, 1.50, e[2] * 0.62] : [x, this.yD + 0.86, -1.02], d = t.rotary ? [0, 1, -0.1] : boxer ? [0, 1, 0] : t.vee ? [0, 1, Math.sign(e[2]) * 0.16] : [0, 1, -0.38], path = smoothPath([...s, up], 7);
+        const more = long ? 0.36 : 0, up = t.rotary ? [x, 1.62 + more, -0.2] : boxer ? [x, 1.02 + more, e[2] * 0.97] : t.vee ? [x, 1.50 + more, e[2] * 0.62] : [x, this.yD + 0.86 + more, -1.02 - more * 0.4], d = t.rotary ? [0, 1, -0.1] : boxer ? [0, 1, 0] : t.vee ? [0, 1, Math.sign(e[2]) * 0.16] : [0, 1, -0.38], path = smoothPath([...s, up], 7);
         this.put('plenum', part, tube(path, 0.064, 16)); const m = aim(up, d); this.put('carcaca', part, lathe([[0.066, -0.10], [0.088, -0.09], [0.088, 0.03], [0.066, 0.04]], 24), m); this.put('borboleta', part, cyl(0.060, 0.006, 22), mul(m, T(0, -0.03, 0), RX(0.5)));
         this.put('ouro', part, lathe([[0.064, 0.02], [0.067, 0.12], [0.085, 0.22], [0.128, 0.30], [0.142, 0.302], [0.146, 0.292], [0.140, 0.284], [0.126, 0.282], [0.078, 0.20], [0.058, 0.10], [0.058, 0.02]], 28, 0, TAU, 0.9), m); const n = norm(d); this.air.push(up.map((v, k) => v + n[k] * 0.34)); return;
       }
@@ -287,6 +287,8 @@ export class Engine3D {
       void g; void b;
     });
     if (horns) { this.anchor.admissao = [x0 + 0.1, yPl + 0.25, zPl]; return; }
+    if (pick.admissao === 'quadrijet' && !blower) return this.fourBarrel(xm, yPl, zPl);
+    if (pick.admissao === 'carbono' && !blower) this.carbonBox(xm, yPl, zPl);
     if (blower) this.blower(xm, yPl + 0.06, zPl);
     else if (boxer) {
       const cap = lathe([[0, -w / 2 - 0.03], [0.09, -w / 2 - 0.03], [0.135, -w / 2 + 0.04], [0.135, w / 2 - 0.04], [0.09, w / 2 + 0.03], [0, w / 2 + 0.03]], 30, 0, TAU, 0.9); for (const z of [-0.34, 0.34]) this.put('plenum', part, cap, mul(T(xm, yPl, z), LAY)); for (const x of [x0 + 0.12, xE - 0.12]) this.put('plenum', part, tube(smoothPath([[x, yPl, -0.34], [x, yPl + 0.13, 0], [x, yPl, 0.34]], 8), 0.075, 16)); this.sign(part, null || T(xm, yPl, 0.34), w * 0.42, 0.11, { round: 0.1365, ang: 0.62 });
@@ -300,7 +302,25 @@ export class Engine3D {
     const top = blower ? [this.bl.x - this.bl.W / 2, this.bl.y, zPl] : [x0 - 0.03, yPl, zPl], z0 = boxer ? 0 : top[2]; if (boxer && !blower) { top[2] = 0; this.put('plenum', part, tube(smoothPath([[x0 + 0.12, yPl + 0.13, 0], [x0 - 0.05, yPl + 0.10, 0], [x0 - 0.14, yPl + 0.04, 0]], 6), 0.085, 18)); top[0] = x0 - 0.12; top[1] = yPl + 0.04; }
     this.put('carcaca', part, lathe([[0.098, 0], [0.118, 0.01], [0.118, 0.05], [0.104, 0.06], [0.104, 0.15], [0.116, 0.16], [0.116, 0.19], [0.096, 0.20]], 30), mul(T(top[0] + 0.02, top[1], z0), RZ(Math.PI / 2))); this.put('borboleta', part, cyl(0.092, 0.007, 26), mul(T(top[0] - 0.10, top[1], z0), RZ(Math.PI / 2 + 0.45))); this.put('aco', part, cyl(0.045, 0.05, 18), T(top[0] - 0.10, top[1] + 0.13, z0));
     this.throat = [top[0] - 0.18, top[1], z0];
-    if (!turbo) { const q = this.throat, e = [x0 - 0.80, q[1] + 0.02, z0 + 0.02]; this.put('preto', part, tube(smoothPath([q, [q[0] - 0.18, q[1], z0], e], 6), 0.098, 20)); this.clamp(q, [-1, 0, 0], 0.100); this.filter(e, [-1, 0, 0], open); }
+    if (!turbo) {
+      const q = this.throat, kind = pick.admissao, metal = kind === 'curta' || kind === 'frio' || kind === 'grosso', rr = kind === 'grosso' ? 0.135 : kind === 'curta' ? 0.090 : 0.098;
+      if (kind === 'frio') { const e = [x0 - 0.92, q[1] - 1.02, z0 + 0.52], d = norm([-0.35, -0.90, 0.10]); this.put('pressao', part, tube(smoothPath([q, [q[0] - 0.20, q[1] + 0.02, z0 + 0.04], [q[0] - 0.44, q[1] - 0.14, z0 + 0.24], [e[0] + 0.03, e[1] + 0.34, e[2] - 0.02], e], 8), rr, 22)); this.clamp(q, [-1, 0, 0], rr + 0.002); this.filter(e, d, true); return; }   // desce ate o para-choque
+      const e = [x0 - (kind === 'curta' ? 0.62 : 0.80), q[1] + 0.02, z0 + 0.02]; this.put(metal ? 'pressao' : 'preto', part, tube(smoothPath([q, [q[0] - (kind === 'curta' ? 0.10 : 0.18), q[1], z0], e], 6), rr, 20)); this.clamp(q, [-1, 0, 0], rr + 0.002); this.filter(e, [-1, 0, 0], open, kind === 'grosso' ? 1.32 : 1);
+    }
+  }
+  /** quadrijet: corpo do carburador em cima do coletor, quatro bocas abertas */
+  fourBarrel(x, y, z) {
+    const part = 'admissao', top = y + 0.62, w = this.w; this.put('plenum', part, box(w * 0.92, 0.24, 0.62, 0.09, 3), T(x, y + 0.02, z)); this.put('plenum', part, lathe([[0.36, 0.10], [0.30, 0.20], [0.29, 0.28]], 30), T(x, y, z)); this.put('aco', part, box(0.62, 0.03, 0.56, 0.02), T(x, y + 0.29, z));
+    this.put('carcaca', part, box(0.56, 0.26, 0.50, 0.04, 2), T(x, y + 0.44, z)); for (const o of [-1, 1]) { this.put('latao', part, box(0.13, 0.17, 0.40, 0.03, 2), T(x + o * 0.33, y + 0.42, z)); this.put('parafuso', part, bolt(0.016, 0.02), mul(T(x + o * 0.40, y + 0.42, z), RZ(-o * Math.PI / 2))); }
+    for (const a of [-0.125, 0.125]) for (const c of [-0.115, 0.115]) { const r = c > 0 ? 0.088 : 0.100; this.put('carcaca', part, lathe([[r, -0.05], [r + 0.012, 0], [r + 0.026, 0.03], [r + 0.020, 0.036], [r - 0.006, 0.01], [r - 0.010, -0.10]], 28), T(x + a, top - 0.03, z + c)); this.put('poco', part, lathe([[0.002, -0.10], [r - 0.010, -0.10]], 24), T(x + a, top - 0.03, z + c)); this.put('borboleta', part, cyl(r - 0.016, 0.006, 22), mul(T(x + a, top - 0.085, z + c), RX(c > 0 ? 0.35 : 0.9))); this.air.push([x + a, top + 0.30, z + c]); }
+    this.put('aco', part, rod(0.010, 0.62, 10), T(x, top - 0.115, z + 0.115)); this.put('malha', part, tube(smoothPath([[x + 0.34, y + 0.50, z + 0.12], [x + 0.48, y + 0.62, z + 0.20], [x + 0.62, y + 0.40, z + 0.30], [x + w * 0.42, y + 0.16, z + 0.36]], 6), 0.018, 8)); this.sign(part, T(x, y + 0.03, z + 0.312), w * 0.5, 0.13); this.sign(part, T(x, y + 0.44, z + 0.252), 0.40, 0.12, { plain: true });
+    this.throat = [x, top, z]; this.anchor.admissao = [x, top + 0.34, z];
+  }
+  /** caixa de ar de fibra em cima do motor, com a boca virada para a frente */
+  carbonBox(x, y, z) {
+    const part = 'admissao', w = this.w * 0.96, h = 0.44, cy = y + (this.boxer ? 0.36 : 0.34), d = this.boxer ? 0.74 : 0.66;
+    this.put('fibra3', part, box(w, h, d, 0.13, 4), T(x, cy, z)); this.put('aco', part, box(w + 0.012, 0.020, d + 0.012, 0.006), T(x, cy - 0.05, z)); for (let k = 0; k < 5; k++) for (const o of [-1, 1]) this.put('parafuso', part, bolt(0.013, 0.012), mul(T(x - w * 0.40 + k * w * 0.20, cy - 0.034, z + o * (d / 2 + 0.002)), RX(o * Math.PI / 2)));
+    this.sign(part, mul(T(x, cy + h / 2 + 0.002, z), RX(UP)), w * 0.55, 0.22, { plain: true }); this.sign(part, T(x, cy + 0.06, z + d / 2 + 0.003), w * 0.5, 0.13, { plain: true });
   }
   clamp(at, d, r) { const m = aim(at, d); this.put('aco', 'mangueiras', lathe([[r, -0.018], [r + 0.006, -0.014], [r + 0.006, 0.014], [r, 0.018]], 26), m); this.put('parafuso', 'mangueiras', box(0.045, 0.022, 0.026, 0.005), mul(m, T(r + 0.014, 0, 0))); }
 
@@ -315,8 +335,8 @@ export class Engine3D {
   }
 
   /** filtro em e, na direcao d: caixa de fabrica, cone, ou cogumelo da HKS */
-  filter(e, d, open) {
-    const part = 'admissao', m = aim(e, d), b = ((this.look.admissao || {}).b) || null; this.airDir = d;
+  filter(e, d, open, big = 1) {
+    const part = 'admissao', m = big === 1 ? aim(e, d) : mul(aim(e, d), S(big, big, big)), b = ((this.look.admissao || {}).b) || null; this.airDir = d;
     if (open && b === 'hks') { this.put('carcaca', part, lathe([[0.10, 0], [0.13, 0.02], [0.15, 0.10], [0.27, 0.13], [0.28, 0.16], [0.24, 0.17]], 36), m); this.put('filtro', part, lathe([[0.265, 0.15], [0.285, 0.22], [0.275, 0.32], [0.225, 0.42], [0.13, 0.48], [0, 0.50]], 36, 0, TAU, 1), m); for (let k = 0; k < 8; k++) this.put('aco', part, tube(Array.from({ length: 9 }, (_, j) => { const a = j / 8 * 1.35, q = k / 8 * TAU, r = 0.292 * Math.cos(a), y = 0.20 + 0.305 * Math.sin(a); return apply(m, [Math.cos(q) * r, y, Math.sin(q) * r]); }), 0.006, 6)); this.put('cromo', part, cyl(0.075, 0.02, 26), mul(m, T(0, 0.508, 0))); this.sign(part, mul(m, T(0, 0.521, 0), RX(UP)), 0.13, 0.06, { plain: true }); }
     else if (open) { this.put('borracha', part, lathe([[0.100, -0.03], [0.120, -0.02], [0.120, 0.05], [0.215, 0.07], [0.222, 0.10], [0.20, 0.115]], 34), m); this.put('filtro', part, pleats(0.205, 0.145, 0.40), mul(m, T(0, 0.105, 0))); this.put('borracha', part, lathe([[0.150, 0.495], [0.158, 0.505], [0.156, 0.545], [0.12, 0.556], [0, 0.556]], 34), m); this.put('cromo', part, lathe([[0.112, 0.557], [0.100, 0.575], [0, 0.578]], 30), m); for (const k of [0.18, 0.40]) this.put('aco', part, torus(0.206 - k * 0.11, 0.004, 34, 5), mul(m, T(0, 0.05 + k, 0))); this.sign(part, mul(m, T(0, 0.580, 0), RX(UP)), 0.17, 0.08, { plain: true }); }
     else { const q = [e[0] + d[0] * 0.34, e[1] + d[1] * 0.34, e[2] + d[2] * 0.34]; this.put('caixaar', part, box(0.64, 0.24, 0.62, 0.06, 2), T(q[0], q[1] - 0.12, q[2])); this.put('caixaar', part, box(0.64, 0.22, 0.62, 0.08, 2), T(q[0], q[1] + 0.12, q[2])); this.put('caixaar', part, box(0.70, 0.035, 0.68, 0.012), T(...q)); for (const o of [-0.2, 0.2]) this.put('aco', part, box(0.05, 0.10, 0.012, 0.004), T(q[0] + o, q[1], q[2] + 0.345)); for (let k = 0; k < 4; k++) this.put('caixaar', part, box(0.46, 0.014, 0.03, 0.006), T(q[0], q[1] + 0.232, q[2] - 0.18 + k * 0.12)); this.put('caixaar', part, tube(smoothPath([[q[0] + d[0] * 0.28, q[1] - 0.10, q[2]], [q[0] + d[0] * 0.48, q[1] - 0.10, q[2] + 0.04], [q[0] + d[0] * 0.58, q[1] - 0.18, q[2] + 0.10]], 5), 0.09, 18, { flat: 0.7 })); this.sign(part, T(q[0], q[1] + 0.12, q[2] + 0.313), 0.40, 0.11); }
@@ -325,18 +345,26 @@ export class Engine3D {
 
   /* ---- escape ---- */
   exhaust() {
-    const { p, t, xE, floor, boxer } = this, pick = this.pickd, turbo = p.turbo.enabled, kind = pick.coletor, thick = kind === 'curto' ? 0.085 : 0.064, slot = kind === 'curto' ? 'turboquente' : 'coletor', two = turbo && p.turbo.count > 1, vee = t.vee, D = this.D;
+    const { p, t, xE, floor, boxer } = this, pick = this.pickd, turbo = p.turbo.enabled, kind = pick.coletor, iron = kind === 'fundido' || kind === 'log', thick = iron ? 0.092 : kind === 'curto' ? 0.085 : kind === 'pulsativo' ? 0.074 : 0.064, slot = iron || kind === 'curto' ? 'turboquente' : 'coletor', two = turbo && p.turbo.count > 1, vee = t.vee, D = this.D;
     const zL = this.dual ? (boxer ? [0.62, -0.62] : [0.70, -0.52]) : [vee ? 0.44 : 0.42], hot = []; this.zL = zL;
     const groups = t.rotary ? [{ z: 0.30, tubes: [0, 1].map((k) => ({ i: k, s: [[this.x0 + 0.60 + k * 1.62, 0.16, 0], [this.x0 + 0.46 + k * 1.62, 0.0, 0.06], [this.x0 + 0.50 + k * 1.62, -0.25, 0.22]] })) }]
       : this.banks.map((b) => { const z = -b.iz, side = boxer ? Math.sign(apply(b.m, [0, 1, 0])[2]) : z; return { z: boxer ? side * 0.94 : vee ? side * 1.40 : 0.74, side, tubes: b.xs.map((x, k) => { const q = (a, y, c) => apply(b.m, [x + a, this.yD + y, c]), e = this.R * 0.46, g = this.s / 2 * (b.flip ? -1 : 1), s = [q(e, 0.10, 0), q(e, 0.15, z * 0.20), q(e, 0.17, z * D), q(e + (g - e) * 0.3, 0.16, z * (D + 0.10))]; if (!boxer) s.push(q(g, -0.02, z * (D + 0.20))); else s.push(q(e + (g - e) * 0.6, 0.02, z * (D + 0.19))); if (!vee) s.push([x + g, 0.62, 0.75], [x + g, 0.15, 0.74]); return { i: b.row[k], s }; }) }; });
     if (pick.ponteira === 'zoomies' && !t.rotary) return this.zoomies(groups, slot);
+    const rails = groups.map((g) => [xE + 0.34, floor + (g.side < 0 && !boxer ? 0.24 : 0.10), g.z]);
     groups.forEach((g, gi) => {
       const rail = [xE + 0.34, floor + (g.side < 0 && !boxer ? 0.24 : 0.10), g.z], n = g.tubes.length;
       g.tubes.sort((a, b) => a.s.at(-1)[0] - b.s.at(-1)[0]).forEach((q, k) => {
         const last = q.s.at(-1), lane = kind === 'longo' ? (n - 1 - k) * 0.060 : 0, wob = kind === 'desigual' ? (k % 2 ? 0.17 : -0.02) : 0, rx = last[0] + 0.15, a = k / Math.max(1, n) * TAU, fan = 0.045;
         const pts = [...q.s, [rx, rail[1] + 0.05 + lane + wob * 0.5, g.z + wob * 0.6], [Math.max(rx + 0.14, last[0] + 0.40), rail[1] + lane + wob, g.z], ...(kind === 'desigual' && k % 2 ? [[(rx + xE) / 2, rail[1] - 0.10, g.z + 0.12]] : []), [xE + 0.12, rail[1] + lane * 0.4 + Math.cos(a) * fan, g.z + Math.sin(a) * fan], [rail[0] - 0.02, rail[1] + Math.cos(a) * fan * 0.8, rail[2] + Math.sin(a) * fan * 0.8]].filter((v, j, all) => !j || j < q.s.length || v[0] > all[j - 1][0] + 0.02 || j === all.length - 1);
-        this.runs[q.i] = { it: this.pipe(slot, 'coletor', smoothPath(pts, 7), thick * (kind === 'desigual' && k % 2 ? 0.86 : 1), 16, 0.75), g: gi };
+        const line = p.cylinders[q.i].line, over = kind === 'cruzado' && groups.length > 1 && line !== undefined && line !== (p.cylinders[q.i].bank || 0), step = kind === 'escalonado' ? (v) => 0.054 + 0.012 * Math.min(2, Math.floor(v * 3)) : null;
+        let path = pts;
+        if (iron) path = [...q.s.slice(0, -1), [last[0], last[1] + 0.05, last[2]], [last[0] + 0.05, rail[1] + 0.02, g.z]];                     // boca curta que cai no tronco
+        else if (over) { const o = rails[1 - gi], dy = -0.20 - 0.10 * (k % 2); path = [...q.s, [rx, rail[1] + 0.05 + lane, g.z], [xE - 0.10, rail[1] + dy * 0.7, g.z * 0.72], [xE + 0.08, Math.min(rail[1], o[1]) + dy, 0], [xE + 0.24, o[1] + dy * 0.5, o[2] * 0.72], [o[0] + 0.02, o[1] + Math.cos(a) * fan, o[2] + Math.sin(a) * fan]].filter((v, j, all) => !j || j < q.s.length || v[0] > all[j - 1][0] + 0.02); }   // atravessa por baixo ate o outro lado
+        else if (kind === 'triy' && n >= 4 || kind === 'pulsativo') { const e = [xE + 0.02, rail[1] + (k % 2 ? 0.105 : -0.075), g.z + (k % 2 ? 0.05 : -0.05)]; path = [...q.s, [rx, e[1] + 0.04, g.z], [Math.max(rx + 0.12, last[0] + 0.36), e[1] + lane, e[2]], [e[0], e[1] + Math.cos(a) * 0.03, e[2] + Math.sin(a) * 0.03]].filter((v, j, all) => !j || j < q.s.length || v[0] > all[j - 1][0] + 0.02 || j === all.length - 1); }
+        this.runs[q.i] = { it: this.pipe(slot, 'coletor', smoothPath(path, 7), step || thick * (kind === 'desigual' && k % 2 ? 0.86 : 1), 16, 0.75), g: over ? 1 - gi : gi };
       });
+      if (iron) { const xa = Math.min(...g.tubes.map((q) => q.s.at(-1)[0])) - 0.10; this.put(slot, 'coletor', tube([[xa - 0.02, rail[1] + 0.01, g.z], [xa, rail[1], g.z], [rail[0] - 0.02, rail[1], g.z]], (v) => (v < 0.02 ? 0.05 : 0.118), 20)); for (const q of g.tubes) this.put(slot, 'coletor', box(0.26, 0.05, 0.22, 0.015), T(q.s.at(-1)[0], rail[1] + 0.10, g.z)); }
+      if (kind === 'triy' && n >= 4 || kind === 'pulsativo') for (const u of [0, 1]) { const e = [xE + 0.02, rail[1] + (u ? 0.105 : -0.075), g.z + (u ? 0.05 : -0.05)]; this.put('aco', 'coletor', xf(lathe([[0.088, -0.09], [0.094, -0.05], [0.082, 0.05]], 24), LAY), T(e[0], e[1], e[2])); this.put(slot, 'coletor', tube(smoothPath([[e[0] + 0.02, e[1], e[2]], [e[0] + 0.14, e[1], e[2]], [rail[0] + 0.02, rail[1] + (u ? 0.03 : -0.03), g.z]], 6), 0.080, 18)); }
       const m = mul(T(rail[0] - 0.02, rail[1], rail[2]), LAY); this.put(slot, 'coletor', lathe([[0.105, -0.12], [0.128, -0.09], [0.130, 0.02], [0.096, 0.13]], 28), m); this.put('aco', 'coletor', lathe([[0.096, 0.13], [0.135, 0.13], [0.135, 0.155], [0.096, 0.155]], 28), m); this.put('aco', 'coletor', lathe([[0.096, 0.160], [0.135, 0.160], [0.135, 0.185], [0.096, 0.185]], 28), m); for (let k = 0; k < 3; k++) this.put('parafuso', 'coletor', bolt(0.014, 0.014), mul(m, RY(k / 3 * TAU), T(0.116, 0.185, 0)));
       this.put('aco', 'coletor', lathe([[0, 0], [0.020, 0], [0.020, 0.05], [0.028, 0.05], [0.028, 0.09], [0.016, 0.10], [0.016, 0.15], [0, 0.15]], 12), mul(m, T(0.06, 0.02, 0.10), RX(0.9))); this.sign('coletor', mul(m, T(0, -0.035, 0), RZ(Math.PI / 2)), 0.17, 0.055, { round: 0.1315, ang: g.side < 0 ? 0.6 : 1.1, plain: true }); hot.push([rail[0] + 0.16, rail[1], rail[2]]);
     });
@@ -351,13 +379,31 @@ export class Engine3D {
         const L = zL[Math.min(u, zL.length - 1)], out = [c[0] - 0.52 * k0, c[1], c[2]]; (this.dual && !two ? zL : [L]).forEach((z, q) => { this.downs[u * 2 + q] = this.pipe('linha', 'escape', smoothPath([out, [out[0] - 0.14, out[1] - 0.08, out[2] - 0.10 * (q ? 1 : -1)], [out[0] - 0.08, out[1] - 0.50, (out[2] + z) / 2 - 0.08], [c[0] - 0.05, y + 0.08, z], [line0, y, z]], 8), 0.098, 18, 0.10, 1); });
       });
       this.cooler();
-    } else hot.forEach((h, gi) => { const go = this.dual && hot.length === 1 ? zL : [zL[Math.min(gi, zL.length - 1)]]; go.forEach((z) => { const it = this.pipe('linha', 'escape', smoothPath([h, [h[0] + 0.14, h[1], h[2]], [(h[0] + line0) / 2 + 0.08, (h[1] + y) / 2, (h[2] + z) / 2], [line0 - 0.08, y, z], [line0, y, z]], 8), 0.092, 18, 0.10, 1); (this.mainOf[gi] ||= []).push({ it, next: -1 }); }); });
-    zL.forEach((z, k) => this.line(z, k, line0, y));
+    } else hot.forEach((h, gi) => { const go = this.dual && hot.length === 1 ? zL : [zL.reduce((a, q) => (Math.abs(q - h[2]) < Math.abs(a - h[2]) ? q : a))]; go.forEach((z) => { const it = this.pipe('linha', 'escape', smoothPath([h, [h[0] + 0.14, h[1], h[2]], [(h[0] + line0) / 2 + 0.08, (h[1] + y) / 2, (h[2] + z) / 2], [line0 - 0.08, y, z], [line0, y, z]], 8), 0.092, 18, 0.10, 1); (this.mainOf[gi] ||= []).push({ it, next: -1 }); }); });
+    const cr = this.dual && p.exhaust.cross, far = cr ? line0 + (cr.kind === 'h' ? 0.62 : 1.05) : line0;
+    if (!cr) { zL.forEach((z, k) => this.line(z, k, line0, y)); return; }
+    this.crossing(cr.kind, line0, far, y, zL);
+    if (cr.kind === 'y') { this.zL = [(zL[0] + zL[1]) / 2]; this.dual = false; this.line(this.zL[0], 0, far, y); } else zL.forEach((z, k) => this.line(z, k, far, y));
+    this.anchor.escape = [(line0 + far) / 2, y + 0.34, (zL[0] + zL[1]) / 2];
+  }
+
+  /** X, H ou Y entre as duas linhas, de xa ate xb */
+  crossing(kind, xa, xb, y, zL) {
+    const pr = 0.092, m = (xa + xb) / 2, c = (zL[0] + zL[1]) / 2, weld = (x, z, d) => this.put('aco', 'escape', torus(pr + 0.002, 0.007, 26, 6), mul(aim([x, y, z], d)));
+    for (const z of zL) {
+      const s = Math.sign(z - c);
+      if (kind === 'h') { this.put('linha', 'escape', tube([[xa, y, z], [m, y, z], [xb, y, z]], pr, 20)); weld(m - 0.16, z, [1, 0, 0]); weld(m + 0.16, z, [1, 0, 0]); }
+      else if (kind === 'x') { this.put('linha', 'escape', tube(smoothPath([[xa, y, z], [xa + 0.10, y, z], [m - 0.16, y, c + s * 0.10], [m, y, c + s * 0.060], [m + 0.16, y, c + s * 0.10], [xb - 0.10, y, z], [xb, y, z]], 8), pr, 20)); weld(xa + 0.10, z, [1, 0, 0]); weld(xb - 0.10, z, [1, 0, 0]); }
+      else { this.put('linha', 'escape', tube(smoothPath([[xa, y, z], [xa + 0.10, y, z], [m + 0.02, y, c + s * 0.11], [xb - 0.26, y, c + s * 0.035]], 8), pr, 20)); weld(xa + 0.10, z, [1, 0, 0]); }
+    }
+    if (kind === 'h') { this.put('linha', 'escape', tube([[m, y, zL[0]], [m, y, c], [m, y, zL[1]]], 0.074, 18)); for (const z of zL) this.put('aco', 'escape', torus(0.077, 0.007, 24, 6), aim([m, y, z + Math.sign(c - z) * 0.10], [0, 0, 1])); }
+    if (kind === 'x') this.put('aco', 'escape', box(0.30, 0.012, 0.018, 0.004), T(m, y + pr * 0.76, c));   // o cordao de solda no meio do X
+    if (kind === 'y') this.put('linha', 'escape', xf(lathe([[0.125, -0.16], [0.130, -0.10], [0.112, 0.10], [0.090, 0.18]], 28), LAY), T(xb - 0.17, y, c));
   }
 
   /** catalisador, abafador e ponteira de um lado */
   line(z, first, line0, y) {
-    const { t } = this, pick = this.pickd, side = pick.escape === 'lateral', cat = t.noCat ? pick.catalisador === 'rua' : pick.catalisador !== 'sem', sport = pick.catalisador === 'esportivo', muf = pick.abafador, exit = pick.ponteira, short = side || exit === 'boomtube' || exit === 'sidepipe', pr = 0.082;
+    const { t } = this, pick = this.pickd, side = pick.escape === 'lateral', cat = t.noCat ? pick.catalisador === 'rua' : pick.catalisador !== 'sem', sport = pick.catalisador === 'esportivo', muf = pick.abafador, exit = pick.ponteira, short = side || exit === 'boomtube' || exit === 'sidepipe' || exit === 'topo', pr = 0.082;
     const cx = line0 + 0.40, mx = line0 + (short ? 1.10 : 1.34), mw = short ? 0.60 : 1.02, end = line0 + (short ? 1.62 : 2.24), out = z < 0 ? -1 : 1, X = (x) => mul(T(x, y, z), LAY), cut = { plane: [0, 0.55, 0.835, -(0.55 * y + 0.835 * z)] }, only = { kind: 1 }, face = (x) => mul(T(x, y, z), RX(-0.585)), seg = (a, b, part = 'escape') => { if (b - a > 0.03) this.put('linha', part, xf(lathe([[pr, -(b - a) / 2], [pr, (b - a) / 2]], 22), LAY), T((a + b) / 2, y, z)); };
     const ringAt = (x, r, part) => this.put('aco', part, torus(r, 0.008, 28, 6), X(x)); this.put('la', 0, box(0.001, 0.001, 0.001), T(line0, y, z));
     if (cat) {
@@ -365,7 +411,7 @@ export class Engine3D {
       this.sign('catalisador', T(cx, y, z), 0.30, 0.11, { round: 0.2065, ang: 2.05 }); this.sign('catalisador', T(cx, y, z), 0.30, 0.11, { round: 0.2065, ang: -0.72 }); seg(cx + 0.30, muf === 'direto' ? end : mx - mw / 2);
     } else { seg(line0 - 0.02, muf === 'direto' ? end : mx - mw / 2); if (!first) this.span([[cx - 0.3, y - 0.15, z - 0.15], [cx + 0.3, y + 0.15, z + 0.15]], this.boxes.catalisador ||= [[9, 9, 9], [-9, -9, -9]]); }
     if (muf !== 'direto') {
-      const R = { original: 0.255, silencioso: 0.305, esportivo: 0.20, rua: 0.255, camaras: 0.26, glasspack: 0.150 }[muf] * (this.dual ? 0.94 : 1), sq = muf === 'camaras' ? [0.76, 1.20] : muf === 'original' || muf === 'silencioso' || muf === 'rua' ? [0.88, 1.16] : [1, 1], at = mul(X(mx), S(sq[0], 1, sq[1])), k = muf === 'camaras' ? 4.5 : sq[0] < 1 ? 2.8 : 2;
+      const R = { original: 0.255, silencioso: 0.305, esportivo: 0.20, rua: 0.255, camaras: 0.26, glasspack: 0.150, valvula: 0.235, ressonador: 0.170 }[muf] * (this.dual ? 0.94 : 1), sq = muf === 'camaras' ? [0.76, 1.20] : muf === 'original' || muf === 'silencioso' || muf === 'rua' || muf === 'valvula' ? [0.88, 1.16] : [1, 1], at = mul(X(mx), S(sq[0], 1, sq[1])), k = muf === 'camaras' ? 4.5 : sq[0] < 1 ? 2.8 : 2;
       this.put('abafador', 'abafador', duct([[-mw / 2 - 0.03, pr, pr, 2], [-mw / 2 - 0.005, R * 0.80, R * 0.80, k], [-mw / 2 + 0.03, R, R, k], [mw / 2 - 0.03, R, R, k], [mw / 2 + 0.005, R * 0.80, R * 0.80, k], [mw / 2 + 0.03, pr, pr, 2]], 48), at, cut); for (const o of [-1, 1]) this.put('abafador', 'abafador', duct([[-0.012, R + 0.002, R + 0.002, k], [-0.008, R + 0.012, R + 0.012, k], [0.008, R + 0.012, R + 0.012, k], [0.012, R + 0.002, R + 0.002, k]], 48), mul(X(mx + o * (mw / 2 - 0.035)), S(sq[0], 1, sq[1])), cut);
       // a chapa serrada em volta da janela
       const skin = (q) => (Math.abs(Math.cos(q) / (R * sq[0])) ** k + Math.abs(Math.sin(q) / (R * sq[1])) ** k) ** (-1 / k) + 0.003;
@@ -373,11 +419,12 @@ export class Engine3D {
       if (muf === 'camaras') { const L = mw * 0.24; for (const [q, a] of short ? [[-0.12, 1], [0.24, -1]] : [[-0.27, 1], [0.04, -1], [0.32, 1]]) for (const o of [-1, 1]) this.put('ouro', 'abafador', box(L, 0.018, R * 1.8, 0.004), mul(T(mx + mw * q, y + o * a * 0.055, z), RZ(o * a * 0.62))); }
       else {
         this.put('miolo', 'abafador', rod(0.066, mw * 0.94, 20, 0.002), T(mx, y, z)); const holes = []; for (let q = 0; q < Math.round(mw / 0.075); q++) for (let a = 0; a < 7; a++) holes.push(xf(lathe([[0, 0], [0.012, 0]], 7), mul(T(-mw * 0.44 + q * 0.075, 0, 0), RX(a / 7 * TAU + (q % 2) * 0.45), T(0, 0.0672, 0)))); this.put('poco', 'abafador', join(holes), T(mx, y, z));
-        if (muf === 'esportivo' || muf === 'glasspack') this.put('la', 'abafador', lathe([[0.075, -mw * 0.43], [R * 0.93, -mw * 0.43], [R * 0.93, mw * 0.43], [0.075, mw * 0.43]], 30), X(mx), { plane: [0, 0.55, 0.835, -(0.55 * y + 0.835 * z) + 0.035] });
+        if (muf === 'esportivo' || muf === 'glasspack' || muf === 'ressonador') this.put('la', 'abafador', lathe([[0.075, -mw * 0.43], [R * 0.93, -mw * 0.43], [R * 0.93, mw * 0.43], [0.075, mw * 0.43]], 30), X(mx), { plane: [0, 0.55, 0.835, -(0.55 * y + 0.835 * z) + 0.035] });
         else { const nb = muf === 'silencioso' ? 5 : 3; for (let q = 1; q <= nb; q++) this.put('aco', 'abafador', lathe([[0.070, -0.010], [R * 0.97, -0.010], [R * 0.97, 0.010], [0.070, 0.010]], 36), mul(X(mx - mw / 2 + mw * q / (nb + 1)), S(sq[0], 1, sq[1])), cut); }
       }
       for (const a of [-0.95, 0.95]) this.sign('abafador', T(mx, y, z), mw * 0.62, Math.min(0.19, R * 0.85), { round: skin, ang: a, plane: a > 0 ? cut.plane : null });
-      if ((this.look.abafador || {}).b === 'valvetronic') this.valve(mx + mw / 2 + 0.13, y, z); seg(mx + mw / 2, end);
+      if (muf === 'ressonador') { const zz = z + 0.27 * out; this.put('linha', 'abafador', tube(smoothPath([[mx - mw / 2 - 0.10, y, z + 0.04 * out], [mx - mw / 2 - 0.08, y - 0.03, zz - 0.06 * out], [mx - mw / 2 + 0.06, y - 0.05, zz], [mx + mw * 0.36, y - 0.05, zz]], 7), 0.052, 16)); this.put('aco', 'abafador', xf(lathe([[0, 0], [0.056, 0], [0.056, 0.03], [0, 0.034]], 22), LAY), T(mx + mw * 0.36, y - 0.05, zz)); }   // tubo cego do ressonador
+      if ((this.look.abafador || {}).b === 'valvetronic' || muf === 'valvula') this.valve(mx + mw / 2 + 0.13, y, z); seg(mx + mw / 2, end);
     } else if (!first) this.span([[mx - 0.5, y - 0.15, z - 0.15], [mx + 0.5, y + 0.15, z + 0.15]], this.boxes.abafador ||= [[9, 9, 9], [-9, -9, -9]]);
     for (const x of cat ? [cx - 0.35, cx + 0.35] : []) ringAt(x, pr, 'escape'); ringAt(end - 0.06, pr, 'escape'); this.exit(exit, side, end, y, z, pr, out);
     if (!first) { this.anchor.catalisador = [cx, y + 0.42, z]; this.anchor.abafador = [mx, y + 0.48, z]; this.anchor.escape = [end + (side ? 0.3 : -0.20), y + 0.34, z]; if (!side) this.anchor.ponteira = short ? [end + 0.75, y + 0.40, z + 0.35 * out] : [end + 0.35, y + 0.40, z]; }
@@ -399,9 +446,29 @@ export class Engine3D {
       this.put('poco', part, join(holes)); const e = [b + 0.36, y - 0.05, zz + 0.16 * out], d = [0.78, -0.12, 0.60 * out], m = aim(e, d); this.put('ponteira', part, tube(smoothPath([[b + 0.08, y, zz], [b + 0.18, y, zz + 0.01 * out], e], 7), 0.092, 20)); this.put('ponteira', part, lathe([[0.092, -0.01], [0.100, 0], [0.100, 0.03], [0.092, 0.036], [0.082, 0.03], [0.080, -0.06]], 28), m); this.put('poco', part, lathe([[0.002, -0.05], [0.081, -0.05]], 28), m); this.tips.push([...e, ...d]); return;
     }
     if (side) { const e = [end + 0.30, y - 0.04, z + 0.50]; this.put('linha', 'escape', tube(smoothPath([[end - 0.02, y, z], [end + 0.14, y, z + 0.06], e], 7), pr, 18)); this.put('ponteira', part, lathe([[0.088, 0], [0.100, 0.02], [0.105, 0.24], [0.098, 0.245], [0.088, 0.22], [0.080, 0.02]], 26), mul(T(e[0] - 0.02, e[1], e[2] - 0.03), RY(-0.42), RX(Math.PI / 2))); this.tips.push([e[0] + 0.10, e[1], e[2] + 0.22, 0.4, 0, 1]); return; }
+    if (this.tail(kind, end, y, z, pr, out)) return;
     const L = mul(T(end - 0.04, y, z), LAY), b = (this.look.ponteira || {}).b, twin = !kind || kind === 'original' ? ['valvetronic', 'akrapovic', 'capristo', 'eisenmann', 'supersprint', 'remus', 'milltek', 'ipe', 'armytrix', 'fi', 'borla', 'corsa'].includes(b) : false;
     if (twin) { for (const o of [-1, 1]) { const e = [end + 0.24, y, z + o * 0.135]; this.put('linha', part, tube(smoothPath([[end - 0.08, y, z], [end + 0.03, y, z + o * 0.025], [end + 0.14, y, z + o * 0.11], e], 6), 0.066, 18)); this.muzzle('original', mul(T(e[0] - 0.03, y, e[2]), LAY)); this.tips.push([e[0] + 0.30, y, e[2], 1, 0, 0]); } return; }
     const len = this.muzzle(kind || 'original', L); this.tips.push([end + len - 0.02, y, z, 1, 0, 0]);
+  }
+
+  /** saidas com mais de uma boca, e as que saem para cima */
+  tail(kind, end, y, z, pr, out) {
+    const part = 'ponteira', bend = (pts, r) => this.put('linha', part, tube(smoothPath(pts, 7), r, 18)), c = this.zL.length > 1 ? (this.zL[0] + this.zL[1]) / 2 : z, two = this.zL.length > 1;
+    const row = (zs, r, k, far = 0.34) => { for (const q of zs) { bend([[end - 0.08, y, z], [end + 0.03, y, z + (q - z) * 0.15], [end + far - 0.12, y, z + (q - z) * 0.88], [end + far, y, q]], r); const len = this.muzzle(k, mul(T(end + far - 0.03, y, q), LAY)); this.tips.push([end + far + len - 0.04, y, q, 1, 0, 0]); } return true; };
+    if (kind === 'titanio') return row(two ? [c + out * 0.135] : [z - 0.135, z + 0.135], 0.070, 'titanio', two ? 0.62 : 0.34);
+    if (kind === 'tripla') return row(two ? (out > 0 ? [c + 0.215, c] : [c - 0.215]) : [z - 0.215, z, z + 0.215], 0.058, 'tripla', two ? 0.62 : 0.36);
+    if (kind === 'quadrupla') return row(two ? [z - 0.135, z + 0.135] : [z - 0.43, z - 0.16, z + 0.16, z + 0.43], 0.062, 'original', two ? 0.30 : 0.46);
+    if (kind === 'italiana') return row(two ? [z - 0.085, z + 0.085] : [z - 0.36, z - 0.19, z + 0.19, z + 0.36], 0.044, 'italiana', 0.34);
+    if (kind === 'flauta') return row([z - 0.10, z + 0.10], 0.042, 'flauta', 0.30);
+    if (kind === 'topo' || kind === 'chamine') {
+      const tall = kind === 'chamine', top = y + (tall ? 1.95 : 1.30), x = end + (tall ? 0.34 : 0.30), lean = tall ? 0 : 0.10, zz = z * (tall ? 1 : 0.62), r = tall ? 0.105 : 0.088, e = [x + lean, top, zz];
+      bend([[end - 0.04, y, z], [end + 0.10, y, z], [x, y + 0.14, (z + zz) / 2], [x + lean * 0.4, y + (tall ? 0.42 : 0.60), zz], [x + lean * 0.6, y + (tall ? 0.50 : 0.72), zz]], pr); const at = [x + lean * 0.6, y + (tall ? 0.48 : 0.70), zz], d = norm([lean * 0.4, 1, 0]), m = aim(at, d), h = top - at[1];
+      this.put('ponteira', part, lathe([[pr, 0], [r, 0.05], [r, h - (tall ? 0.16 : 0.03)], [r + 0.010, h - 0.01], [r, h], [r - 0.012, h - 0.02], [r - 0.012, h - 0.20]], 30), m); this.put('poco', part, lathe([[0.002, h - 0.18], [r - 0.013, h - 0.18]], 28), m);
+      if (tall) { const R = 0.150, holes = []; this.put('aco', part, lathe([[R - 0.006, 0.10], [R, 0.11], [R, h - 0.42], [R - 0.006, h - 0.41]], 34), m); for (let k = 0; k < 9; k++) for (let j = 0; j < 12; j++) holes.push(xf(cyl(0.017, 0.010, 10), mul(m, RY((j + (k % 2) / 2) / 12 * TAU), T(R, 0.17 + k * (h - 0.66) / 8, 0), RZ(Math.PI / 2)))); this.put('poco', part, join(holes)); }   // protecao furada para ninguem encostar
+      this.sign(part, mul(m, T(0, h * 0.86, 0), RZ(Math.PI / 2)), 0.20, 0.07, { round: r + 0.002, ang: 0.8 }); this.tips.push([...e, d[0], d[1], d[2]]); return true;
+    }
+    return false;
   }
 
   /** zoomies: cada cilindro tem o seu cano, varrido para tras e para cima. Nao ha coletor nem linha */
@@ -423,7 +490,7 @@ export class Engine3D {
     this.span([[x - 0.6 * k, y - 0.46 * k, z - 0.4 * k], [x + 0.6 * k, y + 0.46 * k, z + 0.4 * k]], this.boxes.turbo ||= [[9, 9, 9], [-9, -9, -9]]); for (const a of [0.15, 1.15]) this.sign('turbo', C(0.27, I4), 0.23 * k, 0.12 * k, { round: 0.442 * k, ang: a, plane: a > 1 ? cut.plane : null }); if (!u) this.anchor.turbo = [x + 0.05, y + 0.60 * k, z];
     // valvula de descarga com o atuador
     this.put('latao', part, lathe([[0, -0.055], [0.062, -0.05], [0.068, 0], [0.062, 0.05], [0.02, 0.06], [0, 0.06]], 22), C(0.36, T(0, -0.42 * k, 0.20 * k))); this.put('aco', part, tube([[x + 0.36 * k, y - 0.42 * k, z + 0.20 * k], [x - 0.30 * k, y - 0.24 * k, z + 0.27 * k]], 0.009, 8));
-    const zz = z >= -0.2 ? 1 : -1, a = [x + 0.56 * k, y, z], f = [x + 0.98 * k, y + (this.boxer ? 0.10 : 0.08), z + 0.34 * zz]; this.put('preto', 'admissao', tube(smoothPath([[a[0] - 0.03, a[1], a[2]], [a[0] + 0.10, a[1] + 0.01, a[2] + 0.02 * zz], f], 7), 0.108 * k, 20)); this.clamp([a[0], a[1], a[2]], [1, 0, 0], 0.112 * k); this.filter(f, norm([0.80, 0.04, 0.60 * zz]), this.pickd.admissao !== 'original' || this.t.openAir || true);
+    const zz = z >= -0.2 ? 1 : -1, a = [x + 0.56 * k, y, z], f = [x + 0.98 * k, y + (this.boxer ? 0.10 : 0.08), z + 0.34 * zz]; this.put('preto', 'admissao', tube(smoothPath([[a[0] - 0.03, a[1], a[2]], [a[0] + 0.10, a[1] + 0.01, a[2] + 0.02 * zz], f], 7), 0.108 * k, 20)); this.clamp([a[0], a[1], a[2]], [1, 0, 0], 0.112 * k); this.filter(f, norm([0.80, 0.04, 0.60 * zz]), true, { painel: 0.92, curta: 1.05, frio: 1.10, grosso: 1.34 }[this.pickd.admissao] || 1);
     this.cold.push([x + 0.27 * k, y + 0.34 * k, z + 0.16 * k, k]); void p;
   }
 
@@ -490,6 +557,11 @@ export class Engine3D {
     }
     if (kind === 'pista') { add('abafador', [[0.084, 0], [0.138, 0.06], [0.140, 0.50], [0.112, 0.56]]); add('ponteira', [[0.112, 0.54], [0.118, 0.56], [0.128, 0.80], [0.122, 0.812], [0.110, 0.80], [0.104, 0.56]]); add('cromo', [[0.141, 0.10], [0.147, 0.106], [0.147, 0.126], [0.141, 0.132]]); mark(0.140, 0.32, 0.26, 0.09); hole(0.104, 0.58); return 0.80; }
     if (kind === 'abafada') { add('ponteira', [[0.084, 0], [0.196, 0.10], [0.200, 0.13], [0.200, 0.74], [0.194, 0.80], [0.122, 0.84]]); add('cromo', [[0.122, 0.80], [0.128, 0.82], [0.128, 1.00], [0.122, 1.010], [0.112, 1.00], [0.110, 0.82]]); add('la', [[0.002, 0.90], [0.109, 0.90], [0.109, 0.91], [0.002, 0.91]]); mark(0.200, 0.44, 0.34, 0.12); return 1.00; }
+    if (kind === 'titanio') { add('ponteira', [[0.070, -0.01], [0.098, 0.03], [0.118, 0.07], [0.121, 0.34], [0.121, 0.40], [0.117, 0.402], [0.115, 0.34], [0.112, 0.07]], 40, 0.9); mark(0.121, 0.20, 0.20, 0.06); hole(0.111, 0.09); return 0.41; }
+    if (kind === 'tripla') { add('ponteira', [[0.058, -0.01], [0.082, 0.02], [0.094, 0.05], [0.096, 0.30], [0.092, 0.306], [0.088, 0.30], [0.086, 0.05]], 34, 0.9); mark(0.096, 0.17, 0.15, 0.045); hole(0.085, 0.07); return 0.31; }
+    if (kind === 'italiana') { add('ponteira', [[0.044, -0.01], [0.058, 0.02], [0.062, 0.05], [0.064, 0.44], [0.070, 0.47], [0.067, 0.480], [0.059, 0.46], [0.056, 0.06]], 28, 0.9); mark(0.063, 0.25, 0.20, 0.032); hole(0.056, 0.08); return 0.48; }
+    if (kind === 'flauta') { add('ponteira', [[0.042, -0.01], [0.056, 0.02], [0.058, 0.04], [0.058, 0.52], [0.054, 0.526], [0.050, 0.52], [0.048, 0.36]], 26); for (let k = 0; k < 4; k++) for (let j = 0; j < 6; j++) this.put('poco', part, cyl(0.008, 0.004, 8), mul(m, RY((j + (k % 2) / 2) / 6 * TAU), T(0.0575, 0.36 + k * 0.034, 0), RZ(Math.PI / 2))); add('aco', [[0.016, 0.47], [0.049, 0.47], [0.049, 0.476], [0.016, 0.476]], 24); mark(0.058, 0.18, 0.18, 0.030); hole(0.016, 0.474); return 0.53; }
+    if (kind === 'megafone') { add('ponteira', [[0.084, 0], [0.090, 0.04], [0.150, 0.52], [0.205, 0.92], [0.212, 0.95], [0.205, 0.958], [0.196, 0.93], [0.140, 0.52], [0.090, 0.12]], 44, 0.9); add('aco', [[0.092, 0.03], [0.100, 0.035], [0.102, 0.06], [0.094, 0.065]]); mark(0.158, 0.52, 0.26, 0.075); hole(0.092, 0.15); return 0.95; }
     if (kind === 'discreta') { add('ponteira', [[0.084, 0], [0.124, 0.05], [0.128, 0.42], [0.122, 0.436], [0.108, 0.428], [0.104, 0.10]]); add('aco', [[0.086, 0.12], [0.092, 0.13], [0.092, 0.39], [0.084, 0.395], [0.080, 0.13]]); mark(0.128, 0.24, 0.24, 0.075); hole(0.080, 0.16); return 0.43; }
     add('ponteira', [[0.070, -0.01], [0.090, 0.02], [0.116, 0.05], [0.120, 0.29], [0.117, 0.302], [0.108, 0.300], [0.104, 0.285], [0.102, 0.05]], 36, 0.9); mark(0.119, 0.17, 0.18, 0.055); hole(0.101, 0.07); return 0.31;
   }

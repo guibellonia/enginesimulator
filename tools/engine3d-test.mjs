@@ -11,6 +11,8 @@ import os from 'node:os';
 
 const me = new URL(import.meta.url), part = process.argv.find((a) => a.startsWith('--parte='));
 if (!part && !process.argv.includes('--tempo')) {
+  // a matriz que aponta uma peca nao pode achatar em nenhuma direcao, nem reta para cima
+  const { aim } = await import('../js/setup/geo.js'); for (const d of [[0, 1, 0], [0, -1, 0], [1, 0, 0], [0, 0, 1], [0.3, 1, -0.2]]) { const m = aim([0, 0, 0], d), det = m[0] * (m[5] * m[10] - m[6] * m[9]) - m[1] * (m[4] * m[10] - m[6] * m[8]) + m[2] * (m[4] * m[9] - m[5] * m[8]); if (Math.abs(Math.abs(det) - 1) > 1e-6) { console.log(`aim achata em ${d}: ${det}`); process.exit(1); } }
   const N = Math.max(2, Math.min(6, os.cpus().length - 2)); let left = N, builds = 0; const bad = [];
   for (let k = 0; k < N; k++) fork(me, [`--parte=${k}/${N}`]).on('message', (m) => { builds += m.n; bad.push(...m.bad); }).on('exit', (c) => { if (c) bad.push(`processo ${k} caiu`); if (!--left) { for (const b of bad.slice(0, 20)) console.log('  ' + b); console.log(bad.length ? `${bad.length} problemas em ${builds} montagens` : `tudo certo: ${builds} montagens`); process.exit(bad.length ? 1 : 0); } });
 } else {
@@ -25,8 +27,10 @@ if (!part && !process.argv.includes('--tempo')) {
   const TM = { rpm: 5200, running: true, throttle: 1, fuelCut: false, gear: 2, clutch: 1, rotor: 0.6, valve: 0.5, surge: 0.5, pops: 3 }, brands = [...new Set(AREAS.flatMap((a) => a.brands || []))];
   if (!part) { const e = make(); for (const id of ['cb-corvette-cross', 'mclaren-f1', '2jz-gte', 'porsche-gt2-rs']) { const b = ENGINE_PROFILES.find((p) => p.id === id), p = buildProfile(b, {}), t = []; for (let k = 0; k < 12; k++) { const t0 = performance.now(); e.set(b, {}, p, {}); t.push(performance.now() - t0); } t.sort((a, b2) => a - b2); console.log(id.padEnd(18), `${t[6].toFixed(0)} ms, ${e.st.all} vertices`); } }
   else {
+    // montagens com varias pecas trocadas de uma vez, sorteadas sempre iguais
+    const mixed = (b, q) => Array.from({ length: 14 }, (_, k) => { let z = (q * 977 + k * 7919 + 1) >>> 0; const rnd = () => ((z = (z * 1664525 + 1013904223) >>> 0) >>> 8) / 16777216, s = {}; for (const pt of PARTS) if (rnd() < 0.6) { const o = optionsOf(pt, b, s).filter((x) => !x.off); s[pt.id] = o[Math.floor(rnd() * o.length)].id; } return s; });
     const [k0, N] = part.slice(8).split('/').map(Number), bad = []; let n = 0; const e = make();
-    ENGINE_PROFILES.forEach((b, q) => { if (q % N !== k0) return; const jobs = [{}, ...PARTS.flatMap((pt) => optionsOf(pt, b, {}).filter((o) => o.id !== 'original' && !o.off).map((o) => ({ [pt.id]: o.id }))), ...presetsFor(b).map((s) => s.setup)]; jobs.forEach((s, j) => { const setup = tidy(b, s), look = {}, m = brands[(q * 7 + j) % brands.length]; for (const a of AREAS) if ((a.brands || []).includes(m)) look[a.id] = { b: m }; n++; try { e.st.bad = []; e.set(b, setup, buildProfile(b, setup), look); for (let f = 0; f < 3; f++) e.draw(TM, 1 / 60, 'turbo'); for (const w of e.st.bad) bad.push(`${b.id} ${JSON.stringify(setup)} ${m}: ${w}`); } catch (err) { bad.push(`${b.id} ${JSON.stringify(setup)} ${m}: ${err.message}`); } }); });
+    ENGINE_PROFILES.forEach((b, q) => { if (q % N !== k0) return; const jobs = [{}, ...PARTS.flatMap((pt) => optionsOf(pt, b, {}).filter((o) => o.id !== 'original' && !o.off).map((o) => ({ [pt.id]: o.id }))), ...presetsFor(b).map((s) => s.setup), ...mixed(b, q)]; jobs.forEach((s, j) => { const setup = tidy(b, s), look = {}, m = brands[(q * 7 + j) % brands.length]; for (const a of AREAS) if ((a.brands || []).includes(m)) look[a.id] = { b: m }; n++; try { e.st.bad = []; e.set(b, setup, buildProfile(b, setup), look); for (let f = 0; f < 3; f++) e.draw(TM, 1 / 60, 'turbo'); for (const w of e.st.bad) bad.push(`${b.id} ${JSON.stringify(setup)} ${m}: ${w}`); } catch (err) { bad.push(`${b.id} ${JSON.stringify(setup)} ${m}: ${err.message}`); } }); });
     process.send({ n, bad }, () => process.exit(0));
   }
 }

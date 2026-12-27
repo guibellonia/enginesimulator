@@ -720,6 +720,13 @@ class ExhaustBank {
   constructor() {
     this.fw = new DelayLine(MAX_DELAY);
     this.bw = new DelayLine(MAX_DELAY);
+    // trecho depois do cruzamento, quando a montagem tem um (ver CRUZAMENTO)
+    this.fw2 = new DelayLine(MAX_DELAY);
+    this.bw2 = new DelayLine(MAX_DELAY);
+    this.arm = new DelayLine(256);      // o tubo que liga as duas linhas no H
+    this.len1 = 50; this.len2 = 50;
+    this.octHp = new HP1(180); this.loud = 0;   // oitava da onda forte (ver render)
+    this.flapLp = new LP1(700);         // o que passa com a valvula fechada
     this.mufCh = new DelayLine(MAX_DELAY);
     this.ap1 = new AllPass(47, 0.45);
     this.ap2 = new AllPass(31, 0.35);
@@ -741,6 +748,8 @@ class ExhaustBank {
   }
   reset() {
     this.fw.clear(); this.bw.clear(); this.mufCh.clear();
+    this.fw2.clear(); this.bw2.clear(); this.arm.clear(); this.flapLp.reset(); this.octHp.reset(); this.loud = 0;
+    if (this.pairs) for (const g of this.pairs) { g.fw.clear(); g.bw.clear(); }
     this.ap1.reset(); this.ap2.reset();
     this.damp.reset(); this.mufLp.reset(); this.outLp.reset();
     this.radHp.reset(); this.turbineLp.reset();
@@ -1558,7 +1567,7 @@ class EngineSynth {
     this.banks = [];
     for (let b = 0; b < nBanks; b++) this.banks.push(new ExhaustBank());
     for (let i = 0; i < N; i++) {
-      const own = (profile.cylinders[i].bank | 0) || 0, b = zoom ? i : Math.min(nBanks - 1, own);
+      const own = ((profile.cylinders[i].line ?? profile.cylinders[i].bank) | 0) || 0, b = zoom ? i : Math.min(nBanks - 1, own);
       this.banks[b].cyls.push(i);
       this.banks[b].side = nBanks > 1 && (vee || !zoom) ? own : -1;   // de que lado do carro sai; -1 = no meio
     }
@@ -1568,6 +1577,15 @@ class EngineSynth {
       this.banks[0].cyls = [];
       for (let i = 0; i < N; i++) this.banks[0].cyls.push(i);
     }
+    /* 4-2-1. Os tubos do cabecote se juntam em dois grupos, alternando as
+       queimas, e cada grupo tem um cano so dele ate a juncao final. */
+    for (const B of this.banks) {
+      const order = [...B.cyls].sort((x, y) => this.fireAngle[x] - this.fireAngle[y]);
+      B.pairs = profile.exhaust.pairs > 0 && B.cyls.length >= 4 ? [0, 1].map((k) => ({ cyls: order.filter((_, i) => i % 2 === k), fw: new DelayLine(MAX_DELAY), bw: new DelayLine(MAX_DELAY), at: 0 })) : null;
+    }
+    // so ha cruzamento entre duas linhas
+    this.cross = this.banks.length === 2 && !zoom && profile.exhaust.cross ? profile.exhaust.cross : null;
+    this.valve = profile.exhaust.valve || null; this.flap = 0;
     for (const B of this.banks) {
       B.share = B.cyls.length / N;
       B.bark = profile.exhaust.bark.map(([hz, q, gain]) => {
@@ -1643,6 +1661,8 @@ class EngineSynth {
       const spread = 1 + (b / Math.max(1, this.banks.length - 1) * 2 - 1) * (ex.bankSpread || 0) * 0.5;
       B.len = toSamples(ex.mainPipeLength * scale * (this.banks.length > 1 ? spread : 1));
       B.mufLen = toSamples(ex.muffler.chamberLength * scale * (this.banks.length > 1 ? spread : 1));
+      this.pairLen = toSamples((ex.pairs || 0.4) * scale);
+      if (this.cross) { B.len1 = Math.max(2, B.len * this.cross.at); B.len2 = Math.max(2, B.len - B.len1); }
       B.damp.setHz(ex.damping);
       B.mufLp.setHz(ex.muffler.damping);
       B.outLp.setHz(ex.outletDamping);
@@ -1894,6 +1914,13 @@ class EngineSynth {
     // com backfire ligado os estouros ja dao o ataque: metade basta
     const punch = mode === 'off' ? 1 : 0.4;
     const near = 0.5 + 0.5 * ex.width, far = 1 - near;
+    /* ESCAPE COM VALVULA. Fechada, o gas da a volta pelo abafador e so o grave
+       sai; aberta, vai reto. Abre pelo giro, ou antes dele com o pe no fundo. */
+    const inAir = p.intake.air ?? 1;   // sopro da admissao
+    const bite = p.intake.bite || 0;
+    const oct = (ex.octave || 0) * (0.25 + 0.75 * clamp(phys.airCharge * 1.3, 0, 1));
+    const vlv = this.valve, cross = this.cross, armLen = cross && cross.kind === 'h' ? clamp((cross.arm || 0.30) / ex.gasSpeed * SR, 2, 250) : 0;
+    if (vlv) this.flap += ((phys.rpm > vlv.rpm - (this.flap > 0.5 ? 300 : 0) || (phys.airCharge > 0.72 && phys.rpm > vlv.rpm * 0.55) ? 1 : 0) - this.flap) * (1 - Math.exp(-count / (0.09 * SR)));
     const open = ex.open + CUT_OPEN * punch * this.limHot + (c2 ? c2.open * this.vt : 0);
 
     for (let s = 0; s < count; s++) {
@@ -2009,6 +2036,34 @@ class EngineSynth {
       if (this.whine.on) this.whine.tick(gate);
       if (this.gearWhine.on) this.gearWhine.tick(gate);
 
+      /* CRUZAMENTO entre as duas linhas. Cada emenda de tubos divide a onda pela
+         area dos canos, e a diferenca entre as montagens sai sozinha dai:
+           X  os quatro canos num ponto so. O que as linhas tem em comum passa
+              direto; o que uma tem e a outra nao volta inteiro. Os dois lados
+              passam a soar iguais: some o balanco, o tom fica liso e agudo.
+           H  um tubo de lado ligando as duas. No grave ele e curto e funciona
+              como o X; no agudo a onda nem percebe que ele existe. Por isso o
+              H engrossa e guarda a batida.
+           Y  as duas viram um cano maior, com uma saida so. */
+      if (cross) {
+        const P = this.banks[0], Q = this.banks[1], a0 = P.fw.read(P.len1), a1 = Q.fw.read(Q.len1), b0 = P.bw2.read(P.len2);
+        if (cross.kind === 'y') {
+          const pj = (2 / (2 + 1.5)) * (a0 + a1 + 1.5 * b0);
+          P.fw2.write(pj - b0); P.bw.write(pj - a0); Q.bw.write(pj - a1);
+        } else {
+          const b1 = Q.bw2.read(Q.len2);
+          if (cross.kind === 'x') {
+            const k = 0.92, pj = (a0 + a1 + b0 + b1) * 0.5;   // o resto passa reto: nenhum X e perfeito
+            P.fw2.write(k * (pj - b0) + (1 - k) * a0); P.bw.write(k * (pj - a0) + (1 - k) * b0);
+            Q.fw2.write(k * (pj - b1) + (1 - k) * a1); Q.bw.write(k * (pj - a1) + (1 - k) * b1);
+          } else {
+            const g = 0.85, t0 = Q.arm.read(armLen), t1 = P.arm.read(armLen), n = 2 / (2 + g), p0 = n * (a0 + b0 + g * t0), p1 = n * (a1 + b1 + g * t1);
+            P.fw2.write(p0 - b0); P.bw.write(p0 - a0); P.arm.write(p0 - t0);
+            Q.fw2.write(p1 - b1); Q.bw.write(p1 - a1); Q.arm.write(p1 - t1);
+          }
+        }
+      }
+
       for (let b = 0; b < nBanks; b++) {
         const B = this.banks[b];
         const cyls = B.cyls;
@@ -2021,11 +2076,25 @@ class EngineSynth {
           this.fwCache[i] = v;
           sumFw += v;
         }
-        const bPipe = B.bw.read(B.len);
-        const pj = 2 * (sumFw + bPipe) / (nb + 1);
-        for (let k = 0; k < nb; k++) {
-          const i = cyls[k];
-          this.runnerBw[i].write(pj - this.fwCache[i]);
+        const bPipe = B.bw.read(cross ? B.len1 : B.len);
+        let pj;
+        if (B.pairs) {   // 4-2-1: duas juncoes pequenas e, depois delas, a grande
+          let sum = 0;
+          for (const g of B.pairs) { g.at = g.fw.read(this.pairLen); sum += g.at; }
+          pj = 2 * (sum + bPipe) / 3;
+          for (const g of B.pairs) {
+            const back = g.bw.read(this.pairLen); let s1 = back;
+            for (const i of g.cyls) s1 += this.fwCache[i];
+            const p1 = 2 * s1 / (g.cyls.length + 1);
+            for (const i of g.cyls) this.runnerBw[i].write(p1 - this.fwCache[i]);
+            g.fw.write(p1 - back); g.bw.write(pj - g.at);
+          }
+        } else {
+          pj = 2 * (sumFw + bPipe) / (nb + 1);
+          for (let k = 0; k < nb; k++) {
+            const i = cyls[k];
+            this.runnerBw[i].write(pj - this.fwCache[i]);
+          }
         }
 
         // o ruido de fluxo e o estouro entram ANTES da turbina: sao gas como
@@ -2038,7 +2107,8 @@ class EngineSynth {
         }
         B.fw.write(toPipe);
 
-        let atOut = B.damp.process(B.fw.read(B.len));
+        if (cross && b && cross.kind === 'y') continue;   // no Y a segunda linha acaba na emenda
+        let atOut = B.damp.process(cross ? B.fw2.read(B.len2) : B.fw.read(B.len));
         const ch = B.mufCh.read(B.mufLen);
         const chIn = atOut + this.mufFb * B.mufLp.process(ch);
         B.mufCh.write(chIn);
@@ -2046,7 +2116,7 @@ class EngineSynth {
         const outlet = atOut * (1 - this.mufAmount) + m * this.mufAmount;
 
         // extremidade aberta: reflete invertido e irradia
-        B.bw.write(ex.outletReflection * B.outLp.process(outlet));
+        (cross ? B.bw2 : B.bw).write(ex.outletReflection * B.outLp.process(outlet));
         /* ONDA EMPINADA. Em carga a pressao no cano e tao alta que a crista
            anda mais depressa que o vale, e a frente do pulso vira quase um
            degrau: e o "rasgado" do escape, o mesmo que faz um trompete
@@ -2065,6 +2135,12 @@ class EngineSynth {
           const dry = rad;
           for (const k of B.bark) rad += k.bq.process(dry) * k.gain;
         }
+        /* OITAVA. Onda forte em cano fino nao e simetrica: a crista corre e o
+           vale atrasa, e isso cria o dobro de cada nota. E o grito dos aspirados
+           de corrida, em que a ordem 6 sai quase tao alta quanto a 3. Dividir
+           pelo volume do momento mantem a proporcao em qualquer carga. */
+        if (oct > 0) { const a = rad < 0 ? -rad : rad; B.loud += (a - B.loud) * (a > B.loud ? 0.02 : 0.0003); rad += oct * B.octHp.process(rad * rad / (B.loud + 0.002)); }
+        if (vlv) { const shut = B.flapLp.process(rad) * vlv.shut; rad = shut + (rad - shut) * this.flap; }
         // o sopro da turbina nao sobe junto quando o escape sobe: vira chiado
         if (this.turboOn) rad += this.turbo.exh * bankNorm * 0.9 / Math.max(1, ex.gain);
 
@@ -2072,7 +2148,7 @@ class EngineSynth {
            escuta uma so. Num V12 cada bancada sozinha e um seis em linha: com
            os lados separados demais, a 3a ordem passava por cima da 6a e o
            motor virava uma corneta, uma oitava abaixo do que devia. */
-        if (nBanks > 1) {
+        if (nBanks > 1 && !(cross && cross.kind === 'y')) {
           if (B.side === 0) { radL += rad * near; radR += rad * far; }
           else if (B.side === 1) { radL += rad * far; radR += rad * near; }
           else { radL += rad * 0.5; radR += rad * 0.5; }
@@ -2096,14 +2172,16 @@ class EngineSynth {
       /* A admissao e PULSO: cada valvula que abre da um puxao na coluna de
          ar. So de ruido, ela virava um vento grave em 80 a 200 Hz mais alto
          que o proprio escape, e embacava o motor inteiro. */
-      const intakeSrc = (ig * 0.62 + (ig * 0.30 + 0.015) * inz) * this.intakeFlow;
+      const intakeSrc = (ig * 0.62 + (ig * 0.30 + 0.015) * inz * inAir) * this.intakeFlow;
       /* Ressonancias estreitas em vez de ruido largo. A literatura de
          auralizacao e explicita: a parte aguda do som de motor NAO deve ser
          tratada como ruido estocastico, e sim como portadoras de banda
          estreita moduladas pelos eventos. */
-      let intake = this.bpPlenum.process(intakeSrc) * 1.5
-        + this.bpHorn.process(intakeSrc) * 0.8
-        + intakeSrc * 0.10;
+      const horn = this.bpHorn.process(intakeSrc);
+      let intake = this.bpPlenum.process(intakeSrc) * 1.5 + horn * 0.8 + intakeSrc * 0.10;
+      /* ROSNADO. Boca aberta e puxao forte: a coluna de ar nao acompanha, a
+         onda achata e nascem multiplos dela. Preso a cada valvula, e nao sopro. */
+      if (bite > 0) intake += Math.tanh(horn * 11) * 0.17 * bite * Math.min(1, this.intakeFlow * 1.4);
       intake = this.intakeHp.process(this.intakeLp.process(intake));
 
       /* ---------- 7. bloco e ruido mecanico ---------- */

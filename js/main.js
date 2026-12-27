@@ -14,6 +14,7 @@ import { Shifter } from './ui/shifter.js';
 import { Lamps } from './ui/lamps.js';
 import { Tablet } from './setup/tablet.js';
 import { buildProfile, tidy } from './setup/parts.js';
+import { tidyLook } from './setup/looks.js';
 import { Catalog } from './ui/catalog.js';
 import { Pad } from './ui/gamepad.js';
 
@@ -33,6 +34,9 @@ let saved = savedOf(lastEngine);          // entrada de "Meus motores", quando f
 let base = saved ? getProfile(saved.base) : ENGINE_PROFILES.find((p) => p.id === lastEngine) || ENGINE_PROFILES[0];
 let setup = saved ? tidy(base, saved.setup) : {};
 let profile = buildProfile(base, setup);
+/* aparencia das pecas: a de um motor salvo mora nele; a dos de fabrica, aqui, por motor */
+let looks = {}; try { looks = JSON.parse(localStorage.getItem('aparencia')) || {}; } catch (_) { /* sem armazenamento */ }
+const lookNow = () => tidyLook(saved ? saved.look : looks[base.id]);
 const keepMine = () => { try { localStorage.setItem('meus-motores', JSON.stringify(mine)); } catch (_) { /* sem armazenamento */ } };
 
 /* ---------------- estado dos controles ---------------- */
@@ -171,7 +175,7 @@ function applyProfileToUi() {
   lamps.setProfile(profile);
   if (shifter.n !== profile.drivetrain.gearRatios.length) shifter.setGears(profile.drivetrain.gearRatios.length);
   shifter.place(ctl.gear, false);
-  tablet.set(base, setup, profile, saved);
+  tablet.set(base, setup, profile, saved, lookNow());
   applySkin();
   const turbo = !!(profile.turbo && profile.turbo.enabled);
   els.turboSlider.style.display = turbo ? '' : 'none';
@@ -605,14 +609,20 @@ const catalog = new Catalog({
 });
 const tablet = new Tablet({
   onParts: installParts,
+  onLook: (look) => {
+    if (saved) { saved.look = look; keepMine(); return; }
+    if (Object.keys(look).length) looks[base.id] = look; else delete looks[base.id];
+    try { localStorage.setItem('aparencia', JSON.stringify(looks)); } catch (_) { /* sem armazenamento */ }
+  },
   onCompare: (original) => {
     if (!audio.ready) return;
     const p = original ? base : profile;
     audio.retune(p, { mix: { ...mix, turbo: mix.turbo || p.mix.turbo }, tune, ecu });
   },
   onSave: (name) => {
-    if (saved && saved.name === name) Object.assign(saved, { base: base.id, setup });
-    else { saved = { id: Date.now().toString(36), name, base: base.id, setup }; mine.push(saved); }
+    const look = lookNow();
+    if (saved && saved.name === name) Object.assign(saved, { base: base.id, setup, look });
+    else { saved = { id: Date.now().toString(36), name, base: base.id, setup, look }; mine.push(saved); }
     keepMine(); applyProfileToUi();
   },
   onDelete: () => {
@@ -714,7 +724,7 @@ window.SIM = {
   brake,
   get telemetria() { return telemetry; },
   get perfil() { return profile; },
-  senders, cabin
+  senders, cabin, tablet
 };
 
 const onResize = () => { cluster.resize(); scope.resize(); if (cabin.open) cabin.stage.resize(); };

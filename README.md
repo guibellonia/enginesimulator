@@ -88,17 +88,41 @@ Pontos que fazem a diferença entre "som de motor" e "som de sintetizador":
 
 ### Oficina
 
-A barra **Oficina**, embaixo da tela, abre o motor em 3D, serrado ao meio. Dá para
-girar com o mouse, tocar numa peça e trocá-la com o motor ligado: o som abaixa por
-40 ms, a peça entra e ele volta, sem perder giro nem marcha. Há receitas prontas,
-curva de potência contra o original e **Meus motores**, guardados no navegador.
+A barra **Oficina**, embaixo da tela, abre o motor em 3D. Dá para girar com o mouse, aproximar com a
+roda, tocar numa peça e trocá-la com o motor ligado: o som abaixa por 40 ms, a peça entra e ele
+volta, sem perder giro nem marcha. Há receitas prontas, curva de potência contra o original e
+**Meus motores**, guardados no navegador.
 
-- `js/setup/parts.js`: o catálogo. Cada opção é uma função que mexe no perfil.
-  Para criar uma peça ou receita, é só aqui.
-- `js/setup/engine3d.js`: monta e anima o motor a partir do perfil (câmera lenta de
-  1/25, na ordem de ignição real).
-- `js/setup/gl.js`: renderizador WebGL2 próprio, sem biblioteca. Sem WebGL2, entra o
-  corte em 2D de `cutaway.js`.
+**Fechar o motor** mostra o carro como ele é; aberto, ele é serrado ao meio, com pistões, válvulas e
+engrenagens andando. **Ampliar** dá a tela inteira ao motor.
+
+Cada peça tem dois lados. **Peça** é o que ela faz, e muda o som. **Visual** é como ela aparece, e não
+muda nada no som:
+
+- **Marca**: 109, cada uma só nas peças que faz (Valvetronic, Akrapovič, HKS, GReddy, Tomei, Garrett,
+  Turbosmart, K&N, FuelTech, NGK...). A marca traz o acabamento dela, e às vezes a forma: o abafador
+  da Valvetronic ganha a borboleta com o motorzinho, o filtro da HKS vira cogumelo. Um botão usa a
+  mesma marca em tudo que ela faz.
+- **Acabamento**: inox, titânio queimado, fibra de carbono, escovado, cromado, cerâmica, anodizado,
+  cinco tipos de pintura.
+- **Cor** da peça e das letras.
+
+Só o nome das marcas é usado, escrito com letras comuns; nenhum logotipo foi copiado. A aparência fica
+guardada por motor, e vai junto quando se salva em **Meus motores**.
+
+- `js/setup/parts.js`: o catálogo de peças. Cada opção é uma função que mexe no perfil. Para criar uma
+  peça ou receita, é só aqui.
+- `js/setup/looks.js`: acabamentos, marcas, o que cada peça aceita e a cara de fábrica de cada motor.
+  Para criar uma marca, é só aqui.
+- `js/setup/engine3d.js`: monta e anima o motor a partir do perfil (câmera lenta de 1/25, na ordem de
+  ignição real): em linha, V, boxer, refrigerado a ar, rotativo e diesel.
+- `js/setup/geo.js`: as formas. `js/setup/stage.js`: o renderizador WebGL2 próprio, sem biblioteca.
+  Sem WebGL2, entra o corte em 2D de `cutaway.js`.
+
+Por que o 3D é leve: tudo que não se mexe é um lote só, desenhado de uma vez; o que se mexe são
+cópias, um desenho por tipo de peça; a cor é uma linha numa tabela da placa, e por isso trocá-la é
+instantâneo; quem serra o motor é a placa, e abrir ou fechar não remonta nada; parado, não redesenha.
+Se o computador não der conta, reflexo, sombra de contato e brilho saem um por vez.
 
 ### Interior
 
@@ -471,6 +495,8 @@ node tools/ir-check.mjs                         # ganho de banda das IRs
 node tools/conv-cal.mjs                         # calibra a mistura seco/molhado
 node tools/v12-check.mjs                        # V12 sem corneta, em cada ouvido
 node tools/dash-test.mjs                        # todas as peças em todos os interiores
+node tools/engine3d-test.mjs                    # monta todos os motores 3D com todas as peças
+node tools/looks-test.mjs                       # marcas, acabamentos e caras de fábrica
 ```
 
 `hnr.mjs` é o mais útil: ele trava a rotação, faz média síncrona sobre dezenas de
@@ -501,6 +527,11 @@ js/ui/gamepad.js               controle de Xbox
 js/audio/engine-audio.js       ponte com o AudioWorklet
 js/audio/engine-processor.js   DSP + física (roda na thread de áudio)
 js/audio/impulse.js            gerador das respostas ao impulso
+js/setup/parts.js              peças da oficina: o que cada uma muda no motor
+js/setup/looks.js              aparência: acabamentos, marcas e cara de fábrica (dados)
+js/setup/engine3d.js           montagem e animação do motor 3D
+js/setup/geo.js  stage.js      formas e renderizador WebGL2
+js/setup/tablet.js             painel da oficina
 js/engines/layouts.js          famílias (V6, V8, V12, boxer), o ponto de partida de cada arquitetura
 js/engines/schema.js           esquema do perfil, com valores padrão comentados
 js/engines/*.js                perfis de motor (dados puros)

@@ -184,12 +184,16 @@
     <div class="scene">
       <canvas id="engine3d" role="img" aria-label="Motor em corte, com as peças escolhidas em movimento"></canvas>
       <div id="part-labels" class="part-labels" aria-hidden="true"></div>
+      <div class="view-tools" role="group" aria-label="Vista do motor"><button id="view-cut" type="button" aria-pressed="false">Fechar o motor</button><button id="view-all" type="button">Ver tudo</button><button id="view-names" type="button" aria-pressed="false">Nomes</button><button id="view-wide" type="button" aria-pressed="false">Ampliar</button></div>
       <canvas id="cutaway" width="1280" height="400" role="img" aria-label="Motor em corte, com as peças escolhidas em movimento"></canvas>
     </div>
     <div class="presets"><span>Receitas prontas</span><div id="presets" role="group" aria-label="Receitas prontas"></div></div>
     <div class="bench">
       <div id="parts" class="parts" role="group" aria-label="Peças"></div>
-      <div class="pick-part"><h2 id="choice-title"></h2><div id="choices" class="options"></div></div>
+      <div class="pick-part">
+        <div class="pick-head"><h2 id="choice-title"></h2><div id="sides" class="toggle" role="group" aria-label="O que mudar"><button type="button" data-side="peca">Peça</button><button type="button" data-side="visual">Visual</button></div></div>
+        <div id="choices" class="options"></div>
+      </div>
       <div class="result">
         <div class="figures"><p id="r-cv"></p><p id="r-nm"></p><p id="r-rpm"></p></div>
         <div class="chart-head">

@@ -1,8 +1,12 @@
 /*
- * tablet.js - o painel da oficina: motor em corte, bancada de pecas e
- * resultado. Nao conhece audio: avisa main.js quando uma peca muda.
+ * tablet.js - o painel da oficina: motor em 3D, bancada de pecas e resultado.
+ * Nao conhece audio: avisa main.js quando uma peca ou a aparencia muda.
+ *
+ * Cada peca tem dois lados: o que ela e (muda o som) e como ela aparece
+ * (marca, acabamento, cor). Algumas so tem o segundo.
  */
-import { PARTS, traits, optionsOf, chosen, dyno, peaks, presetsFor } from './parts.js';
+import { PARTS, traits, optionsOf, chosen, dyno, peaks, presetsFor, boosted } from './parts.js';
+import { AREAS, areaOf, BRANDS, FINISH, SWATCHES, FACTORY, wearing, signOf, tidyLook } from './looks.js';
 import { Cutaway } from './cutaway.js';
 import { Engine3D } from './engine3d.js';
 
@@ -11,24 +15,30 @@ const nf = (v) => Math.round(v).toLocaleString('pt-BR');
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 
 export class Tablet {
-  constructor({ onParts, onCompare, onSave, onDelete }) {
-    this.on = { onParts, onCompare, onSave, onDelete };
-    this.sel = 'abafador'; this.open = false; this.metric = 1; this.comparing = false;
-    const pick = (id) => this.select(id);
+  constructor({ onParts, onLook, onCompare, onSave, onDelete }) {
+    this.on = { onParts, onLook, onCompare, onSave, onDelete };
+    this.sel = 'abafador'; this.side = 'peca'; this.look = {}; this.open = false; this.metric = 1; this.comparing = false;
+    const pick = (id) => this.select(id, true);
     try { this.cut = new Engine3D($('#engine3d'), $('#part-labels'), pick); }
-    catch (err) {   // sem WebGL2: o corte em 2D faz as vezes
-      console.warn('[oficina] sem 3D:', err.message);
-      $('#tablet').classList.add('flat'); this.cut = new Cutaway($('#cutaway'), pick);
-    }
+    catch (err) { this.flat(err, pick); }
     $('#tab-handle').addEventListener('click', () => this.toggle());
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && this.open) this.toggle(false); });
+    const press = (id, on) => { const b = $(id); b.addEventListener('click', () => { const v = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', v); on(v, b); }); };
+    press('#view-cut', (v, b) => { this.cut.cut?.(!v); b.textContent = v ? 'Abrir o motor' : 'Fechar o motor'; });
+    press('#view-names', (v) => { this.cut.names = v; this.cut.fresh = true; });
+    press('#view-wide', (v, b) => { $('#tablet').classList.toggle('wide', v); b.textContent = v ? 'Reduzir' : 'Ampliar'; });
+    $('#view-all').addEventListener('click', () => this.cut.home?.());
+    document.querySelectorAll('[data-side]').forEach((b) => b.addEventListener('click', () => { this.side = b.dataset.side; this.render(); if (this.side === 'visual') this.cut.focus?.(this.sel); }));
     $('#btn-compare').addEventListener('click', () => { this.comparing = !this.comparing; this.on.onCompare(this.comparing); this.syncButtons(); });
-    $('#btn-reset').addEventListener('click', () => this.on.onParts({}));
+    $('#btn-reset').addEventListener('click', () => { this.look = {}; this.on.onLook({}); this.on.onParts({}); });
     $('#btn-delete').addEventListener('click', () => this.on.onDelete());
     $('#save-form').addEventListener('submit', (e) => { e.preventDefault(); const n = $('#save-name').value.trim(); if (n) this.on.onSave(n.slice(0, 40)); });
     document.querySelectorAll('[data-metric]').forEach((b) => b.addEventListener('click', () => { this.metric = Number(b.dataset.metric); this.result(); }));
     const plot = $('#dyno'); plot.addEventListener('pointermove', (e) => this.probe(e)); plot.addEventListener('pointerleave', () => this.probe(null));
   }
+
+  /** sem WebGL2 o corte em 2D faz as vezes */
+  flat(err, pick = (id) => this.select(id)) { console.warn('[oficina] sem 3D:', err.message); $('#tablet').classList.remove('wait'); $('#tablet').classList.add('flat'); this.cut = new Cutaway($('#cutaway'), pick); this.dirty = true; }
 
   toggle(want = !this.open) {
     this.open = want;
@@ -37,34 +47,55 @@ export class Tablet {
     $('#tab-body').inert = !want;
   }
 
-  set(base, setup, profile, saved) {
-    this.base = base; this.setup = setup; this.profile = profile; this.saved = saved; this.comparing = false;
+  set(base, setup, profile, saved, look = {}) {
+    this.base = base; this.setup = setup; this.profile = profile; this.saved = saved; this.look = look; this.comparing = false;
     this.dirty = true;   // o motor so e montado quando o tablet abre
     this.curve0 = dyno(base); this.curve = dyno(profile);
     this.render();
   }
 
-  select(id) { this.sel = id; this.render(); }
+  /** near: veio de um clique no 3D, entao a camera ja esta olhando para ela */
+  select(id, near = false) {
+    this.sel = id; this.side = !PARTS.some((p) => p.id === id) ? 'visual' : !this.areaFor(id) ? 'peca' : this.side; this.render();
+    if (this.side === 'visual' || $('#tablet').classList.contains('wide')) this.cut.focus?.(id); else if (!near) this.cut.focus?.(null);
+  }
+
+  /** areas de aparencia que existem nesta montagem */
+  areaFor(id) {
+    const a = areaOf(id), t = traits(this.base); if (!a || !this.cut.restyle) return null;
+    if (a.need === 'turbo' && !this.profile.turbo.enabled) return null; if (a.need === 'boost' && !boosted(t, this.setup)) return null;
+    if (t.rotary && ['tampa', 'comando', 'polias'].includes(id)) return null; if (id === 'polias' && t.diesel) return a; if (id === 'comando' && (t.diesel || (FACTORY[this.base.id] || {}).mec === 'ohv')) return null;
+    const pick = (k) => chosen(PARTS.find((p) => p.id === k), this.base, this.setup).id, loose = pick('ponteira') === 'zoomies';
+    if (id === 'abafador' && (loose || pick('abafador') === 'direto')) return null; if (id === 'catalisador' && (loose || (t.noCat ? pick('catalisador') !== 'rua' : pick('catalisador') === 'sem'))) return null; if (id === 'coletor' && loose) return null;
+    return a.off && a.off(t) ? null : a;
+  }
+  /** troca a aparencia de uma area; live = arrastando o seletor, ainda nao guarda */
+  dress(id, patch, live = false) {
+    const next = { ...this.look, [id]: { ...(this.look[id] || {}), ...patch } }; this.look = tidyLook(next); this.cut.restyle?.(this.look); if (!live) { this.on.onLook(this.look); this.render(); }
+  }
 
   render() {
-    const t = traits(this.base), list = $('#parts');
+    const t = traits(this.base), list = $('#parts'), brand = (id) => { const b = (this.look[id] || {}).b; return b && this.areaFor(id) ? BRANDS[b].name : ''; };
     list.innerHTML = '';
-    for (const part of PARTS) {
-      const o = chosen(part, this.base, this.setup), b = el('button', 'part');
-      b.type = 'button'; b.setAttribute('aria-pressed', part.id === this.sel); b.classList.toggle('changed', o.id !== 'original');
-      b.append(el('b', '', t.rotary && part.rotary ? part.rotary : part.name), el('span', '', o.name));
-      b.addEventListener('click', () => this.select(part.id));
-      list.appendChild(b);
-    }
-    const part = PARTS.find((p) => p.id === this.sel), now = chosen(part, this.base, this.setup), box = $('#choices');
-    $('#choice-title').textContent = t.rotary && part.rotary ? part.rotary : part.name;
-    box.innerHTML = ''; let group = '';
-    for (const o of optionsOf(part, this.base, this.setup)) {
-      if (o.group && o.group !== group) box.appendChild(el('h3', 'group', o.group)); group = o.group || '';
-      const b = el('button', 'option'); b.type = 'button'; b.setAttribute('aria-pressed', o.id === now.id); b.disabled = !!o.off;
-      b.append(el('b', '', o.name), el('span', '', o.off || o.note));
-      b.addEventListener('click', () => this.on.onParts({ ...this.setup, [part.id]: o.id }));
-      box.appendChild(b);
+    const tile = (id, name, sub, changed) => { const b = el('button', 'part'); b.type = 'button'; b.setAttribute('aria-pressed', id === this.sel); b.classList.toggle('changed', changed); b.append(el('b', '', name), el('span', '', sub)); b.addEventListener('click', () => this.select(id)); list.appendChild(b); };
+    for (const part of PARTS) { const o = chosen(part, this.base, this.setup), m = brand(part.id); tile(part.id, t.rotary && part.rotary ? part.rotary : part.name, m ? `${o.name}, ${m}` : o.name, o.id !== 'original' || !!m); }
+    const only = AREAS.filter((a) => !PARTS.some((p) => p.id === a.id) && this.areaFor(a.id));
+    if (only.length) { list.appendChild(el('h3', 'group', 'Só aparência')); for (const a of only) { const w = wearing(a, this.base.id, this.look), u = this.look[a.id]; tile(a.id, a.name, brand(a.id) || (u && w.m ? FINISH[w.m].name : 'De fábrica'), !!u); } }
+
+    const part = PARTS.find((p) => p.id === this.sel), area = this.areaFor(this.sel), box = $('#choices'); if (!part && !area) { this.sel = 'abafador'; return this.render(); }
+    if (!area) this.side = 'peca'; else if (!part) this.side = 'visual';
+    $('#choice-title').textContent = part ? (t.rotary && part.rotary ? part.rotary : part.name) : area.name; $('#sides').hidden = !part || !area; document.querySelectorAll('[data-side]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.side === this.side));
+    box.innerHTML = ''; box.classList.toggle('look', this.side === 'visual');
+    if (this.side === 'visual') this.wardrobe(box, area);
+    else {
+      const now = chosen(part, this.base, this.setup); let group = '';
+      for (const o of optionsOf(part, this.base, this.setup)) {
+        if (o.group && o.group !== group) box.appendChild(el('h3', 'group', o.group)); group = o.group || '';
+        const b = el('button', 'option'); b.type = 'button'; b.setAttribute('aria-pressed', o.id === now.id); b.disabled = !!o.off;
+        b.append(el('b', '', o.name), el('span', '', o.off || o.note));
+        b.addEventListener('click', () => this.on.onParts({ ...this.setup, [part.id]: o.id }));
+        box.appendChild(b);
+      }
     }
     const row = $('#presets'), same = (a, b) => JSON.stringify(Object.entries(a).sort()) === JSON.stringify(Object.entries(b).sort());
     row.innerHTML = '';
@@ -75,11 +106,33 @@ export class Tablet {
     this.result(); this.syncButtons();
   }
 
+  /** marca, acabamento, cor e letras de uma area */
+  wardrobe(box, area) {
+    const id = area.id, w = wearing(area, this.base.id, this.look), u = this.look[id] || {}, now = w.m && FINISH[w.m];
+    const group = (name) => { const g = el('div', 'dress'); g.append(el('h3', '', name)); const d = el('div', 'row'); g.append(d); box.append(g); return d; };
+    const chip = (to, label, on, act, cls = 'chip') => { const b = el('button', cls, label); b.type = 'button'; b.setAttribute('aria-pressed', on); b.addEventListener('click', act); to.append(b); return b; };
+    if (area.brands) {
+      const d = group('Marca'); chip(d, area.text ? 'Original do carro' : 'Sem marca', !u.b, () => this.dress(id, { b: null }));
+      for (const k of area.brands) { const m = BRANDS[k], b = chip(d, m.name, u.b === k, () => this.dress(id, { b: k })); b.style.setProperty('--bg', m.bg || '#2a2f34'); b.style.setProperty('--fg', m.c); b.style.fontFamily = m.f; b.classList.add('brand'); if (m.f.startsWith('Impact')) b.style.fontWeight = 400; if (m.i) b.style.fontStyle = 'italic'; }
+      const others = u.b ? AREAS.filter((a) => a.id !== id && (a.brands || []).includes(u.b) && this.areaFor(a.id)) : [];
+      if (others.length) { const b = el('button', 'kit', `Usar ${BRANDS[u.b].name} também em ${others.length} ${others.length > 1 ? 'outras peças' : 'outra peça'}`); b.type = 'button'; b.title = others.map((a) => a.name).join(', '); b.addEventListener('click', () => { const next = { ...this.look }; for (const a of others) next[a.id] = { ...(next[a.id] || {}), b: u.b }; this.look = tidyLook(next); this.cut.restyle(this.look); this.on.onLook(this.look); this.render(); }); d.parentElement.append(b); }
+    }
+    const fin = group('Acabamento'); chip(fin, u.b && area.fit && area.fit[u.b] ? 'O da marca' : 'De fábrica', !u.m, () => this.dress(id, { m: null, c: null }));
+    for (const k of area.fin) { const b = chip(fin, FINISH[k].name, u.m === k, () => this.dress(id, { m: k, c: FINISH[k].any ? u.c : null })); b.classList.add('finish'); b.dataset.fin = k; b.style.setProperty('--c', u.m === k && u.c ? u.c : FINISH[k].c); }
+    const paint = (name, key, cur) => {
+      const d = group(name), pick = el('input'); for (const c of SWATCHES) { const b = chip(d, '', (u[key] || '').toLowerCase() === c, () => this.dress(id, { [key]: c }), 'swatch'); b.style.setProperty('--c', c); b.setAttribute('aria-label', `Cor ${c}`); }
+      pick.type = 'color'; pick.value = /^#[0-9a-f]{6}$/i.test(cur || '') ? cur : '#808080'; pick.setAttribute('aria-label', `${name}: escolher outra`); pick.title = 'Outra cor'; pick.addEventListener('input', () => this.dress(id, { [key]: pick.value }, true)); pick.addEventListener('change', () => this.dress(id, { [key]: pick.value })); d.append(pick);
+    };
+    if (now && now.any) paint('Cor', 'c', w.c); const sg = signOf(area, this.base.id, this.look); if (sg) paint('Cor das letras', 'l', sg.color);
+    if (!area.fin.length) box.append(el('p', 'none', 'Esta peça não tem o que vestir.'));
+    if (this.look[id]) { const b = el('button', 'kit', 'Voltar esta peça ao de fábrica'); b.type = 'button'; b.addEventListener('click', () => { const n = { ...this.look }; delete n[id]; this.look = n; this.cut.restyle(n); this.on.onLook(n); this.render(); }); box.append(b); }
+  }
+
   syncButtons() {
     const n = Object.keys(this.setup).length, a = peaks(this.curve0), b = peaks(this.curve), d = Math.round(b.cv) - Math.round(a.cv);
     $('#tab-sum').textContent = n ? `${n} ${n > 1 ? 'peças trocadas' : 'peça trocada'}, ${nf(b.cv)} cv${d ? ` (${d > 0 ? '+' : '−'}${Math.abs(d)})` : ''}` : `original, ${nf(a.cv)} cv`;
     const c = $('#btn-compare'); c.disabled = !n; c.setAttribute('aria-pressed', this.comparing); c.textContent = this.comparing ? 'Voltar para o seu' : 'Ouvir o original';
-    $('#btn-reset').disabled = !n; $('#btn-delete').hidden = !this.saved;
+    $('#btn-reset').disabled = !n && !Object.keys(this.look).length; $('#btn-delete').hidden = !this.saved;
     $('#save-name').value = this.saved ? this.saved.name : ''; 
   }
 
@@ -115,7 +168,8 @@ export class Tablet {
   }
 
   frame(t, dt) {
-    if (this.open && this.dirty) { this.cut.set(this.base, this.setup, this.profile); this.dirty = false; }
+    if (this.open) { try { const wait = this.cut.ready === false; $('#tablet').classList.toggle('wait', wait); if (wait) return; } catch (err) { this.flat(err); this.render(); } }
+    if (this.open && this.dirty) { this.cut.set(this.base, this.setup, this.profile, this.look); this.dirty = false; }
     if (!this.open) { if (this.live) { $('#tab-live').textContent = ''; this.live = false; } return; }
     this.cut.draw(t, dt, this.sel);
     this.live = true;   // o tablet cobre os mostradores: o essencial vem para a barra

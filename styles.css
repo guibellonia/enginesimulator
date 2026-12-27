@@ -448,6 +448,7 @@ kbd { font: 600 12px/1 var(--font); color: var(--conInk); border: 1px solid var(
 .option[aria-pressed="true"]::before { border: 4px solid var(--tab); }
 .option[aria-pressed="true"] { background: var(--s2); } .option:disabled { opacity: .5; cursor: default; }
 .option b, .option span { grid-column: 2; }
+.options .group { margin: 10px 0 2px 10px; font-size: 12.5px; font-weight: 600; color: var(--m); }
 .figures { display: flex; justify-content: space-between; gap: 12px; }
 .figures p { display: flex; align-items: baseline; gap: 5px; white-space: nowrap; } .figures b { font-size: 22px; font-weight: 600; } .figures span { color: var(--m); }
 .figures i { font-style: normal; font-weight: 600; } .figures .up { color: #6cc287; } .figures .down { color: #e88a7d; }

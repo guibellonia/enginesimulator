@@ -58,8 +58,9 @@ export class Tablet {
     }
     const part = PARTS.find((p) => p.id === this.sel), now = chosen(part, this.base, this.setup), box = $('#choices');
     $('#choice-title').textContent = t.rotary && part.rotary ? part.rotary : part.name;
-    box.innerHTML = '';
+    box.innerHTML = ''; let group = '';
     for (const o of optionsOf(part, this.base, this.setup)) {
+      if (o.group && o.group !== group) box.appendChild(el('h3', 'group', o.group)); group = o.group || '';
       const b = el('button', 'option'); b.type = 'button'; b.setAttribute('aria-pressed', o.id === now.id); b.disabled = !!o.off;
       b.append(el('b', '', o.name), el('span', '', o.off || o.note));
       b.addEventListener('click', () => this.on.onParts({ ...this.setup, [part.id]: o.id }));

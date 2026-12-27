@@ -736,6 +736,7 @@ class ExhaustBank {
     this.len = 100;
     this.mufLen = 40;
     this.share = 1;
+    this.side = -1;
     this.rad = 0;
   }
   reset() {
@@ -1551,12 +1552,15 @@ class EngineSynth {
     }
 
     // distribui os cilindros nas linhas de escapamento
-    const nBanks = Math.max(1, Math.min(2, profile.exhaust.banks | 0 || 1));
+    // zoomies: um cano por cilindro, sem coletor no caminho
+    const zoom = !!profile.exhaust.zoomies, vee = profile.cylinders.some((c) => c.bank === 1);
+    const nBanks = zoom ? N : Math.max(1, Math.min(2, profile.exhaust.banks | 0 || 1));
     this.banks = [];
     for (let b = 0; b < nBanks; b++) this.banks.push(new ExhaustBank());
     for (let i = 0; i < N; i++) {
-      const b = Math.min(nBanks - 1, (profile.cylinders[i].bank | 0) || 0);
+      const own = (profile.cylinders[i].bank | 0) || 0, b = zoom ? i : Math.min(nBanks - 1, own);
       this.banks[b].cyls.push(i);
+      this.banks[b].side = nBanks > 1 && (vee || !zoom) ? own : -1;   // de que lado do carro sai; -1 = no meio
     }
     // uma bancada sem cilindros nao faz sentido: cai para coletor unico
     if (this.banks.some((B) => B.cyls.length === 0)) {
@@ -1636,7 +1640,7 @@ class EngineSynth {
     for (let b = 0; b < this.banks.length; b++) {
       const B = this.banks[b];
       // as duas linhas nunca sao iguais num carro real
-      const spread = 1 + (b === 0 ? -1 : 1) * (ex.bankSpread || 0) * 0.5;
+      const spread = 1 + (b / Math.max(1, this.banks.length - 1) * 2 - 1) * (ex.bankSpread || 0) * 0.5;
       B.len = toSamples(ex.mainPipeLength * scale * (this.banks.length > 1 ? spread : 1));
       B.mufLen = toSamples(ex.muffler.chamberLength * scale * (this.banks.length > 1 ? spread : 1));
       B.damp.setHz(ex.damping);
@@ -2067,8 +2071,9 @@ class EngineSynth {
            os lados separados demais, a 3a ordem passava por cima da 6a e o
            motor virava uma corneta, uma oitava abaixo do que devia. */
         if (nBanks > 1) {
-          if (b === 0) { radL += rad * near; radR += rad * far; }
-          else { radL += rad * far; radR += rad * near; }
+          if (B.side === 0) { radL += rad * near; radR += rad * far; }
+          else if (B.side === 1) { radL += rad * far; radR += rad * near; }
+          else { radL += rad * 0.5; radR += rad * 0.5; }
         } else { radL += rad; radR += rad; }
       }
 

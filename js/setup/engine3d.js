@@ -29,6 +29,24 @@ function lobes(n, r, len, twist) {
   return g;
 }
 
+/** poe uma peca de eixo Y em `at`, apontando para `d`; o X dela fica deitado */
+function aim(at, d) {
+  const l = Math.hypot(...d), [a, b, c] = d.map((v) => v / l), h = Math.hypot(a, c) || 1, x = [c / h, 0, -a / h], z = [x[1] * c - x[2] * b, x[2] * a - x[0] * c, x[0] * b - x[1] * a];
+  return [...x, 0, a, b, c, 0, ...z, 0, ...at, 1];
+}
+/** duto que muda de secao: [[y, meia largura, meia altura, quina]]; quina 2 = redondo, 6 = quase retangulo */
+function duct(secs, N = 44) {
+  const g = { p: [], n: [], s: [], i: [] }, pw = (v, e) => Math.sign(v) * Math.abs(v) ** e;
+  secs.forEach(([y, a, b, k], q) => {
+    for (let j = 0; j <= N; j++) {
+      const t = j / N * TAU, u = pw(Math.cos(t), 2 / k), v = pw(Math.sin(t), 2 / k), nx = pw(u, k - 1) / a, nz = pw(v, k - 1) / b, l = Math.hypot(nx, nz) || 1;
+      g.p.push(u * a, y, v * b); g.n.push(nx / l, 0, nz / l); g.s.push(0);
+      if (q && j < N) { const m = q * (N + 1) + j; g.i.push(m - N - 1, m, m + 1, m - N - 1, m + 1, m - N); }
+    }
+  });
+  return g;
+}
+
 export class Engine3D {
   constructor(canvas, labels, onPick) {
     this.r = new Renderer(canvas); this.c = canvas; this.lab = labels; this.onPick = onPick;
@@ -207,6 +225,7 @@ export class Engine3D {
     const zL = this.dual ? [0.66, -0.52] : [vee ? 0.42 : 0.40]; this.zL = zL; const hot = [];   // de onde sai cada linha principal
     const groups = t.rotary ? [{ z: 0.12, back: false, tubes: [0, 1].map((k) => ({ i: k, s: [[this.x0 + 0.60 + k * 1.62, 0.16, 0], [this.x0 + 0.46 + k * 1.62, 0.0, 0.02], [this.x0 + 0.48 + k * 1.62, -0.25, 0.10]] })) }]
       : this.banks.map((b) => { const z = -b.iz, front = z > 0; return { z: vee ? (front ? 1.02 : -1.05) : 0.47, back: !front, tubes: b.xs.map((x, k) => { const q = (a, y, c) => apply(b.m, [x + a, this.yD + y, c]), g = this.s / 2; return { i: b.row[k], s: front ? [q(this.R * 0.46, 0.10, 0), q(this.R * 0.50, 0.16, 0.14), q(g * 0.92, 0.08, 0.27), q(g, -0.14, 0.32), ...(vee ? [q(g, -0.42, 0.36)] : [[x + g, 0.55, 0.36], [x + g, 0.10, 0.40]])] : [q(this.R * 0.46, 0.10, 0), q(this.R * 0.46, 0.18, z * 0.2), q(g * 0.9, 0.12, z * 0.55), q(g, -0.25, z * 0.68)] }; }) }; });
+    this.wheels = []; this.tips = []; this.mainOf = []; if (pick.ponteira === 'zoomies' && !t.rotary) return this.zoomies(groups, mat);
     groups.forEach((g, gi) => {
       const rail = [xE + 0.30, floor + (g.back ? 0.25 : 0.10), g.z]; g.end = rail;
       g.tubes.forEach((q, k) => {
@@ -217,9 +236,9 @@ export class Engine3D {
       this.add(M.inox, 'coletor', lathe([[0.075, -0.10], [0.115, 0], [0.105, 0.09]], 22), mul(T(rail[0] - 0.02, rail[1], rail[2]), RZ(-Math.PI / 2)));
       hot.push(rail);
     });
-    this.anchor.coletor = t.rotary ? [this.x0 + 1.3, floor - 0.32, 0.3] : [this.x0 + 0.25, floor - 0.26, vee ? 1.05 : 0.6]; this.wheels = [];
+    this.anchor.coletor = t.rotary ? [this.x0 + 1.3, floor - 0.32, 0.3] : [this.x0 + 0.25, floor - 0.26, vee ? 1.05 : 0.6];
 
-    const y = floor + 0.10, k0 = turbo ? clamp(0.80 + p.turbo.torqueGain * 0.16, 0.95, 1.30) * (two ? 0.84 : 1) : 1, line0 = xE + (turbo ? 1.62 : 1.05); this.mainOf = [];
+    const y = floor + 0.10, k0 = turbo ? clamp(0.80 + p.turbo.torqueGain * 0.16, 0.95, 1.30) * (two ? 0.84 : 1) : 1, line0 = xE + (turbo ? 1.62 : 1.05);
     const units = turbo ? (two ? (hot.length > 1 ? hot.map((h) => [h]) : [[hot[0]], [hot[0]]]) : [hot]) : null;
     if (units) {
       units.forEach((src, u) => {
@@ -231,27 +250,75 @@ export class Engine3D {
     } else hot.forEach((h, gi) => { const z = zL[Math.min(gi, zL.length - 1)], go = this.dual && hot.length === 1 ? zL : [z]; go.forEach((zz) => { const tb = tube(smoothPath([h, [h[0] + 0.25, h[1], h[2]], [(h[0] + line0) / 2 + 0.10, (h[1] + y) / 2, (h[2] + zz) / 2], [line0, y, zz]], 8), 0.092, 16); const it = this.solo(M.inox, 'escape', tb, { tint: 0.5, pulsCol: [1, 0.38, 0.10], puls: [] }); (this.mainOf[gi] ||= []).push({ it, len: tb.len, next: -1 }); }); });
 
     // linha: catalisador, abafador, ponteira
-    const side = pick.escape === 'lateral', cat = t.noCat ? pick.catalisador === 'rua' : pick.catalisador !== 'sem', sport = pick.catalisador === 'esportivo', muf = pick.abafador; this.tips = []; const win = [2.95, 7.73];   // janela aberta para cima e para a camera
+    const side = pick.escape === 'lateral', cat = t.noCat ? pick.catalisador === 'rua' : pick.catalisador !== 'sem', sport = pick.catalisador === 'esportivo', muf = pick.abafador, exit = pick.ponteira, short = side || exit === 'boomtube' || exit === 'sidepipe'; const win = [2.95, 7.73];   // janela aberta para cima e para a camera
     for (const z of zL) {
-      const cx = line0 + 0.42, mx = side ? line0 + 1.15 : line0 + 1.42, mw = side ? 0.60 : 1.12, end = side ? line0 + 1.72 : line0 + 2.95, pr = 0.080, X = (g, x) => mul(T(x, y, z), RZ(-Math.PI / 2));
+      const cx = line0 + 0.42, mx = short ? line0 + 1.15 : line0 + 1.42, mw = short ? 0.60 : 1.12, end = short ? line0 + 1.72 : line0 + 2.95, out = z < 0 ? -1 : 1, pr = 0.080, X = (g, x) => mul(T(x, y, z), RZ(-Math.PI / 2));
       const seg = (a, b, part = 'escape') => { if (b - a > 0.03) this.add(M.inox, part, rod(pr, b - a, 20, 0.002), T((a + b) / 2, y, z)); };
       if (cat) {
         seg(line0 - 0.02, cx - 0.30); this.add(M.inox, 'catalisador', lathe([[pr, -0.36], [0.205, -0.20], [0.205, 0.20], [pr, 0.36]], 34, win[0], win[1]), X(0, cx)); for (const o of [-0.21, 0.21]) this.add(M.steel, 'catalisador', lathe([[0.206, -0.016], [0.222, -0.010], [0.222, 0.010], [0.206, 0.016]], 34, win[0], win[1]), X(0, cx + o));
         for (const o of sport ? [0] : [-0.095, 0.095]) this.add(sport ? M.gold : M.comb, 'catalisador', gear(sport ? 26 : 46, 0.186, sport ? 0.20 : 0.155), T(cx + o, y, z)); seg(cx + 0.30, muf === 'direto' ? end : mx - mw / 2);
       } else seg(line0 - 0.02, muf === 'direto' ? end : mx - mw / 2);
       if (muf !== 'direto') {
-        const R = { original: 0.265, silencioso: 0.31, esportivo: 0.195 }[muf] * (this.dual ? 0.92 : 1), body = lathe([[pr, -mw / 2 - 0.03], [R * 0.9, -mw / 2], [R, -mw / 2 + 0.05], [R, mw / 2 - 0.05], [R * 0.9, mw / 2], [pr, mw / 2 + 0.03]], 40, win[0], win[1]); this.add(muf === 'esportivo' ? M.chrome : M.steel, 'abafador', body, mul(X(0, mx), S(0.92, 1, 1.12)));
+        const R = { original: 0.265, silencioso: 0.31, esportivo: 0.195, rua: 0.265, camaras: 0.27, glasspack: 0.150 }[muf] * (this.dual ? 0.92 : 1), body = lathe([[pr, -mw / 2 - 0.03], [R * 0.9, -mw / 2], [R, -mw / 2 + 0.05], [R, mw / 2 - 0.05], [R * 0.9, mw / 2], [pr, mw / 2 + 0.03]], 40, win[0], win[1]); this.add({ esportivo: M.chrome, glasspack: M.red }[muf] || M.steel, 'abafador', body, mul(X(0, mx), muf === 'camaras' ? S(0.74, 1, 1.22) : muf === 'glasspack' ? S(1) : S(0.92, 1, 1.12)));
+        if (muf === 'camaras') {   // sem miolo: chapas em V jogam o som de um lado para o outro
+          const L = mw * 0.24; for (const [k, a] of short ? [[-0.12, 1], [0.24, -1]] : [[-0.27, 1], [0.04, -1], [0.32, 1]]) for (const o of [-1, 1]) this.add(M.gold, 'abafador', box(L, 0.018, R * 1.9, 0.004), T(mx + mw * k, y + o * a * 0.055, z), RZ(o * a * 0.62));
+          seg(mx + mw / 2, end); this.exit(M, exit, side, end, y, z, pr, out); this.marks(z === zL[0], cx, mx, end, y, z, short, out); continue;
+        }
         this.add(M.inox, 'abafador', rod(0.062, mw * 0.94, 18, 0.002), T(mx, y, z)); const holes = []; for (let k = 0; k < Math.round(mw / 0.075); k++) for (let a = 0; a < 7; a++) holes.push(xf(cyl(0.011, 0.012, 7), mul(T(mx - mw * 0.44 + k * 0.075, y, z), RX(a / 7 * TAU + (k % 2) * 0.45), T(0, 0.062, 0)))); this.add(M.pit, 'abafador', join(holes));
-        if (muf === 'esportivo') this.add(M.comb, 'abafador', xf(lathe([[0.075, -mw * 0.43], [R * 0.86, -mw * 0.43], [R * 0.86, mw * 0.43], [0.075, mw * 0.43]], 26, win[0] - 0.35, win[1] + 0.35), RZ(-Math.PI / 2)), T(mx, y, z));
+        if (muf === 'esportivo' || muf === 'glasspack') this.add(M.comb, 'abafador', xf(lathe([[0.075, -mw * 0.43], [R * 0.86, -mw * 0.43], [R * 0.86, mw * 0.43], [0.075, mw * 0.43]], 26, win[0] - 0.35, win[1] + 0.35), RZ(-Math.PI / 2)), T(mx, y, z));
         else { const nb = muf === 'silencioso' ? 5 : 3; for (let k = 1; k <= nb; k++) this.add(M.steel, 'abafador', xf(lathe([[0.066, -0.010], [R * 0.95, -0.010], [R * 0.95, 0.010], [0.066, 0.010]], 32), RZ(-Math.PI / 2)), mul(T(mx - mw / 2 + mw * k / (nb + 1), y, z), S(1, 0.92, 1.12))); }
         seg(mx + mw / 2, end);
       }
-      if (side) { const e = [end + 0.30, y - 0.04, z + 0.50]; this.add(M.inox, 'escape', tube(smoothPath([[end - 0.02, y, z], [end + 0.14, y, z + 0.06], e], 7), pr, 18)); this.add(M.chrome, 'escape', lathe([[0.088, 0], [0.100, 0.02], [0.105, 0.24], [0.098, 0.245], [0.088, 0.22], [0.080, 0.02]], 26), mul(T(e[0] - 0.02, e[1], e[2] - 0.03), RY(-0.42), RX(Math.PI / 2))); this.tips.push([e[0] + 0.10, e[1], e[2] + 0.22, 0.4, 0, 1]); }
-      else { const len = this.muzzle(M, pick.ponteira || 'original', mul(T(end - 0.04, y, z), RZ(-Math.PI / 2))); this.tips.push([end + len - 0.02, y, z, 1, 0, 0]); }
-      if (z === zL[0]) { this.anchor.catalisador = [cx, y + 0.46, z]; this.anchor.abafador = [mx, y + 0.52, z]; this.anchor.escape = [end + (side ? 0.3 : -0.35), y + 0.38, z]; if (!side) this.anchor.ponteira = [end + 0.30, y + 0.44, z]; }
+      this.exit(M, exit, side, end, y, z, pr, out); this.marks(z === zL[0], cx, mx, end, y, z, short, out);
     }
     if (!cat) { this.grow('catalisador', xf(box(0.6, 0.3, 0.3), T(line0 + 0.42, y, zL[0]))); }
-    if (muf === 'direto') this.grow('abafador', xf(box(1.0, 0.3, 0.3), T(line0 + (side ? 1.15 : 1.42), y, zL[0])));
+    if (muf === 'direto') this.grow('abafador', xf(box(1.0, 0.3, 0.3), T(line0 + (short ? 1.15 : 1.42), y, zL[0])));
+  }
+
+  /** nomes por cima da linha de escape */
+  marks(first, cx, mx, end, y, z, short, out) {
+    if (!first) return; const side = this.pick.escape === 'lateral'; this.anchor.catalisador = [cx, y + 0.46, z]; this.anchor.abafador = [mx, y + 0.52, z]; this.anchor.escape = [end + (side ? 0.3 : short ? -0.12 : -0.35), y + 0.38, z];
+    if (!side) this.anchor.ponteira = short ? [end + 0.75, y + 0.44, z + 0.35 * out] : [end + 0.30, y + 0.44, z];
+  }
+
+  /** fim da linha: ponteira atras, ou um dos canos que saem do lado do carro */
+  exit(M, kind, side, end, y, z, pr, out) {
+    if (kind === 'boomtube') {   // o cano dobra para fora e abre numa boca chata, com duas divisorias
+      const e = [end + 0.42, y - 0.03, z + 0.34 * out], d = [0.34, -0.06, 0.94 * out], m = aim(e, d), rim = 0.40;
+      this.add(M.inox, 'ponteira', tube(smoothPath([[end - 0.02, y, z], [end + 0.16, y, z + 0.03 * out], [end + 0.33, y - 0.01, z + 0.16 * out], e], 7), pr, 20));
+      this.add(M.inox, 'ponteira', duct([[-0.03, pr, pr, 2], [0.04, pr * 1.12, pr, 2.2], [0.20, 0.215, 0.076, 3.4], [0.28, 0.248, 0.070, 5], [rim, 0.250, 0.070, 6]]), m);
+      this.add(M.chrome, 'ponteira', duct([[rim - 0.035, 0.254, 0.074, 6], [rim, 0.256, 0.076, 6], [rim + 0.008, 0.250, 0.070, 6], [rim, 0.240, 0.060, 6], [rim - 0.16, 0.238, 0.058, 6]]), m);
+      for (const o of [-0.080, 0.080]) this.add(M.steel, 'ponteira', box(0.010, 0.15, 0.116, 0.002), m, T(o, rim - 0.085, 0)); this.add(M.pit, 'ponteira', box(0.47, 0.006, 0.114, 0.002), m, T(0, rim - 0.15, 0));
+      const h = Math.hypot(...d); this.tips.push([...e.map((v, k) => v + d[k] / h * rim), ...d]); return;
+    }
+    if (kind === 'sidepipe') {   // corre ao longo da soleira, com protecao furada por fora
+      const zz = z + 0.34 * out, a = end + 0.46, len = 1.18, b = a + len, r = 0.128, R = 0.158;
+      this.add(M.chrome, 'ponteira', tube(smoothPath([[end - 0.02, y, z], [end + 0.12, y, z + 0.05 * out], [end + 0.30, y, zz - 0.05 * out], [a, y, zz]], 7), (q) => pr + (r - pr) * q * q, 20));
+      this.add(M.chrome, 'ponteira', xf(lathe([[r, 0], [r, len], [r * 0.9, len + 0.05], [0.090, len + 0.10]], 32), RZ(-Math.PI / 2)), T(a, y, zz));
+      const from = out > 0 ? -0.35 : Math.PI - 0.95, arc = 1.3 + Math.PI * 0.55, holes = []; this.add(M.steel, 'ponteira', xf(lathe([[R - 0.006, 0.05], [R, 0.06], [R, len - 0.06], [R - 0.006, len - 0.05]], 30, from, from + arc), RZ(-Math.PI / 2)), T(a, y, zz));
+      for (let k = 0; k < 15; k++) for (let j = 0; j < 7; j++) { const q = from + arc * (j + 0.5 + (k % 2 ? 0.25 : -0.25)) / 7; holes.push(xf(cyl(0.017, 0.010, 10), mul(T(a + 0.11 + k * (len - 0.22) / 14, y, zz), RZ(-Math.PI / 2), RY(-q), T(R, 0, 0), RZ(-Math.PI / 2)))); }
+      this.add(M.pit, 'ponteira', join(holes)); for (const o of [0.10, len - 0.10]) this.add(M.chrome, 'ponteira', xf(lathe([[R + 0.001, -0.014], [R + 0.008, -0.009], [R + 0.008, 0.009], [R + 0.001, 0.014]], 30, from, from + arc), RZ(-Math.PI / 2)), T(a + o, y, zz));
+      const e = [b + 0.36, y - 0.05, zz + 0.16 * out], d = [0.78, -0.12, 0.60 * out], m = aim(e, d);
+      this.add(M.chrome, 'ponteira', tube(smoothPath([[b + 0.08, y, zz], [b + 0.18, y, zz + 0.01 * out], e], 7), 0.092, 20)); this.add(M.chrome, 'ponteira', lathe([[0.092, -0.01], [0.100, 0], [0.100, 0.03], [0.092, 0.036], [0.082, 0.03], [0.080, -0.06]], 28), m); this.add(M.pit, 'ponteira', lathe([[0.002, -0.05], [0.081, -0.05]], 28), m);
+      this.tips.push([...e, ...d]); return;
+    }
+      if (side) { const e = [end + 0.30, y - 0.04, z + 0.50]; this.add(M.inox, 'escape', tube(smoothPath([[end - 0.02, y, z], [end + 0.14, y, z + 0.06], e], 7), pr, 18)); this.add(M.chrome, 'escape', lathe([[0.088, 0], [0.100, 0.02], [0.105, 0.24], [0.098, 0.245], [0.088, 0.22], [0.080, 0.02]], 26), mul(T(e[0] - 0.02, e[1], e[2] - 0.03), RY(-0.42), RX(Math.PI / 2))); this.tips.push([e[0] + 0.10, e[1], e[2] + 0.22, 0.4, 0, 1]); }
+      else { const len = this.muzzle(M, kind || 'original', mul(T(end - 0.04, y, z), RZ(-Math.PI / 2))); this.tips.push([end + len - 0.02, y, z, 1, 0, 0]); }
+  }
+
+  /** zoomies: cada cilindro tem o seu cano, varrido para tras e para cima. Nao ha coletor nem linha */
+  zoomies(groups, mat) {
+    for (const g of groups) {
+      const out = g.back ? -1 : 1;
+      g.tubes.forEach((q, k) => {
+        const s = q.s.slice(0, 3), l = s[2], e = [l[0] + 0.86, l[1] + 0.34, l[2] + 0.66 * out], b = [l[0] + 0.52, l[1] - 0.02, l[2] + 0.52 * out], r = 0.074;
+        const tb = tube(smoothPath([...s, [l[0] + 0.16, l[1] - 0.22, l[2] + 0.22 * out], b, e], 8), r, 18), d = [e[0] - b[0], (e[1] - b[1]) * 1.25, (e[2] - b[2]) * 0.8], m = aim(e, d);
+        const it = this.solo(M.chrome, 'ponteira', tb, { tint: 1, pulsCol: [1, 0.36, 0.08], puls: [] }); this.runs[q.i] = { it, len: tb.len, g: 0, hot: true };
+        this.add(M.chrome, 'ponteira', lathe([[r, -0.012], [r + 0.007, 0], [r + 0.004, 0.012], [r - 0.006, 0.006], [r - 0.010, -0.06]], 24), m); this.add(M.pit, 'ponteira', lathe([[0.002, -0.05], [r - 0.008, -0.05]], 24), m);
+        this.tips.push([...e, ...d]); if (!g.back && k === g.tubes.length - 1) this.anchor.ponteira = [e[0] + 0.10, e[1] + 0.24, e[2]]; if (!g.back && !k) this.anchor.coletor = [l[0] + 0.1, l[1] - 0.50, l[2] + 0.2];
+      });
+    }
+    this.grow('coletor', xf(box(this.w, 0.3, 0.3), T(this.x0 + this.w / 2, groups[0].tubes[0].s[2][1] - 0.2, groups[0].tubes[0].s[2][2])));
   }
 
   /** turbina quente a esquerda, compressor frio a direita, no mesmo eixo */
@@ -391,9 +458,9 @@ export class Engine3D {
     if (tm.valve > 0.06 && this.bov) for (let k = 0; k < 7; k++) add({ x: this.bov[0], y: this.bov[1] + 0.12, z: this.bov[2], vx: rnd(1.3), vy: 1.6 + Math.random() * 1.6, vz: 0.6 + rnd(1.3), l: 0.30, t: 0.30, s: 0.09, c: [0.42, 0.62, 0.85], a: 0.34 * tm.valve });
     if (tm.surge > 0.12 && this.wheels[0]) { const w = this.wheels[0]; for (let k = 0; k < 5; k++) add({ x: w.x + 0.22 * w.k, y: w.y + rnd(0.2), z: w.z + rnd(0.2), vx: 1.4 + Math.random(), vy: rnd(0.8), vz: 0.4 + rnd(0.8), l: 0.22, t: 0.22, s: 0.09, c: [0.42, 0.62, 0.85], a: 0.5 * tm.surge }); }
     const pop = (tm.pops || 0) > this.pops; this.pops = tm.pops || 0; if (pop) this.bang = 1; this.bang *= Math.exp(-dt * 9);
-    for (const [x, y, z, dx, , dz] of this.tips) {
-      if (rpm > 1 && Math.random() < 0.35 + 0.5 * rn) add({ x, y: y + rnd(0.05), z, vx: dx * (0.6 + 1.4 * load) + rnd(0.2), vy: 0.16 + rnd(0.2), vz: dz * (0.6 + 1.4 * load) + rnd(0.2), l: 0.8, t: 0.8, s: 0.13, grow: 0.5, c: this.t.diesel && load > 0.8 ? [0.05, 0.05, 0.05] : [0.10, 0.105, 0.115], a: 0.055 + 0.05 * load });
-      if (this.bang > 0.05) { for (let k = 0; k < 6; k++) add({ x: x + dx * 0.05, y: y + rnd(0.06), z: z + rnd(0.06), vx: dx * (2.2 + Math.random() * 3) + rnd(0.7), vy: rnd(0.9), vz: dz * (2.2 + Math.random() * 3) + rnd(0.7), l: 0.17, t: 0.17, s: 0.24, c: Math.random() < 0.3 ? [0.35, 0.5, 1] : [1, 0.42, 0.10], a: 0.8 * this.bang }); fires.push([x + dx * 0.3, y + 0.1, z + 0.2, 3.2 * this.bang]); }
+    for (const [x, y, z, dx, dy, dz] of this.tips) {
+      if (rpm > 1 && Math.random() < 0.35 + 0.5 * rn) add({ x, y: y + rnd(0.05), z, vx: dx * (0.6 + 1.4 * load) + rnd(0.2), vy: 0.16 + dy * (0.6 + 1.4 * load) + rnd(0.2), vz: dz * (0.6 + 1.4 * load) + rnd(0.2), l: 0.8, t: 0.8, s: 0.13, grow: 0.5, c: this.t.diesel && load > 0.8 ? [0.05, 0.05, 0.05] : [0.10, 0.105, 0.115], a: 0.055 + 0.05 * load });
+      if (this.bang > 0.05) { for (let k = 0; k < 6; k++) add({ x: x + dx * 0.05, y: y + rnd(0.06), z: z + rnd(0.06), vx: dx * (2.2 + Math.random() * 3) + rnd(0.7), vy: dy * (2.2 + Math.random() * 3) + rnd(0.9), vz: dz * (2.2 + Math.random() * 3) + rnd(0.7), l: 0.17, t: 0.17, s: 0.24, c: Math.random() < 0.3 ? [0.35, 0.5, 1] : [1, 0.42, 0.10], a: 0.8 * this.bang }); fires.push([x + dx * 0.3, y + 0.1, z + 0.2, 3.2 * this.bang]); }
     }
     for (const q of P) { q.t -= dt; q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; if (q.grow) q.s += q.grow * dt; } this.pts = P.filter((q) => q.t > 0); for (const q of this.pts) pts.push([q.x, q.y, q.z, q.s, ...q.c, q.a * Math.min(1, q.t / q.l * 1.6)]);
   }

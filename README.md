@@ -206,11 +206,25 @@ ritmo foi medido em vídeos de carros remapeados, contando os estalos no áudio:
 
 A força fica abaixo do estouro de fábrica, de propósito: muda a quantidade, não o volume.
 
-### Ponteiras
+### Ponteiras japonesas
 
 Cinco ponteiras no estilo japonês. A cor de cada uma saiu de quatro vídeos do mesmo canal, em
 seis em linha turbo: copia-se a **diferença** de uma para a outra, faixa por faixa, e não o som
 do carro. O canhão é grave e oco, a silenciosa só deixa o grave, a de pista é a mais clara.
+
+### Escapes muscle
+
+Dois abafadores e três saídas, que combinam entre si:
+
+- **De câmaras e glasspack**: medidos na mesma picape, gravada do mesmo lugar com um e depois com
+  o outro. As câmaras são ocas de 230 a 450 Hz; o glasspack tem mais grave de 60 a 90 Hz e um
+  rasgado de 570 a 900.
+- **Boom tube**: linha mais curta, sem abafador, boca achatada. Claro de 700 Hz para cima.
+- **Side pipes**: grave cheio e agudo contido, medidos num Cobra 427.
+- **Zoomies**: a rede de tubos passa a ter **uma linha por cilindro**, sem coletor nem abafador
+  (`exhaust.zoomies`). Não existe com turbo, que precisa do gás de todos os cilindros juntos.
+
+Nas saídas a gravação é de um carro só, então o alvo foi o espectro inteiro, e não a diferença.
 
 ### Partida
 

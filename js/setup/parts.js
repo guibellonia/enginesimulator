@@ -53,6 +53,23 @@ const hush = (p, k) => { p.exhaust.gain *= k; p.mechanical.blockGain *= Math.sqr
 const uneven = (p, k) => { for (const c of p.cylinders) c.power = clamp(1 + ((c.power || 1) - 1) * k, 0.5, 1.5); };
 const torque = (p, k) => { p.engine.torqueCurve = p.engine.torqueCurve.map(([r, t]) => [r, t * k]); };
 
+/** veste o escape com a cor medida de uma peca: bark = ressonancias na boca,
+    low/damp/open = grave, reflexo e agudo em relacao ao que o carro tinha */
+const tone = (o) => (p) => {
+  const x = p.exhaust; x.bark = [...x.bark, ...o.bark]; x.gain *= o.gain; x.open = clamp(x.open * o.open + (o.air || 0), 0, o.top || 8);
+  x.radiationHp *= o.low; x.outletDamping *= o.damp; x.muffler.amount = clamp(o.fill ?? x.muffler.amount * (o.box ?? 1), 0, 0.95);
+  p.mechanical.blockGain *= o.block ?? 0.75;   // com escape de verdade ele passa a frente do bloco
+  p.backfire.level *= o.pop ?? 1; torque(p, o.nm || 1);
+};
+/** saidas que encurtam a linha: o cano nao chega ate a traseira */
+const SIDE = { boomtube: 0.72, sidepipe: 0.70, zoomies: 0 };
+const shorten = (p, k) => { p.exhaust.mainPipeLength = Math.max(0.6, p.exhaust.mainPipeLength * k); };
+/** saida aberta dispensa catalisador e abafador: o volume que eles ja tinham
+    devolvido nao se soma outra vez, e quem era muito abafado nao explode */
+const freed = (p, base) => { const k = p.exhaust.gain / base.exhaust.gain; if (k > 1 && p.turbo.enabled === base.turbo.enabled) p.exhaust.gain *= k ** -0.65; p.exhaust.gain *= 1 - 0.6 * Math.max(0, base.exhaust.muffler.amount - 0.4); };
+/** zoomies dispensam tudo que vem depois do cabecote */
+const bare = (setup, what) => (setup && setup.ponteira === 'zoomies' ? `Com zoomies não há ${what}.` : null);
+
 /** rotativo: quanto as faces do rotor diferem entre si */
 const faces = (p, k) => { if (p.combustion.faces) p.combustion.faces = p.combustion.faces.map((f) => f.map((v) => clamp(1 + (v - 1) * k, 0.3, 1.9))); };
 
@@ -85,7 +102,7 @@ export const PRESETS = [
   { id: 'drift', name: 'Drift', note: 'Turbo grande, giro solto e stututu a cada soltada.', setup: { turbo: 'grande', pistoes: 'forjado', comando: 'esportivo', admissao: 'filtro', catalisador: 'sem', abafador: 'esportivo', ponteira: 'canhao', remap: 'pops', volante: 'leve', cambio: 'curto', combustivel: 'etanol' } },
   { id: 'arrancada', name: 'Arrancada', note: 'Tudo pela força. A lenta que se vire.', setup: { turbo: 'grande', pistoes: 'giro', comando: 'bravo', admissao: 'filtro', coletor: 'curto', catalisador: 'sem', abafador: 'direto', escape: 'lateral', volante: 'leve', cambio: 'retos', combustivel: 'corrida' } },
   { id: 'aspirado', name: 'Aspirado de pista', note: 'Sem pressão: cornetas, giro alto e dentes retos.', setup: { turbo: 'nenhum', pistoes: 'giro', comando: 'bravo', admissao: 'cornetas', coletor: 'longo', catalisador: 'sem', abafador: 'direto', volante: 'leve', cambio: 'retos', combustivel: 'corrida' } },
-  { id: 'muscle', name: 'Muscle', note: 'Compressor na correia, lenta engasgando e ronco borbulhante.', setup: { turbo: 'compressor', comando: 'bravo', coletor: 'desigual', catalisador: 'sem', abafador: 'esportivo', escape: 'duplo', combustivel: 'premium' } }
+  { id: 'muscle', name: 'Muscle', note: 'Compressor na correia, lenta engasgando e ronco borbulhante.', setup: { turbo: 'compressor', comando: 'bravo', coletor: 'desigual', catalisador: 'sem', abafador: 'camaras', ponteira: 'boomtube', escape: 'duplo', combustivel: 'premium' } }
 ];
 export function presetsFor(base) {
   const t = traits(base);
@@ -224,23 +241,30 @@ export const PARTS = [
   },
   {
     id: 'catalisador', name: 'Catalisador',
-    options: (t) => (t.noCat
+    options: (t, setup) => (t.noCat
       ? [
         { id: 'original', name: 'Sem catalisador', note: 'Este motor já vem sem.' },
-        { id: 'rua', name: 'De rua', note: 'Tira a aspereza e um pouco da força.', apply(p) { voice(p, 0.42); p.exhaust.gain *= 0.88; p.backfire.level *= 0.6; torque(p, 0.96); } }
+        { id: 'rua', name: 'De rua', note: 'Tira a aspereza e um pouco da força.', off: bare(setup, 'catalisador'), apply(p) { voice(p, 0.42); p.exhaust.gain *= 0.88; p.backfire.level *= 0.6; torque(p, 0.96); } }
       ]
       : [
         { id: 'original', name: 'Original', note: 'Filtra o agudo do escape.' },
-        { id: 'esportivo', name: 'Esportivo', note: 'Passa mais gás e um pouco mais de voz.', apply(p) { voice(p, 1.3); p.exhaust.gain *= 1.07; torque(p, 1.02); } },
-        { id: 'sem', name: 'Sem catalisador', note: 'Som cru e estouros mais fortes.', apply(p) { voice(p, 1.85); p.exhaust.gain *= 1.15; p.backfire.level *= 1.25; p.backfire.overrunChance = Math.min(0.5, p.backfire.overrunChance * 1.4); torque(p, 1.03); } }
+        { id: 'esportivo', name: 'Esportivo', note: 'Passa mais gás e um pouco mais de voz.', off: bare(setup, 'catalisador'), apply(p) { voice(p, 1.3); p.exhaust.gain *= 1.07; torque(p, 1.02); } },
+        { id: 'sem', name: 'Sem catalisador', note: 'Som cru e estouros mais fortes.', off: bare(setup, 'catalisador'), apply(p) { voice(p, 1.85); p.exhaust.gain *= 1.15; p.backfire.level *= 1.25; p.backfire.overrunChance = Math.min(0.5, p.backfire.overrunChance * 1.4); torque(p, 1.03); } }
       ])
   },
   {
     id: 'abafador', name: 'Abafador',
-    options(t) {
+    /* CAMARAS E GLASSPACK sairam da mesma picape com os dois, gravada do mesmo
+       lugar: a camara e oca em 230 a 450 Hz e tem um fio em 2 kHz; o
+       glasspack tem mais grave de 60 a 90 Hz e o rasgado de 570 a 900. */
+    options(t, setup) {
+      const off = bare(setup, 'abafador'), muscle = [
+        { id: 'camaras', group: 'Muscle', name: 'De câmaras', note: 'Estilo Flowmaster: chapas em V no lugar da lã. Ronco oco e grosso.', apply: tone({ bark: [[330, 0.9, 0.70], [2000, 1.0, 0.60]], gain: t.loud ? 0.90 : 1.10, open: 1.10, low: 1.15, damp: 1.10, fill: 0.36, block: 0.9, nm: 1.015 }) },
+        { id: 'glasspack', group: 'Muscle', name: 'Glasspack', note: 'Estilo Cherry Bomb: tubo furado com lã em volta. Grave, com um rasgado por cima.', apply: tone({ bark: [[78, 1.0, 0.70], [700, 0.9, 0.70], [2000, 0.9, -0.45]], gain: t.loud ? 0.95 : 1.15, open: 1.20, low: 0.80, damp: 1.25, fill: 0.14, block: 0.9, pop: 1.1, nm: 1.025 }) }
+      ];
       const mute = { id: 'silencioso', name: 'Silencioso', note: 'Para não acordar a rua.', apply(p) { const m = p.exhaust.muffler; m.amount = clamp(Math.max(0.88, m.amount * 1.15), 0, 0.95); m.damping *= 0.6; voice(p, 0.3); hush(p, 0.40); torque(p, 0.98); } };
       const free = { id: 'direto', name: 'Direto', note: 'Um cano e mais nada.', apply(p) { p.exhaust.muffler.amount = Math.min(p.exhaust.muffler.amount, 0.03); voice(p, 1.5); p.exhaust.outletReflection = Math.max(-0.72, p.exhaust.outletReflection - 0.05); p.exhaust.gain *= 1.22; torque(p, 1.035); } };
-      return t.loud
+      const list = t.loud
         ? [
           { id: 'original', name: 'Original, já livre', note: 'Este sai de fábrica quase sem abafador.' }, mute,
           { id: 'rua', name: 'De rua', note: 'Fecha a garganta sem calar o motor.', apply(p) { const m = p.exhaust.muffler; m.amount = 0.55; m.damping *= 0.8; voice(p, 0.6); p.exhaust.gain *= 0.85; torque(p, 0.99); } }, free
@@ -249,38 +273,44 @@ export const PARTS = [
           { id: 'original', name: 'Original', note: 'Como veio neste motor.' }, mute,
           { id: 'esportivo', name: 'Esportivo', note: 'Encorpado, sem gritar.', apply(p) { const m = p.exhaust.muffler; m.amount *= 0.5; m.damping *= 1.6; voice(p, 1.2); p.exhaust.gain *= 1.10; torque(p, 1.02); } }, free
         ];
+      return [...list, ...muscle].map((o) => (off && o.id !== 'original' ? { ...o, off } : o));
     }
   },
   {
-    /* PONTEIRAS JAPONESAS. A cor de cada uma saiu de quatro videos do mesmo
-       canal, em seis em linha turbo parecidos: o que se copia e a DIFERENCA de
+    /* JAPONESAS. A cor de cada uma saiu de quatro videos do mesmo canal, em seis em linha turbo parecidos: o que se copia e a DIFERENCA de
        uma para a outra, faixa por faixa, e nao o som do carro.
          canhao    grave de 60 a 90 Hz, oco em 400 e escura em cima
          pista     180 e 540 Hz, a mais clara
          abafada   so o grave de 90 Hz; o medio some
          discreta  cheia de 150 a 900 Hz, sem gritar */
     id: 'ponteira', name: 'Ponteira',
-    options(t) {
-      const tip = (o) => (p) => {
-        const x = p.exhaust; x.bark = [...x.bark, ...o.bark]; x.gain *= o.gain; x.open = clamp(x.open * o.open + (o.air || 0), 0, 8);
-        x.radiationHp *= o.low; x.outletDamping *= o.damp; x.muffler.amount = clamp(x.muffler.amount * (o.box ?? 1), 0, 0.95);
-        p.mechanical.blockGain *= o.block ?? 0.75;   // com ponteira de verdade o escape passa a frente do bloco
-        p.backfire.level *= o.pop ?? 1; torque(p, o.nm || 1);
-      };
+    options(t, setup) {
+      const tip = tone, jp = 'Japonesas', us = 'Muscle', big = t.loud || t.vee, spun = boosted(t, setup || {}) && (setup?.turbo || 'original') !== 'compressor' && !(t.blower && !setup?.turbo);
+      const also = (k, o) => (p, base) => { shorten(p, k); freed(p, base); tone(o)(p); };
       return [
         { id: 'original', name: 'De fábrica', note: 'O cano que veio no carro.' },
-        { id: 'canhao', name: 'Canhão N1', note: 'Boca enorme e reta: ronco grave e oco, de carro de drift.', apply: tip({ bark: [[64, 0.9, 1.15], [400, 1.2, 0.60], [1900, 0.5, -0.50]], gain: 1.12, open: 0.25, low: 0.62, damp: 0.85, box: 0.70, nm: 1.015 }) },
-        { id: 'canhaofechado', name: 'Canhão com silenciador', note: 'O mesmo canhão com o miolo parafusado na boca, para passar na rua.', apply: tip({ bark: [[70, 0.9, 0.55], [230, 1.0, 0.25], [700, 0.6, -0.45]], gain: 0.55, open: 0.12, low: 0.80, damp: 0.60, pop: 0.6, nm: 0.98 }) },
-        { id: 'pista', name: 'Esportiva de pista', note: 'Ponta dourada: médio rasgado, a mais clara de todas.', apply: tip({ bark: [[190, 1.1, 0.70], [540, 1.1, 1.05], [2700, 0.6, 1.60]], gain: t.loud || t.vee ? 0.52 : 0.78, open: 2.0, air: 1.6, low: 1.35, damp: 1.35, box: 0.75, nm: 1.015 }) },
-        { id: 'abafada', name: 'Canhão silencioso', note: 'Boca grande com miolo de lã: só o grave chega na rua.', apply: tip({ bark: [[92, 1.0, 0.80], [300, 0.5, -0.80], [1100, 0.5, -0.62]], gain: 0.76, open: 0.12, low: 0.80, damp: 0.75, pop: 0.7 }) },
-        { id: 'discreta', name: 'Discreta de aço', note: 'Encorpada e educada, para usar todo dia.', apply: tip({ bark: [[160, 0.9, 0.30], [320, 1.0, 0.70], [900, 0.8, 0.55], [2600, 0.7, 0.40]], gain: 0.70, open: 1.05, low: 1.0, damp: 1.0, pop: 0.85 }) }
+        { id: 'canhao', group: jp, name: 'Canhão N1', note: 'Boca enorme e reta: ronco grave e oco, de carro de drift.', apply: tip({ bark: [[64, 0.9, 1.15], [400, 1.2, 0.60], [1900, 0.5, -0.50]], gain: 1.12, open: 0.25, low: 0.62, damp: 0.85, box: 0.70, nm: 1.015 }) },
+        { id: 'canhaofechado', group: jp, name: 'Canhão com silenciador', note: 'O mesmo canhão com o miolo parafusado na boca, para passar na rua.', apply: tip({ bark: [[70, 0.9, 0.55], [230, 1.0, 0.25], [700, 0.6, -0.45]], gain: 0.55, open: 0.12, low: 0.80, damp: 0.60, pop: 0.6, nm: 0.98 }) },
+        { id: 'pista', group: jp, name: 'Esportiva de pista', note: 'Ponta dourada: médio rasgado, a mais clara de todas.', apply: tip({ bark: [[190, 1.1, 0.70], [540, 1.1, 1.05], [2700, 0.6, 1.60]], gain: t.loud || t.vee ? 0.52 : 0.78, open: 2.0, air: 1.6, low: 1.35, damp: 1.35, box: 0.75, nm: 1.015 }) },
+        { id: 'abafada', group: jp, name: 'Canhão silencioso', note: 'Boca grande com miolo de lã: só o grave chega na rua.', apply: tip({ bark: [[92, 1.0, 0.80], [300, 0.5, -0.80], [1100, 0.5, -0.62]], gain: 0.76, open: 0.12, low: 0.80, damp: 0.75, pop: 0.7 }) },
+        { id: 'discreta', group: jp, name: 'Discreta de aço', note: 'Encorpada e educada, para usar todo dia.', apply: tip({ bark: [[160, 0.9, 0.30], [320, 1.0, 0.70], [900, 0.8, 0.55], [2600, 0.7, 0.40]], gain: 0.70, open: 1.05, low: 1.0, damp: 1.0, pop: 0.85 }) },
+        { id: 'boomtube', group: us, name: 'Boom tube', note: 'Boca larga e achatada saindo antes da roda, como na NASCAR: seco, aberto e alto.', apply: also(SIDE.boomtube, { bark: [[125, 1.0, 0.70], [340, 0.7, 0.60], [2900, 0.6, 2.20]], gain: big ? 0.54 : 0.62, open: 1.8, air: 1.0, top: 4.2, low: 1.20, damp: 1.35, fill: 0.03, pop: 1.25, nm: 1.03 }) },
+        { id: 'sidepipe', group: us, name: 'Side pipes', note: 'Cano grosso correndo embaixo da porta, como no Cobra: grave cheio e batida marcada.', apply: also(SIDE.sidepipe, { bark: [[82, 0.9, 1.20], [132, 1.7, 1.90], [228, 1.3, -0.60], [520, 0.7, -0.30]], gain: big ? 0.84 : 1.0, open: 1.25, air: 0.3, low: 0.85, damp: 1.20, box: 0.45, pop: 1.15, nm: 1.02 }) },
+        {
+          id: 'zoomies', group: us, name: 'Zoomies', note: 'Um cano aberto por cilindro, de dragster: estala e não tem nada no caminho.',
+          off: t.rotary ? 'Não existe para este motor.' : spun ? 'Não dá com turbo: ele precisa do gás de todos os cilindros.' : null,
+          apply(p, base) {
+            const x = p.exhaust; freed(p, base); x.zoomies = true; x.mainPipeLength = 0.35; x.bankSpread = 0.10; x.width = Math.max(x.width, 0.56);
+            tone({ bark: [[140, 1.0, 0.60], [365, 1.6, 1.60], [560, 1.2, -0.25], [2800, 0.6, 2.40]], gain: big ? 0.48 : 0.70, open: 2.0, air: 1.4, top: 4.2, low: 1.30, damp: 1.6, fill: 0, pop: 1.4, nm: 1.02 })(p);
+          }
+        }
       ];
     }
   },
   {
     id: 'escape', name: 'Escapamento',
-    options(t) {
-      const side = { id: 'lateral', name: 'Saída lateral', note: 'Cano curtinho saindo na porta: seco e alto.', apply(p) { p.exhaust.mainPipeLength = Math.max(0.7, p.exhaust.mainPipeLength * 0.42); p.exhaust.radiationHp *= 1.25; voice(p, 1.25); p.exhaust.gain *= 1.08; } };
+    options(t, setup) {
+      const side = { id: 'lateral', name: 'Saída lateral', note: 'Cano curtinho saindo na porta: seco e alto.', off: setup && setup.ponteira in SIDE ? 'A ponteira escolhida já sai na lateral.' : null, apply(p) { p.exhaust.mainPipeLength = Math.max(0.7, p.exhaust.mainPipeLength * 0.42); p.exhaust.radiationHp *= 1.25; voice(p, 1.25); p.exhaust.gain *= 1.08; } };
       if (t.merged) {
         return [
           { id: 'original', name: 'Simples', note: 'As duas bancadas se juntam num cano só.' },

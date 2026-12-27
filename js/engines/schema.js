@@ -233,6 +233,7 @@ export const DEFAULT_PROFILE = {
   exhaust: {
     banks: 1,               // 1 = coletor unico; 2 = escapamento duplo (V8)
     bankSpread: 0.12,       // diferenca de comprimento entre as duas linhas
+    zoomies: false,         // um cano aberto por cilindro, sem coletor (dragster)
     width: 0.56,            // quanto cada ouvido separa as duas ponteiras: 0 = juntas, 1 = uma de cada lado
     gasSpeed: 480,          // m/s (velocidade do som no gas quente)
     injectGain: 1.0,

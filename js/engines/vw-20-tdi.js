@@ -54,24 +54,24 @@ export const vw20Tdi = defineEngine({
   },
 
   diesel: {
-    gain: 0.46,
-    hoodHz: 2800,
+    gain: 0.52,
+    hoodHz: 2400,
     pilots: [[-19, 0.26], [-10, 0.32]],
     riseMs: 0.24,
     knockIdle: 1.0,
     knockLoad: 0.40,
-    variance: 0.15,
-    cylSpread: 0.12,
+    variance: 0.10,
+    cylSpread: 0.08,
     modes: [
-      [562, 6, 1.00], [832, 8, 0.75], [1218, 9, 0.60], [1757, 11, 0.75],
-      [2578, 12, 0.53], [2941, 12, 0.27], [3726, 13, 0.30], [4957, 14, 0.14], [6785, 14, 0.09]
+      [562, 8, 1.18], [832, 11, 0.89], [1218, 13, 0.71], [1757, 15, 0.89],
+      [2578, 17, 0.63], [2941, 17, 0.32], [3726, 18, 0.35], [4957, 20, 0.17], [6785, 20, 0.11]
     ],
-    hissLevel: 0.42,
-    hissMs: 1.5,
+    hissLevel: 0.18,
+    hissMs: 2.4,
     hissHz: 3000,
-    rattle: 0.23,
+    rattle: 0.10,
     rattleHz: 2500,
-    injectorLevel: 0.20,
+    injectorLevel: 0.08,
     injectorHz: 4300
   },
 
@@ -102,7 +102,7 @@ export const vw20Tdi = defineEngine({
 
   combustion: {
     exhaustOpenDeg: 225,
-    turbulence: 0.30,
+    turbulence: 0.16,
     variance: 0.030,        // mistura pobre e injecao medida: ciclos iguais
     jitterDeg: 0.4,
     motoringLevel: 0.42
@@ -129,7 +129,7 @@ export const vw20Tdi = defineEngine({
     rumbleLevel: 0.20,
     tickHz: 2600,
     tickQ: 4.0,
-    tickLevel: 0.08,
+    tickLevel: 0.04,
     tickDecayMs: 0.30
   },
 
@@ -149,7 +149,7 @@ export const vw20Tdi = defineEngine({
   },
 
   mix: { master: 1.1, exhaust: 0.85, intake: 0.40, block: 0.55, mech: 0.28, turbo: 0.45, knock: 0.80 },
-  synth: { airNoise: 0.30, hfGain: 0.02, leveling: 0.45 },
+  synth: { airNoise: 0.18, hfGain: 0.02, leveling: 0.45 },
 
   cabin: {
     wet: 0.33, lengthMs: 280, buildMs: 7, t60Ms: 160, lowpassHz: 4200,

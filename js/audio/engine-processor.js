@@ -1821,8 +1821,10 @@ class EngineSynth {
     const steep = ex.steepen * (6 + 40 * work);
     /* Esta e a maior fonte de "vento" do simulador. No freio motor nao ha
        jato: o cilindro em vacuo so puxa gas do cano. Com a mesma turbulencia
-       da carga, o ruido ficava ate 15 dB acima do proprio motor. */
-    const turbDepth = (overrun ? 0.40 : 1.10) * ragged * comb.turbulence;
+       da carga, o ruido ficava ate 15 dB acima do proprio motor.
+       Motor irregular nao sopra mais: `ragged` acima de 1 torce a queima, mas
+       nao pode multiplicar o ruido. Era o chiado dos BMW e dos Porsche. */
+    const turbDepth = (overrun ? 0.40 : 1.10) * Math.min(1, comb.ragged) * (1 - 0.80 * work) * comb.turbulence;
 
     /* estouros no escapamento */
     const mode = this.ecu.backfireMode;

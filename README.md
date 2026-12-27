@@ -267,6 +267,15 @@ As primeiras queimas saem tortas, até o motor firmar.
 A maior fonte de chiado era a turbulência que modula os pulsos do escape. No freio
 motor ela é quase nula, porque o cilindro em vácuo não faz jato (`turbDepth`).
 
+`ragged` torce a queima, mas não pode soprar mais: quando também multiplicava a
+turbulência, motor irregular virava motor chiado. E **gravação tem vento, pneu e
+microfone no fundo**. Ajustar um perfil para igualar esse fundo ensina o motor a
+chiar: foi o que aconteceu com os BMW e os Porsche. O fundo medido serve de teto,
+nunca de alvo.
+
+`tools/noise-check.mjs` desliga uma fonte por vez, subtrai e mostra quanto de cada
+motor é ar, válvula e batida, contra limites tirados dos motores que soam limpos.
+
 ### Trem de válvulas
 
 Cada impacto é um estalo de ruído, diferente do anterior. Pulsos idênticos em
@@ -293,7 +302,10 @@ uma martelada que põe bloco, cabeçote e cárter para tocar de 500 Hz a 8 kHz.
 
 Os alvos vieram de gravações de marcha lenta reais: a banda de 1,5 a 4 kHz pulsa
 na frequência de ignição com profundidade de 0,33 a 0,62 e crista de 14 a 17 dB.
-`tools/diesel-check.mjs` mede os perfis contra esses números.
+`tools/diesel-check.mjs` mede os perfis contra esses números. Os modos do bloco
+é que fazem a batida; o chiado e o chocalho (`hissLevel`, `rattle`) só preenchem o
+vão entre elas. Altos, passavam do escape e viravam um "rrrr" agudo constante; em
+zero, a crista passa de 21 dB e a batida vira um clique.
 
 ### Convolução de saída
 
@@ -490,6 +502,7 @@ node tools/ecu-test.mjs                         # backfire e modos de alívio
 node tools/flutter-rate.mjs js/engines/2jz-gte.js
 node tools/demos.mjs                            # demonstrações curtas
 node tools/diesel-check.mjs                     # batida do diesel contra gravações reais
+node tools/noise-check.mjs                      # quanto de cada motor é ar, válvula e batida
 node tools/ab-conv.mjs js/engines/corvette-v8-cam.js  # A/B com e sem convolução
 node tools/ir-check.mjs                         # ganho de banda das IRs
 node tools/conv-cal.mjs                         # calibra a mistura seco/molhado

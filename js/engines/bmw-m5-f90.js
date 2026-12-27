@@ -22,14 +22,14 @@ export const m5F90 = defineEngine({
   label: 'BMW M5 F90 (S63)',
   description: 'V8 biturbo de 600 cv com as turbinas dentro do V. Ronca grosso e desencontrado, tem força desde 1800 e cada troca é um soco.',
   cylinders: [
-    { fireAngle: 0, runner: 0.391, bank: 0, power: 1.28 },
-    { fireAngle: 630, runner: 0.398, bank: 0, power: 0.72 },
-    { fireAngle: 450, runner: 0.487, bank: 0, power: 0.86 },
-    { fireAngle: 180, runner: 0.398, bank: 0, power: 1.18 },
-    { fireAngle: 90, runner: 0.406, bank: 1, power: 1 },
-    { fireAngle: 360, runner: 0.291, bank: 1, power: 1.27 },
-    { fireAngle: 540, runner: 0.306, bank: 1, power: 1.07 },
-    { fireAngle: 270, runner: 0.364, bank: 1, power: 0.83 }
+    { fireAngle: 0, runner: 0.384, bank: 0, power: 1.28 },
+    { fireAngle: 630, runner: 0.393, bank: 0, power: 0.73 },
+    { fireAngle: 450, runner: 0.481, bank: 0, power: 0.72 },
+    { fireAngle: 180, runner: 0.393, bank: 0, power: 1.14 },
+    { fireAngle: 90, runner: 0.386, bank: 1, power: 0.97 },
+    { fireAngle: 360, runner: 0.287, bank: 1, power: 1.27 },
+    { fireAngle: 540, runner: 0.31, bank: 1, power: 1.03 },
+    { fireAngle: 270, runner: 0.336, bank: 1, power: 0.82 }
   ],
   engine: {
     idleRpm: 700, stallRpm: 330, limiterRpm: 7150, inertia: 0.30, limiterCutTime: 0.045,
@@ -39,18 +39,18 @@ export const m5F90 = defineEngine({
   turbo: {
     enabled: true, spoolRpm: 1150, fullRpm: 2000, spoolTime: 0.42, blowdownTime: 0.24, torqueGain: 2.02, maxBoost: 1.3, count: 2,
     rotorRpm: 160000, rotorIdle: 0.14, coastTime: 1.2, whooshLevel: 0.46, huffHz: 320, whistleHz: 11200, whistleLevel: 0.40, turbineLevel: 0.24,
-    bovMode: 'valve', bovLevel: 0.50, bovTime: 0.50, flutterTime: 1.2, flutterHz: 13, flutterLevel: 0.65, cooHz: 570, exhaustTransmit: 0.78, exhaustLp: 2433
+    bovMode: 'valve', bovLevel: 0.50, bovTime: 0.50, flutterTime: 1.2, flutterHz: 13, flutterLevel: 0.65, cooHz: 570, exhaustTransmit: 0.78, exhaustLp: 2268
   },
-  exhaust: { banks: 2, width: 0.27, bankSpread: 0.067, gasSpeed: 505, mainPipeLength: 1.66, damping: 7128, runnerDamping: 3770, flowNoise: 0.08, cylinderReflection: 0.768, muffler: { chamberLength: 0.25, feedback: -0.37, damping: 1241, amount: 0.17 }, outletReflection: -0.581, outletDamping: 4406, radiationHp: 53, gain: 2.4, open: 0, steepen: 1.1, bark: [[130, 0.8, 0.7], [330, 0.8, -0.38], [850, 0.8, -0.4], [2200, 0.8, -0.33]] },
-  combustion: { exhaustOpenDeg: 191, cylSpread: 0.03, variance: 0.075, ragged: 2.3, turbulence: 0.47, jitterDeg: 2.6 },
-  intake: { gain: 0.28, hornHz: 560 },
+  exhaust: { banks: 2, width: 0.26, bankSpread: 0.075, gasSpeed: 505, mainPipeLength: 1.84, damping: 6942, runnerDamping: 3588, flowNoise: 0.08, cylinderReflection: 0.742, muffler: { chamberLength: 0.26, feedback: -0.37, damping: 970, amount: 0.16 }, outletReflection: -0.57, outletDamping: 5039, radiationHp: 50, gain: 2.4, open: 0, steepen: 1.09, bark: [[130, 0.8, 0.69], [330, 0.8, -0.4], [850, 0.8, -0.4], [2200, 0.8, -0.31]] },
+  combustion: { exhaustOpenDeg: 195, cylSpread: 0.03, variance: 0.068, ragged: 1.15, turbulence: 0.34, jitterDeg: 1.13 },
+  intake: { gain: 0.23, hornHz: 560 },
   backfire: { level: 2.7, decayMs: 3.4, overrunChance: 0.16 },
   ecu: { backfireMode: 'overrun', popIntensity: 0.7, twoStepRpm: 3800, threeStepRpm: 5400 },
   drivetrain: {   // automatico de oito marchas
     gearRatios: [5.00, 3.20, 2.14, 1.72, 1.31, 1.00, 0.82, 0.64], finalDrive: 3.15, wheelRadius: 0.350, mass: 1930, dragArea: 0.74,
     rollResist: 0.014, clutchCapacity: 1300, efficiency: 0.88, shiftTime: 0.14, brakeForce: 18500
   },
-  synth: { growl: 1.03 },
-  mix: { master: 0.95, exhaust: 1.0, intake: 0.42, block: 0.45, mech: 0.24, turbo: 0.45, knock: 0, whine: 0 },
+  synth: { growl: 1.12 },
+  mix: { master: 0.95, exhaust: 1.0, intake: 0.42, block: 0.45, mech: 0.15, turbo: 0.45, knock: 0, whine: 0 },
   cabin: { seed: 90063 }
 }, V8);

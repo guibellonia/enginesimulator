@@ -62,32 +62,32 @@ export const om352 = defineEngine({
   },
 
   diesel: {
-    gain: 0.42,
-    hoodHz: 4000,
+    gain: 0.46,
+    hoodHz: 2900,
     pilots: [],
     riseMs: 0.13,           // o degrau mais seco dos quatro
     knockIdle: 1.30,
     knockLoad: 0.90,        // aspirado: bate ate puxando
-    variance: 0.22,
-    cylSpread: 0.22,        // bico cansado, cada cilindro num tom
+    variance: 0.10,
+    cylSpread: 0.14,        // bico cansado, cada cilindro num tom
     modes: [
-      [539, 6, 1.00], [703, 7, 0.90], [878, 9, 1.00], [1277, 9, 0.85], [1523, 10, 0.79],
-      [1875, 11, 0.55], [2472, 11, 0.38], [3375, 12, 0.23], [3796, 12, 0.24], [4593, 13, 0.16], [6843, 14, 0.10]
+      [539, 8, 1.18], [703, 10, 1.06], [878, 13, 1.18], [1277, 13, 1.00], [1523, 14, 0.93],
+      [1875, 15, 0.65], [2472, 15, 0.45], [3375, 17, 0.27], [3796, 17, 0.28], [4593, 18, 0.19], [6843, 20, 0.12]
     ],
-    hissLevel: 0.60,
-    hissMs: 2.2,
+    hissLevel: 0.18,
+    hissMs: 2.4,
     hissHz: 3000,
-    rattle: 0.40,
+    rattle: 0.10,
     rattleHz: 1700,
-    injectorLevel: 0.24,
+    injectorLevel: 0.08,
     injectorHz: 3800,
     pumpEvery: 2,
-    pumpLevel: 0.45
+    pumpLevel: 0.12
   },
 
   combustion: {
     exhaustOpenDeg: 228,
-    turbulence: 0.40,
+    turbulence: 0.16,
     variance: 0.065,
     jitterDeg: 1.0,
     motoringLevel: 0.42
@@ -114,7 +114,7 @@ export const om352 = defineEngine({
     rumbleLevel: 0.30,
     tickHz: 1950,
     tickQ: 3.8,
-    tickLevel: 0.16,
+    tickLevel: 0.07,
     tickDecayMs: 0.42
   },
 
@@ -134,7 +134,7 @@ export const om352 = defineEngine({
   },
 
   mix: { master: 1.05, exhaust: 1.0, intake: 0.45, block: 0.60, mech: 0.34, turbo: 0.0, knock: 0.80 },
-  synth: { airNoise: 0.38, hfGain: 0.025, leveling: 0.45 },
+  synth: { airNoise: 0.18, hfGain: 0.025, leveling: 0.45 },
 
   cabin: {
     wet: 0.31, lengthMs: 320, buildMs: 8, t60Ms: 180, lowpassHz: 4200,

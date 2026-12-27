@@ -18,12 +18,12 @@ export const m3G80 = defineEngine({
   label: 'BMW M3 G80 (S58)',
   description: 'O seis em linha biturbo de 510 cv da M3 atual. Seco e rouco, com um zumbido metálico por cima, e enche tão rápido que parece aspirado.',
   cylinders: [
-    { fireAngle: 0, runner: 0.561, bank: 0, power: 1.22 },
-    { fireAngle: 480, runner: 0.486, bank: 0, power: 1.09 },
-    { fireAngle: 240, runner: 0.503, bank: 0, power: 0.91 },
-    { fireAngle: 600, runner: 0.718, bank: 0, power: 0.98 },
-    { fireAngle: 120, runner: 0.696, bank: 0, power: 0.95 },
-    { fireAngle: 360, runner: 0.486, bank: 0, power: 0.78 }
+    { fireAngle: 0, runner: 0.572, bank: 0, power: 1.26 },
+    { fireAngle: 480, runner: 0.505, bank: 0, power: 1.22 },
+    { fireAngle: 240, runner: 0.522, bank: 0, power: 1.01 },
+    { fireAngle: 600, runner: 0.679, bank: 0, power: 0.96 },
+    { fireAngle: 120, runner: 0.725, bank: 0, power: 0.95 },
+    { fireAngle: 360, runner: 0.502, bank: 0, power: 0.74 }
   ],
   engine: {
     idleRpm: 780, stallRpm: 330, catchRpm: 265, limiterRpm: 7200, inertia: 0.20, limiterCutTime: 0.042,
@@ -33,14 +33,14 @@ export const m3G80 = defineEngine({
   turbo: {
     enabled: true, spoolRpm: 1500, fullRpm: 2700, spoolTime: 0.45, blowdownTime: 0.24, torqueGain: 2.24, maxBoost: 1.5, count: 2,
     rotorRpm: 175000, rotorIdle: 0.13, coastTime: 1.2, whooshLevel: 0.50, huffHz: 335, whistleHz: 11900, whistleLevel: 0.44, turbineLevel: 0.24,
-    bovMode: 'valve', bovLevel: 0.55, bovTime: 0.50, flutterTime: 1.2, flutterHz: 13, flutterLevel: 0.65, cooHz: 600, exhaustTransmit: 0.78, exhaustLp: 2486
+    bovMode: 'valve', bovLevel: 0.55, bovTime: 0.50, flutterTime: 1.2, flutterHz: 13, flutterLevel: 0.65, cooHz: 600, exhaustTransmit: 0.78, exhaustLp: 2444
   },
-  combustion: { exhaustOpenDeg: 187, cylSpread: 0.03, variance: 0.076, ragged: 2.08, turbulence: 0.26, jitterDeg: 1.91, motoringLevel: 0.3, overrunLevel: 0.54 },
-  exhaust: { gasSpeed: 510, mainPipeLength: 2.91, damping: 6611, runnerDamping: 3000, flowNoise: 0.08, cylinderReflection: 0.541, muffler: { chamberLength: 0.38, feedback: -0.37, damping: 900, amount: 0.09 }, outletReflection: -0.387, outletDamping: 7359, radiationHp: 112, gain: 2, open: 0.73, steepen: 1.05, bark: [[130, 0.8, 0.39], [330, 0.8, 0.15], [850, 0.8, -0.22], [2200, 0.8, -0.3]] },
-  intake: { openDeg: 190, plenumHz: 128, plenumQ: 2.5, hornHz: 610, hornQ: 1.8, airboxLp: 1800, gain: 0.49 },
+  combustion: { exhaustOpenDeg: 186, cylSpread: 0.03, variance: 0.068, ragged: 1.17, turbulence: 0.22, jitterDeg: 1.12, motoringLevel: 0.3, overrunLevel: 0.54 },
+  exhaust: { gasSpeed: 510, mainPipeLength: 2.87, damping: 6249, runnerDamping: 3207, flowNoise: 0.08, cylinderReflection: 0.528, muffler: { chamberLength: 0.38, feedback: -0.37, damping: 932, amount: 0.09 }, outletReflection: -0.393, outletDamping: 6311, radiationHp: 101, gain: 2.22, open: 0.95, steepen: 1.01, bark: [[130, 0.8, 0.37], [330, 0.8, -0.04], [850, 0.8, -0.39], [2200, 0.8, -0.39]] },
+  intake: { openDeg: 190, plenumHz: 128, plenumQ: 2.5, hornHz: 610, hornQ: 1.8, airboxLp: 1800, gain: 0.41 },
   mechanical: {
     blockResonances: [[168, 2.4, 1.00], [395, 2.8, 0.58], [830, 3.1, 0.32], [1620, 3.4, 0.15]],
-    blockGain: 0.46, rumbleHz: 132, rumbleLevel: 0.16, tickHz: 2650, tickLevel: 0.11, tickDecayMs: 0.32
+    blockGain: 0.46, rumbleHz: 132, rumbleLevel: 0.16, tickHz: 2150, tickLevel: 0.061, tickDecayMs: 0.32
   },
   backfire: { level: 2.5, decayMs: 3.1, overrunChance: 0.16 },
   ecu: { backfireMode: 'overrun', popIntensity: 0.7, twoStepRpm: 4200, threeStepRpm: 5800 },
@@ -50,7 +50,7 @@ export const m3G80 = defineEngine({
     rollResist: 0.014, clutchCapacity: 1150, efficiency: 0.89, shiftTime: 0.13, brakeForce: 17500
   },
   mix: { master: 0.80, exhaust: 1.0, intake: 0.42, block: 0.45, mech: 0.28, turbo: 0.50, knock: 0, whine: 0 },
-  synth: { growl: 0.93 },
+  synth: { growl: 0.85 },
   cabin: {
     wet: 0.39, lengthMs: 300, buildMs: 8, t60Ms: 180, lowpassHz: 3800,
     resonances: [[98, 3.2, 1.00], [196, 2.8, 0.74], [384, 2.3, 0.50], [770, 1.9, 0.32], [1480, 1.5, 0.16]],

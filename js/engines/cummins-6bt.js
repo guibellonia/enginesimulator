@@ -57,27 +57,27 @@ export const cummins6bt = defineEngine({
   },
 
   diesel: {
-    gain: 0.40,
-    hoodHz: 3600,
+    gain: 0.46,
+    hoodHz: 2700,
     pilots: [],             // tudo de uma vez: atraso longo, tranco seco
     riseMs: 0.15,
     knockIdle: 1.25,
     knockLoad: 0.62,
-    variance: 0.17,
-    cylSpread: 0.16,
+    variance: 0.10,
+    cylSpread: 0.08,
     modes: [
-      [470, 6, 1.00], [703, 7, 0.90], [960, 9, 0.95], [1300, 9, 0.70], [1582, 11, 0.91],
-      [2050, 11, 0.51], [2660, 12, 0.36], [3199, 12, 0.25], [4640, 13, 0.15], [6609, 14, 0.10]
+      [470, 8, 1.18], [703, 10, 1.06], [960, 13, 1.12], [1300, 13, 0.83], [1582, 15, 1.07],
+      [2050, 15, 0.60], [2660, 17, 0.42], [3199, 17, 0.29], [4640, 18, 0.18], [6609, 20, 0.12]
     ],
-    hissLevel: 0.55,
-    hissMs: 1.9,
+    hissLevel: 0.18,
+    hissMs: 2.4,
     hissHz: 2800,
-    rattle: 0.30,
+    rattle: 0.10,
     rattleHz: 1900,
-    injectorLevel: 0.20,
+    injectorLevel: 0.08,
     injectorHz: 3900,
     pumpEvery: 2,           // trem de engrenagens da bomba
-    pumpLevel: 0.34
+    pumpLevel: 0.12
   },
 
   turbo: {
@@ -107,7 +107,7 @@ export const cummins6bt = defineEngine({
 
   combustion: {
     exhaustOpenDeg: 230,
-    turbulence: 0.35,
+    turbulence: 0.16,
     variance: 0.045,
     jitterDeg: 0.7,
     motoringLevel: 0.42, overrunLevel: 0.50
@@ -134,7 +134,7 @@ export const cummins6bt = defineEngine({
     rumbleLevel: 0.26,
     tickHz: 2100,
     tickQ: 4.0,
-    tickLevel: 0.12,
+    tickLevel: 0.055,
     tickDecayMs: 0.40
   },
 
@@ -155,7 +155,7 @@ export const cummins6bt = defineEngine({
   },
 
   mix: { master: 1.05, exhaust: 0.95, intake: 0.42, block: 0.60, mech: 0.30, turbo: 0.55, knock: 0.80 },
-  synth: { airNoise: 0.35, hfGain: 0.02, leveling: 0.45 },
+  synth: { airNoise: 0.18, hfGain: 0.02, leveling: 0.45 },
 
   cabin: {
     wet: 0.33, lengthMs: 330, buildMs: 9, t60Ms: 190, lowpassHz: 3800,

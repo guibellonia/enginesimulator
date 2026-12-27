@@ -65,28 +65,28 @@ export const scaniaV8 = defineEngine({
   },
 
   diesel: {
-    gain: 0.42,
-    hoodHz: 3000,
+    gain: 0.52,
+    hoodHz: 2300,
     pilots: [[-11, 0.36]],
     riseMs: 0.24,
     knockIdle: 1.05,
     knockLoad: 0.45,
-    variance: 0.15,
-    cylSpread: 0.15,
+    variance: 0.10,
+    cylSpread: 0.08,
     // bloco enorme: tudo desce de frequencia
     modes: [
-      [390, 5, 1.00], [560, 6, 0.95], [760, 8, 0.85], [1020, 9, 0.80], [1400, 10, 0.70],
-      [1900, 11, 0.46], [2500, 12, 0.29], [3300, 12, 0.18], [4500, 13, 0.10]
+      [390, 7, 1.18], [560, 8, 1.12], [760, 11, 1.00], [1020, 13, 0.94], [1400, 14, 0.83],
+      [1900, 15, 0.54], [2500, 17, 0.34], [3300, 17, 0.21], [4500, 18, 0.12]
     ],
-    hissLevel: 0.45,
-    hissMs: 2.2,
+    hissLevel: 0.18,
+    hissMs: 2.4,
     hissHz: 2500,
-    rattle: 0.32,
+    rattle: 0.10,
     rattleHz: 1500,
-    injectorLevel: 0.20,
+    injectorLevel: 0.08,
     injectorHz: 3600,
     pumpEvery: 2,
-    pumpLevel: 0.20
+    pumpLevel: 0.12
   },
 
   turbo: {
@@ -116,7 +116,7 @@ export const scaniaV8 = defineEngine({
 
   combustion: {
     exhaustOpenDeg: 235,
-    turbulence: 0.38,
+    turbulence: 0.16,
     variance: 0.045,
     jitterDeg: 0.7,
     motoringLevel: 0.42, overrunLevel: 0.50
@@ -148,7 +148,7 @@ export const scaniaV8 = defineEngine({
     rumbleLevel: 0.30,
     tickHz: 1700,
     tickQ: 3.8,
-    tickLevel: 0.12,
+    tickLevel: 0.055,
     tickDecayMs: 0.50
   },
 
@@ -169,7 +169,7 @@ export const scaniaV8 = defineEngine({
   },
 
   mix: { master: 1.05, exhaust: 1.1, intake: 0.42, block: 0.62, mech: 0.28, turbo: 0.55, knock: 0.62 },
-  synth: { airNoise: 0.35, hfGain: 0.02, leveling: 0.45 },
+  synth: { airNoise: 0.18, hfGain: 0.02, leveling: 0.45 },
 
   cabin: {
     wet: 0.36, lengthMs: 400, buildMs: 12, t60Ms: 240, lowpassHz: 3250,

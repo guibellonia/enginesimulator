@@ -116,7 +116,7 @@ export const BOXER = {
   intake: { openDeg: 205, plenumHz: 148, plenumQ: 2.3, hornHz: 660, hornQ: 1.8, airboxLp: 2300, gain: 0.55 },
   mechanical: {
     blockResonances: [[178, 2.4, 1.00], [420, 2.8, 0.58], [880, 3.1, 0.33], [1700, 3.4, 0.16]],
-    blockGain: 0.48, rumbleHz: 134, rumbleLevel: 0.16, tickHz: 2800, tickLevel: 0.13, tickDecayMs: 0.30
+    blockGain: 0.48, rumbleHz: 134, rumbleLevel: 0.16, tickHz: 2300, tickLevel: 0.072, tickDecayMs: 0.30
   },
   backfire: { level: 2.4, decayMs: 3.0, overrunChance: 0.13 },
   ecu: { backfireMode: 'overrun', popIntensity: 0.6, twoStepRpm: 4400, threeStepRpm: 6200 },

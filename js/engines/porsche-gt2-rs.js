@@ -22,12 +22,12 @@ export const gt2Rs = defineEngine({
   description: 'O irmão bravo do GT3: 700 cv, duas turbinas e tração só atrás. Rosna grave e desencontrado, com o assobio das turbinas por cima de tudo.',
   openAir: true,
   cylinders: [
-    { fireAngle: 0, runner: 0.567, bank: 0, power: 1.12 },
-    { fireAngle: 240, runner: 0.501, bank: 0, power: 1 },
-    { fireAngle: 480, runner: 0.57, bank: 0, power: 1.2 },
-    { fireAngle: 360, runner: 0.418, bank: 1, power: 0.72 },
-    { fireAngle: 600, runner: 0.465, bank: 1, power: 0.97 },
-    { fireAngle: 120, runner: 0.523, bank: 1, power: 0.73 }
+    { fireAngle: 0, runner: 0.566, bank: 0, power: 1.05 },
+    { fireAngle: 240, runner: 0.518, bank: 0, power: 0.96 },
+    { fireAngle: 480, runner: 0.559, bank: 0, power: 1.19 },
+    { fireAngle: 360, runner: 0.424, bank: 1, power: 0.74 },
+    { fireAngle: 600, runner: 0.463, bank: 1, power: 0.91 },
+    { fireAngle: 120, runner: 0.521, bank: 1, power: 0.74 }
   ],
   engine: {
     idleRpm: 800, limiterRpm: 7200, inertia: 0.17,
@@ -37,11 +37,11 @@ export const gt2Rs = defineEngine({
   turbo: {
     enabled: true, spoolRpm: 1500, fullRpm: 2600, spoolTime: 0.50, blowdownTime: 0.24, torqueGain: 2.25, maxBoost: 1.55, count: 2,
     rotorRpm: 150000, rotorIdle: 0.13, coastTime: 1.4, whooshLevel: 0.55, huffHz: 325, whistleHz: 13000, whistleLevel: 0.58, turbineLevel: 0.28,
-    bovMode: 'valve', bovLevel: 0.62, bovTime: 0.55, flutterTime: 1.3, flutterHz: 12.5, flutterLevel: 0.70, cooHz: 590, exhaustTransmit: 0.78, exhaustLp: 2931
+    bovMode: 'valve', bovLevel: 0.62, bovTime: 0.55, flutterTime: 1.3, flutterHz: 12.5, flutterLevel: 0.70, cooHz: 590, exhaustTransmit: 0.78, exhaustLp: 2849
   },
-  exhaust: { banks: 2, width: 0.21, bankSpread: 0.01, gasSpeed: 520, mainPipeLength: 1.54, damping: 5885, runnerDamping: 5539, flowNoise: 0.08, cylinderReflection: 0.539, muffler: { chamberLength: 0.18, feedback: -0.37, damping: 1830, amount: 0.17 }, outletReflection: -0.527, outletDamping: 1912, radiationHp: 125, gain: 1.6, open: 0.01, steepen: 1.4, bark: [[130, 0.8, 0.7], [330, 0.8, -0.35], [850, 0.8, -0.39], [2200, 0.8, -0.4]] },
-  combustion: { exhaustOpenDeg: 285, cylSpread: 0.03, variance: 0.089, ragged: 2.84, turbulence: 0.16, jitterDeg: 2.15 },
-  intake: { gain: 0.39, hornHz: 610, airboxLp: 1900 },
+  exhaust: { banks: 2, width: 0.21, bankSpread: 0.01, gasSpeed: 520, mainPipeLength: 1.56, damping: 5306, runnerDamping: 4731, flowNoise: 0.08, cylinderReflection: 0.553, muffler: { chamberLength: 0.18, feedback: -0.37, damping: 1591, amount: 0.2 }, outletReflection: -0.521, outletDamping: 1894, radiationHp: 117, gain: 1.6, open: 0, steepen: 1.4, bark: [[130, 0.8, 0.69], [330, 0.8, -0.37], [850, 0.8, -0.4], [2200, 0.8, -0.4]] },
+  combustion: { exhaustOpenDeg: 284, cylSpread: 0.03, variance: 0.07, ragged: 1.2, turbulence: 0.13, jitterDeg: 1.2 },
+  intake: { gain: 0.41, hornHz: 610, airboxLp: 1900 },
   backfire: { level: 2.8, decayMs: 3.2, overrunChance: 0.18 },
   ecu: { popIntensity: 0.8, twoStepRpm: 4200, threeStepRpm: 5800 },
   drivetrain: {   // PDK de sete marchas

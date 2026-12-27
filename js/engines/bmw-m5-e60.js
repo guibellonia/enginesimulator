@@ -22,28 +22,28 @@ export const m5E60 = defineEngine({
   description: 'Um V10 de 507 cv num sedã de família. As queimas alternam 90 e 54 graus, então ele canta rouco e desencontrado, e lá em cima grita até 8250.',
   openAir: true,
   cylinders: [
-    { fireAngle: 0, runner: 0.489, bank: 0 },
-    { fireAngle: 288, runner: 0.489, bank: 0 },
-    { fireAngle: 432, runner: 0.489, bank: 0 },
-    { fireAngle: 576, runner: 0.489, bank: 0 },
-    { fireAngle: 144, runner: 0.489, bank: 0 },
-    { fireAngle: 90, runner: 0.498, bank: 1 },
-    { fireAngle: 378, runner: 0.498, bank: 1 },
-    { fireAngle: 522, runner: 0.498, bank: 1 },
-    { fireAngle: 666, runner: 0.498, bank: 1 },
-    { fireAngle: 234, runner: 0.498, bank: 1 }
+    { fireAngle: 0, runner: 0.522, bank: 0 },
+    { fireAngle: 288, runner: 0.522, bank: 0 },
+    { fireAngle: 432, runner: 0.522, bank: 0 },
+    { fireAngle: 576, runner: 0.522, bank: 0 },
+    { fireAngle: 144, runner: 0.522, bank: 0 },
+    { fireAngle: 90, runner: 0.533, bank: 1 },
+    { fireAngle: 378, runner: 0.533, bank: 1 },
+    { fireAngle: 522, runner: 0.533, bank: 1 },
+    { fireAngle: 666, runner: 0.533, bank: 1 },
+    { fireAngle: 234, runner: 0.533, bank: 1 }
   ],
   engine: {
     idleRpm: 850, stallRpm: 400, catchRpm: 275, limiterRpm: 8250, inertia: 0.22, limiterCutTime: 0.04,
     torqueCurve: [[0, 105], [800, 249], [1500, 347], [2400, 431], [3500, 498], [4500, 549], [5400, 578], [6100, 593], [6900, 583], [7750, 554], [8250, 513], [9100, 318]],
     fric0: 13, fric1: 0.0063, fric2: 4.3e-7, pump: 0.0060, idleAirBase: 0.048, starterTorque: 270, starterMaxRpm: 390
   },
-  combustion: { exhaustOpenDeg: 284, cylSpread: 0.11, variance: 0.102, ragged: 2.02, turbulence: 0.45, jitterDeg: 0.56, motoringLevel: 0.3, overrunLevel: 0.5 },
-  exhaust: { banks: 2, width: 0.25, bankSpread: 0.108, gasSpeed: 530, mainPipeLength: 2.57, damping: 5054, runnerDamping: 4938, flowNoise: 0.08, cylinderReflection: 0.504, muffler: { chamberLength: 0.3, feedback: -0.37, damping: 1249, amount: 0.26 }, outletReflection: -0.638, outletDamping: 3401, radiationHp: 101, gain: 1.6, open: 0.86, steepen: 1.13, bark: [[130, 0.8, 0.17], [330, 0.8, -0.11], [850, 0.8, -0.31], [2200, 0.8, 0.04]] },
-  intake: { openDeg: 200, plenumHz: 156, plenumQ: 2.2, hornHz: 690, hornQ: 1.7, airboxLp: 2300, gain: 0.52 },
+  combustion: { exhaustOpenDeg: 263, cylSpread: 0.05, variance: 0.07, ragged: 1.05, turbulence: 0.34, jitterDeg: 1, motoringLevel: 0.3, overrunLevel: 0.5 },
+  exhaust: { banks: 2, width: 0.29, bankSpread: 0.106, gasSpeed: 530, mainPipeLength: 2.59, damping: 4936, runnerDamping: 4869, flowNoise: 0.08, cylinderReflection: 0.554, muffler: { chamberLength: 0.3, feedback: -0.37, damping: 1077, amount: 0.26 }, outletReflection: -0.659, outletDamping: 5176, radiationHp: 86, gain: 1.6, open: 1.44, steepen: 1.01, bark: [[130, 0.8, 0.22], [330, 0.8, 0.22], [850, 0.8, -0.3], [2200, 0.8, 0.14]] },
+  intake: { openDeg: 200, plenumHz: 156, plenumQ: 2.2, hornHz: 690, hornQ: 1.7, airboxLp: 2300, gain: 0.55 },
   mechanical: {
     blockResonances: [[160, 2.4, 1.00], [388, 2.8, 0.60], [820, 3.1, 0.33], [1610, 3.4, 0.15]],
-    blockGain: 0.50, rumbleHz: 130, rumbleLevel: 0.15, tickHz: 2700, tickLevel: 0.11, tickDecayMs: 0.30
+    blockGain: 0.50, rumbleHz: 130, rumbleLevel: 0.15, tickHz: 2200, tickLevel: 0.061, tickDecayMs: 0.30
   },
   backfire: { level: 2.4, decayMs: 3.0, overrunChance: 0.12 },
   ecu: { backfireMode: 'overrun', popIntensity: 0.6, twoStepRpm: 4800, threeStepRpm: 6800 },
@@ -53,7 +53,7 @@ export const m5E60 = defineEngine({
     rollResist: 0.014, clutchCapacity: 860, efficiency: 0.90, shiftTime: 0.12, brakeForce: 17500
   },
   mix: { master: 1.0, exhaust: 1.0, intake: 0.52, block: 0.45, mech: 0.30, turbo: 0, knock: 0, whine: 0 },
-  synth: { growl: 1.01 },
+  synth: { growl: 0.89 },
   cabin: {
     wet: 0.38, lengthMs: 300, buildMs: 8, t60Ms: 180, lowpassHz: 4300,
     resonances: [[102, 3.2, 1.00], [208, 2.8, 0.78], [410, 2.3, 0.56], [830, 1.9, 0.36], [1620, 1.5, 0.19]],

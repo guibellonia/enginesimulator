@@ -24,12 +24,12 @@ export const turbo930 = defineEngine({
   description: 'O fazedor de viúvas. Seis cilindros refrigerados a ar e uma turbina enorme: até 3000 parece manso, aí os 300 cv chegam todos juntos. Rouco, seco e metálico.',
   noCat: true,
   cylinders: [
-    { fireAngle: 0, runner: 0.474, bank: 0, power: 0.99 },
-    { fireAngle: 240, runner: 0.424, bank: 0, power: 1.01 },
-    { fireAngle: 480, runner: 0.569, bank: 0, power: 0.72 },
-    { fireAngle: 360, runner: 0.491, bank: 1, power: 1.03 },
-    { fireAngle: 600, runner: 0.477, bank: 1, power: 0.9 },
-    { fireAngle: 120, runner: 0.393, bank: 1, power: 0.72 }
+    { fireAngle: 0, runner: 0.475, bank: 0, power: 1.01 },
+    { fireAngle: 240, runner: 0.431, bank: 0, power: 0.94 },
+    { fireAngle: 480, runner: 0.57, bank: 0, power: 0.72 },
+    { fireAngle: 360, runner: 0.496, bank: 1, power: 0.99 },
+    { fireAngle: 600, runner: 0.483, bank: 1, power: 0.86 },
+    { fireAngle: 120, runner: 0.395, bank: 1, power: 0.72 }
   ],
   engine: {
     idleRpm: 900, limiterRpm: 6800, inertia: 0.21, idleHunt: 0.06,
@@ -39,12 +39,12 @@ export const turbo930 = defineEngine({
   turbo: {
     enabled: true, spoolRpm: 2500, fullRpm: 3900, spoolTime: 1.25, blowdownTime: 0.34, torqueGain: 1.62, maxBoost: 0.80, count: 1,
     rotorRpm: 105000, rotorIdle: 0.10, coastTime: 2.0, whooshLevel: 0.55, huffHz: 290, whistleHz: 9200, whistleLevel: 0.50, turbineLevel: 0.26,
-    bovMode: 'valve', bovLevel: 0.50, bovTime: 0.65, flutterTime: 1.4, flutterHz: 10.5, flutterLevel: 0.75, cooHz: 520, exhaustTransmit: 0.80, exhaustLp: 1558
+    bovMode: 'valve', bovLevel: 0.50, bovTime: 0.65, flutterTime: 1.4, flutterHz: 10.5, flutterLevel: 0.75, cooHz: 520, exhaustTransmit: 0.80, exhaustLp: 1522
   },
-  exhaust: { gasSpeed: 520, mainPipeLength: 2.6, damping: 4016, runnerDamping: 7707, flowNoise: 0.08, cylinderReflection: 0.8, muffler: { chamberLength: 0.44, feedback: -0.37, damping: 2525, amount: 0.04 }, outletReflection: -0.36, outletDamping: 7186, radiationHp: 79, gain: 1.6, open: 2.29, steepen: 1.57, bark: [[130, 0.8, 0.62], [330, 0.8, 0.66], [850, 0.8, -0.37], [2200, 0.8, 0.18]] },
-  combustion: { exhaustOpenDeg: 178, cylSpread: 0.03, variance: 0.067, ragged: 3.2, turbulence: 0.57, jitterDeg: 0.6 },
-  intake: { gain: 0.41, plenumHz: 126, hornHz: 560, airboxLp: 1700 },
-  mechanical: { blockGain: 0.52, tickHz: 2500, tickLevel: 0.17, tickDecayMs: 0.36 },
+  exhaust: { gasSpeed: 520, mainPipeLength: 2.6, damping: 4605, runnerDamping: 7805, flowNoise: 0.08, cylinderReflection: 0.8, muffler: { chamberLength: 0.5, feedback: -0.37, damping: 2303, amount: 0.04 }, outletReflection: -0.365, outletDamping: 7500, radiationHp: 89, gain: 1.6, open: 1.95, steepen: 1.63, bark: [[130, 0.8, 0.7], [330, 0.8, 0.62], [850, 0.8, -0.33], [2200, 0.8, 0.28]] },
+  combustion: { exhaustOpenDeg: 174, cylSpread: 0.03, variance: 0.07, ragged: 1.19, turbulence: 0.33, jitterDeg: 0.57 },
+  intake: { gain: 0.36, plenumHz: 126, hornHz: 560, airboxLp: 1700 },
+  mechanical: { blockGain: 0.52, tickHz: 2050, tickLevel: 0.094, tickDecayMs: 0.36 },
   backfire: { level: 2.8, decayMs: 3.4, overrunChance: 0.17 },
   ecu: { popIntensity: 0.7, twoStepRpm: 4200, threeStepRpm: 5600 },
   starter: { whineHz: 1420, whineLevel: 0.52, grindHz: 222, grindLevel: 0.56, maxRpm: 380 },

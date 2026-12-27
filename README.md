@@ -34,6 +34,7 @@ Depois de abrir: clique em **Habilitar áudio**, ligue a **Ignição** e clique 
 | `1`–`6` | marcha direta |
 | `B` | estourar o escapamento |
 | `M` | abrir o catálogo de motores |
+| `C` | customizar o interior |
 
 Os dois pedais também respondem ao mouse: arraste para dosar a pressão, como um
 pedal de verdade.
@@ -46,12 +47,13 @@ padrão. É só conectar e apertar um botão. O rodapé troca os atalhos sozinho
 | Botão | Dirigindo | No catálogo |
 |---|---|---|
 | `RT` / `LT` | acelerador / freio, dosados | |
-| `RB` / `LB` | sobe / desce marcha | próxima / anterior coleção |
+| `RB` / `LB` | sobe / desce marcha | próxima / anterior marca |
 | `A` | partida (segure) | escolhe o motor |
 | `Start` | ignição | |
 | `X` | estourar o escapamento | ouve uma amostra |
 | `Y` | neutro | |
 | `Back` | abre o catálogo | fecha (`B` também) |
+| `R3` | customizar o interior | |
 | direcional ou analógico | | anda na lista |
 
 Ele vibra a cada batida no corte, a cada estouro e na partida. O navegador só libera
@@ -97,6 +99,28 @@ curva de potência contra o original e **Meus motores**, guardados no navegador.
   1/25, na ordem de ignição real).
 - `js/setup/gl.js`: renderizador WebGL2 próprio, sem biblioteca. Sem WebGL2, entra o
   corte em 2D de `cutaway.js`.
+
+### Interior
+
+O botão **Interior** abre um menu irmão do catálogo de motores: interiores prontos de um lado,
+o painel de verdade andando em cima. **Customizar interior** troca peça por peça.
+
+- 17 relógios, do conta-giros ao relógio de horas, em até cinco lugares no quadro e quatro
+  de cada lado. Clique num relógio da prévia para trocá-lo.
+- Fundo, ponteiro, aro, números, iluminação, suporte, luz de troca, quadro principal (de
+  ponteiro ou de tela), materiais do painel, do console e do topo, e manopla.
+- Kits prontos e **Meus interiores**, guardados no navegador. Cada interior lembra das peças.
+
+Tudo são listas em `js/ui/dash-parts.js`: para criar um relógio, um aro ou um kit, é só ali.
+`dress()` devolve um interior com a mesma forma dos de fábrica, e o resto do programa não sabe
+a diferença.
+
+Nenhum relógio mostra número inventado. `js/ui/senders.js` calcula água, óleo, mistura,
+temperatura de escape, vácuo, tensão, tanque e força G a partir do giro, da borboleta e da
+pressão. A única licença é o aquecimento, sete vezes mais rápido que o de um carro.
+
+Os ponteiros são uma massa numa mola: relógio antigo passa do ponto e volta, motor de passo
+vai direto (`feel`, em `skins.js`).
 
 ### Ronco
 
@@ -171,12 +195,34 @@ Copiados de gravações de carros estalando, faixa por faixa e milissegundo a mi
 
 O abafador escolhido na Oficina fecha o estouro também.
 
+### Remap
+
+A peça **Remap da central** (também no console) troca o acaso por desenho, em `remap()`. O
+ritmo foi medido em vídeos de carros remapeados, contando os estalos no áudio:
+
+- **Pops and bangs**: rajadas de dois a cinco estalos secos, a uns 60 ms um do outro, e outra
+  rajada logo atrás (Golf GTI e Jetta TSI).
+- **Borbulhado**: uns 14 por segundo, miúdos e surdos, que incham e murcham (BMW 340i).
+
+A força fica abaixo do estouro de fábrica, de propósito: muda a quantidade, não o volume.
+
+### Ponteiras
+
+Cinco ponteiras no estilo japonês. A cor de cada uma saiu de quatro vídeos do mesmo canal, em
+seis em linha turbo: copia-se a **diferença** de uma para a outra, faixa por faixa, e não o som
+do carro. O canhão é grave e oco, a silenciosa só deixa o grave, a de pista é a mais clara.
+
 ### Partida
 
-Copiada de dez partidas reais (`CrankVoice`): o clac do solenoide, a engrenagem cantando
-presa ao giro do virabrequim (`starter.teeth`), cada compressão freando o arranque
-(`starter.squeeze`, o "ruum, ruum") e o pinhão recolhendo. As primeiras queimas saem
-tortas, até o motor firmar.
+Copiada de arranques girando sem o motor pegar (`CrankVoice`). O que tira a cara de videogame:
+
+- **A nota nunca para.** Cada compressão freia o arranque e a altura cai de 15 a 30%, cada vez
+  um tanto: "ruum, ruum". Presa num tom só, soava 8 bits.
+- **O que se ouve é a carcaça**, martelada por umas 400 pancadas de dente por segundo, nenhuma
+  igual à outra, e não uma onda dente de serra.
+- **O corpo**: a cada compressão vencida o ar escapa, um "tuf" de 80 a 130 Hz.
+
+As primeiras queimas saem tortas, até o motor firmar.
 
 ### Vento
 
@@ -256,21 +302,37 @@ escape cai só 4 a 7 dB ao tirar o pé. `combustion.overrunLevel` regula isso.
 
 ## Motores
 
-São 37, em `js/engines/`. O catálogo (botão **Motor** ou tecla `M`) busca por carro,
-motor ou personagem e filtra por arquitetura e alimentação. O desenho de cada linha é
-a ordem de ignição em duas voltas do virabrequim, uma bancada para cima e a outra para
+São 42, em `js/engines/`. O catálogo (botão **Motor** ou tecla `M`) separa por marca, busca por
+carro, motor ou personagem e filtra por coleção, arquitetura e alimentação. O desenho de cada
+linha é a ordem de ignição em duas voltas do virabrequim, uma bancada para cima e a outra para
 baixo. O botão de tocar dá uma amostra sem trocar de motor. Trocar com o motor ligado
 já coloca o novo na lenta.
 
-| Coleção | Motores |
+| Marca | Motores |
 |---|---|
-| Velozes e Furiosos | Skyline R34 (RB26DETT) e Supra T-66 do Brian, Charger 1970 do Toretto (HEMI com blower), S2000 da Suki (F20C), NSX da Mia (C32B V6) |
-| Underground 2 | 350Z da Rachel e Infiniti G35 (VQ35DE V6) |
-| Most Wanted | M3 GTR V8, Mustang GT com compressor, Supra de 800 cv, Evo VIII, RX-7 bridge port, Gallardo V10 |
-| Carbon | DB9 do Wolf (V12), RX-7 do Kenji, Charger 1969 da Angie (440), Le Mans quattro do Darius (V10 biturbo), Corvette Z06 do Cross (LS7) |
-| De rua | quatro cilindros genérico, Chevette AP turbo, Vectra B 2.0 8v, 2.0 16v e 2.5 V6, Golf VR6, Alfa 156 GTA (Busso V6), Supra 2JZ, Chaser 1JZ |
-| Esportivos | GT-R R35 (V6 biturbo), Corvette de comando bravo, Mustang biturbo, Murciélago LP640, McLaren F1 e Ferrari 599 (V12) |
-| Diesel | Golf TDI, Cummins 6BT, Mercedes 1113 (OM 352), Scania V8 |
+| Alfa Romeo | 156 GTA (Busso V6) |
+| Aston Martin | DB9 do Wolf (V12) |
+| Audi | Le Mans quattro do Darius (V10 biturbo) |
+| BMW | M3 GTR do Most Wanted (V8), M3 E30 (S14), M3 E46 (S54), M5 E60 (V10 S85), M5 F90 (S63 V8 biturbo), M3 G80 (S58 biturbo) |
+| Chevrolet | Corvette Z06 do Cross (LS7), Corvette de comando bravo, Chevette AP turbo, Vectra B 2.0 8v, 2.0 16v e 2.5 V6 |
+| Dodge | Charger 1970 do Toretto (HEMI com blower), Charger 1969 da Angie (440), Ram (Cummins 6BT) |
+| Ferrari | 599 GTB (V12) |
+| Ford | Mustang GT com compressor, Mustang biturbo |
+| Honda | S2000 da Suki (F20C), NSX da Mia (C32B V6) |
+| Infiniti | G35 (VQ35DE V6) |
+| Lamborghini | Gallardo (V10), Murciélago LP640 (V12) |
+| Mazda | RX-7 bridge port, RX-7 do Kenji |
+| McLaren | F1 (V12) |
+| Mercedes-Benz | 1113 (OM 352) |
+| Mitsubishi | Lancer Evo VIII (4G63) |
+| Nissan | Skyline R34 do Brian (RB26DETT), 350Z da Rachel (VQ35DE), GT-R R35 (VR38DETT) |
+| Scania | V8 |
+| Toyota | Supra T-66 do Brian, Supra de 800 cv, Supra (2JZ), Chaser (1JZ) |
+| Volkswagen | Golf VR6, Golf TDI |
+| Genérico | quatro cilindros 2.0 |
+
+As coleções são filtros: Velozes e Furiosos, Underground 2, Most Wanted, Carbon, De rua,
+Esportivos e Diesel.
 
 Nos motores de série mais novos da lista, potência e torque seguem a ficha do carro (V6,
 V12, Vectras e Corvette Z06). Nos carros de filme e de
@@ -284,7 +346,15 @@ O que as gravações ensinaram sobre cada arquitetura:
   nota só, com múltiplos fortes até a 24ª ordem.
 - **VR6**: três linhas coladas, as ordens 2,5, 3 e 3,5. É a ondulação que só ele tem.
 - **RB26**: a ordem 3 cercada de 1, 2, 4 e 5. Os seis cilindros não são iguais.
-- **V12**: quase uma nota. No Murciélago a ordem 6 fica 14 a 20 dB acima do resto.
+- **V12**: a ordem 6 manda, com a 3 uns 10 a 15 dB atrás e o espaço entre elas cheio, a uns
+  25 dB. Cada bancada sozinha é um seis em linha: se cada ouvido escuta uma, a ordem 3 passa
+  à frente e o motor vira **corneta**, uma oitava abaixo. É o que `exhaust.width` controla e
+  o que `tools/v12-check.mjs` confere.
+- **V10 da BMW (S85)**: as duas bancadas dividem o moente num V de 90 graus, então as queimas
+  alternam 90 e 54. A ordem 2,5 fica na frente da 5, ao contrário do Gallardo, que queima de 72
+  em 72. É a rouquidão do M5 E60.
+- **V8 biturbo da BMW (S63)**: o coletor cruza as bancadas para alisar os pulsos na turbina, mas
+  na ponteira as ordens 1, 1,5 e 2 continuam mandando, como num V8 americano.
 - **Rotativo**: cada face do rotor só queima a cada três voltas do eixo, e as três nunca
   são iguais (`combustion.faces`). O motor se repete a cada 1080 graus, e em giro alto a
   ordem 2/3 é a mais forte de todas.
@@ -296,6 +366,12 @@ carros reais, de preferência em túnel, com escape aberto e sem música. De cad
 aceleração sai o giro, quadro a quadro, e a força de cada ordem do virabrequim em cada
 faixa. Um ajuste automático procura então os comprimentos dos tubos, a força de cada
 cilindro, o abafador e as ressonâncias que dão a mesma assinatura com o giro travado.
+
+Nos BMW a referência é o escape visto de fora, que é o que o simulador imita. O M3 E46, a maior
+parte do M5 E60 e um pedaço do M3 G80 saíram
+[deste vídeo](https://www.youtube.com/watch?v=8IcKtXg4iFg); o M3 E30, o M5 F90 e o resto do G80,
+de vídeos só deles. O giro é achado quadro a quadro pelo pente de meias-ordens, e o ajuste cobre
+14 giros de uma vez.
 
 Duas gravações do mesmo carro diferem uns 10 dB por faixa entre si, por causa do
 microfone, do escape e do lugar. Esse é o limite do que dá para perseguir. No 350Z manda
@@ -330,7 +406,7 @@ export const meuMotor = defineEngine({
 ```
 
 Importe em `js/engines/index.js` e coloque no array `ENGINE_PROFILES`. O catálogo se
-atualiza sozinho: preencha `car`, `spec`, `role` e `group`, que o resto (potência,
+atualiza sozinho: preencha `brand`, `car`, `spec`, `role` e `group`, que o resto (potência,
 arquitetura, desenho) sai dos dados.
 
 Para não partir do zero, `defineEngine(perfil, V6)` aplica por baixo uma família de
@@ -355,6 +431,8 @@ node tools/diesel-check.mjs                     # batida do diesel contra grava�
 node tools/ab-conv.mjs js/engines/corvette-v8-cam.js  # A/B com e sem convolução
 node tools/ir-check.mjs                         # ganho de banda das IRs
 node tools/conv-cal.mjs                         # calibra a mistura seco/molhado
+node tools/v12-check.mjs                        # V12 sem corneta, em cada ouvido
+node tools/dash-test.mjs                        # todas as peças em todos os interiores
 ```
 
 `hnr.mjs` é o mais útil: ele trava a rotação, faz média síncrona sobre dezenas de
@@ -371,10 +449,13 @@ qualquer parâmetro de escapamento.
 ```
 index.html  styles.css         interface
 js/main.js                     entrada do usuário, laço de desenho
-js/ui/skins.js                 interiores: cores, materiais e mostradores (dados)
+js/ui/skins.js                 interiores de fábrica: cores, materiais e mostradores (dados)
+js/ui/dash-parts.js            peças do interior: relógios, fundos, ponteiros, aros, kits (dados)
+js/ui/interior.js              menu do interior e bancada de customização
+js/ui/senders.js               sensores: água, óleo, mistura, vácuo, tanque
 js/ui/cluster.js               quadro de instrumentos e escalas tiradas do perfil
-js/ui/instruments.js           ponteiros, sete segmentos
-js/ui/materials.js             couro, carbono, alumínio, gerados por código
+js/ui/instruments.js           aro, chapa, ponteiro, vidro, hodômetro, sete segmentos
+js/ui/materials.js             couro, carbono, alumínio, madeira, gerados por código
 js/ui/shifter.js  lamps.js     câmbio e luzes-espia
 js/ui/gauges.js                osciloscópio
 js/ui/catalog.js               catálogo de motores: busca, filtros, ficha, amostra

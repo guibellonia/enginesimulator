@@ -1058,21 +1058,21 @@ class PopVoice {
     this.two = (x.banks | 0) > 1; this.mute = clamp(muffler, 0, 1); this.snap = p.backfire.decayMs / 3.3;
     const hz = clamp((8500 - 5800 * this.mute) * harshness, 1800, 15000); this.lpL.setHz(hz); this.lpR.setHz(hz);
   }
-  /** a: forca (1 = um estouro cheio) */
-  fire(a) {
+  /** a: forca (1 = um estouro cheio). dull: 0 = seco, 1 = surdo, so o corpo, sem o estalo */
+  fire(a, dull = 0) {
     const r = this.rng, v = this.v[this.i]; this.i = (this.i + 1) % this.v.length;
     const big = clamp(a, 0, 1.6), size = this.pipe * (0.82 + 0.36 * r.next()) * (1.18 - 0.18 * big), ms = 0.001 * SR;
     v.on = 1; v.t = 0; v.k = a * (1 - 0.55 * this.mute); v.pan = this.two ? (r.next() < 0.5 ? 0.24 : 0.76) : 0.42 + 0.16 * r.next();
     for (let m = 0; m < POP_N; m++) {
       const [hz, q, g] = POP_MODES[m], w = TAU * hz * size * (0.86 + 0.28 * r.next()) * INV_SR, d = Math.exp(-1 / (q * (0.75 + 0.5 * r.next()) * ms));
       v.c[m] = Math.cos(w) * d; v.s[m] = Math.sin(w) * d;
-      v.im[m] += g * (0.7 + 0.6 * r.next()) * (r.next() < 0.5 ? -1 : 1);
+      v.im[m] += g * (1 - 0.6 * dull) * (0.7 + 0.6 * r.next()) * (r.next() < 0.5 ? -1 : 1);
     }
     /* Faixa larga (Q 0,8) nao toca nota. O filtro ja nasce carregado, com
        sinal sorteado: o grave bate JUNTO com o estalo, e nao depois dele. */
     for (let b = 0; b < POP_B; b++) {
       const [hz, q, g, q2, g2] = POP_BANDS[b], w = Math.tan(Math.PI * Math.min(0.42, hz * size * (0.85 + 0.3 * r.next()) * INV_SR)), k = 1.25;
-      const low = b < 4 ? 0.40 + 0.60 * big : 1, amp = low * (0.72 + 0.56 * r.next()) * Math.sqrt(9000 / hz);   // estalo pequeno e quase so agudo
+      const low = b < 4 ? 0.40 + 0.60 * big : 1, amp = low * (0.72 + 0.56 * r.next()) * Math.sqrt(9000 / hz) * (b > 3 ? 1 - 0.72 * dull : 1 + 0.35 * dull);   // estalo pequeno e quase so agudo
       v.a1[b] = 1 / (1 + w * (w + k)); v.a2[b] = w * v.a1[b]; v.a3[b] = w * v.a2[b];
       const z = (r.next() < 0.5 ? -1 : 1) * amp * g * Math.sqrt(w) * 0.5; v.z1[b] += z; v.z2[b] += z * r.bi();
       v.e[b] = amp * g; v.d[b] = Math.exp(-1 / (q * (0.75 + 0.5 * r.next()) * ms));
@@ -1081,7 +1081,7 @@ class PopVoice {
     v.hold = (0.2 + 3 * r.next() * big) * ms;          // quanto a parte forte se segura
     // a frente de choque e seus rebotes: cada vez mais fracos e espacados
     v.n = 3 + ((r.next() * 4) | 0); let t = 0, g = 1;
-    for (let q = 0; q < v.n; q++) { v.spikes[q * 2] = t; v.spikes[q * 2 + 1] = g * (q % 2 ? -1 : 1); t += (0.55 + 1.7 * r.next()) * ms * this.snap; g *= 0.55 + 0.30 * r.next(); }
+    for (let q = 0; q < v.n; q++) { v.spikes[q * 2] = t; v.spikes[q * 2 + 1] = g * (1 - 0.85 * dull) * (q % 2 ? -1 : 1); t += (0.55 + 1.7 * r.next()) * ms * this.snap; g *= 0.55 + 0.30 * r.next(); }
   }
   tick() {
     let l = 0, r = 0, core = 0;
@@ -1109,46 +1109,74 @@ class PopVoice {
 /* =================================================================
  * PARTIDA
  * -----------------------------------------------------------------
- * Medido em dez partidas (350Z, S2000, RB26, Charger 440, F12, Z06, RX-7,
- * Cummins...). Quatro coisas, nesta ordem:
+ * Medido em gravacoes de arranque girando sem o motor pegar (GT-R R35 e um
+ * quatro cilindros), que e quando se ouve so ele.
  *
- *  1. CLAC do solenoide: o pinhao bate na cremalheira.
- *  2. ENGRENAGEM: serrilha de harmonicos em 300 a 600 Hz, presa ao giro do
- *     virabrequim (dentes da cremalheira x rotacao). A cor manda em 1 a 4 kHz.
- *  3. COMPRESSAO: cada pistao que sobe freia o motor de arranque. A nota cai,
- *     o volume sobe, e solta: "ruum, ruum, ruum", 4 a 11 dB de balanco.
- *  4. SOLTA: o motor pega, o pinhao recolhe e a armadura roda solta, caindo.
+ *  NOTA - nao existe nota parada. Cada pistao que sobe freia o motor de
+ *    arranque e a altura despenca de 15 a 30%; passado o ponto morto ela
+ *    volta: "ruum, ruum, ruum". Presa num tom so, soava como videogame.
+ *  TIMBRE - o que se ouve nao e o dente, e a CARCACA que ele martela: umas
+ *    400 pancadas por segundo, nenhuma igual a outra, num balde de aluminio
+ *    com varias ressonancias. Onda dente de serra por filtro e sintetizador.
+ *  CORPO - a cada compressao vencida o ar escapa: um "tuf" de 80 a 130 Hz.
+ *  PONTAS - o solenoide entra com um clac, que e a mesma carcaca levando uma
+ *    pancada so, e na saida o pinhao recolhe e a armadura roda solta, caindo.
  * ================================================================= */
+const CRANK_BODY = [   // [Hz, Q, peso]: carcaca do arranque, caixa seca e bloco
+  [430, 2.6, 0.44], [660, 3.2, 0.62], [930, 3.4, 0.95], [1330, 3.8, 0.92], [1980, 3.6, 0.80], [2750, 3.2, 0.50], [4300, 2.8, 0.26], [7200, 2.0, 0.13]
+];
 class CrankVoice {
   constructor(seed) {
-    this.rng = new Rng(seed); this.w1 = new LP1(14); this.w2 = new LP1(90); this.b1 = new Biquad(); this.b2 = new Biquad(); this.b3 = new Biquad(); this.b4 = new Biquad(); this.hp = new HP1(45); this.reset();
+    this.rng = new Rng(seed); this.body = CRANK_BODY.map(() => new Biquad()); this.puff = new Biquad(); this.puff2 = new Biquad(); this.whir = new Biquad();
+    this.hp = new HP1(45); this.wob = new LP1(9); this.soft = new LP1(26); this.reset();
   }
-  reset() { this.ph = 0; this.ph2 = 0; this.f = 0; this.g = 0; this.clack = 0; this.cd = 0; this.was = false; this.free = 0; this.out = 0; this.am = 0; for (const x of [this.w1, this.w2, this.b1, this.b2, this.b3, this.b4, this.hp]) x.reset(); }
-  configure(st, diesel) {
-    this.st = st; const k = st.whineHz / 1650;
-    this.b1.bandpass(1050 * k, 1.1); this.b2.bandpass(2250 * k, 1.2); this.b3.bandpass(3900 * k, 1.0); this.b4.bandpass(120, 0.7); this.teeth = st.teeth; this.heavy = diesel ? 1 : 0;
+  reset() {
+    this.ph = 0; this.tooth = 0; this.f = 0; this.g = 0; this.hit = 0; this.scr = 0; this.clack = 0; this.was = false; this.free = 0; this.out = 0; this.load = 0; this.dig = 0.24; this.air = 0; this.airE = 0; this.next = 1;
+    for (const x of [...this.body, this.puff, this.puff2, this.whir, this.hp, this.wob, this.soft]) x.reset();
   }
-  /** uma vez por bloco: load 0..1 e o quanto a compressao segura agora */
+  configure(st, diesel, cyl = 4) {
+    this.st = st; const k = Math.pow(st.whineHz / 1650, 0.8);
+    CRANK_BODY.forEach(([hz, q], i) => this.body[i].bandpass(hz * k * (1 + 0.05 * Math.sin(i * 2.4 + st.teeth)), q));
+    this.puff.bandpass(diesel ? 78 : 98, 1.0); this.puff2.bandpass(diesel ? 165 : 215, 0.9); this.teeth = st.teeth; this.heavy = diesel ? 1 : 0;
+    this.deep = Math.pow(4 / Math.max(3, cyl), 0.42);   // muitos cilindros: uma compressao encosta na outra e o balanco some
+  }
+  /** uma vez por bloco. load: 0..1, o quanto a compressao segura agora */
   block(on, rpm, load) {
-    if (on && !this.was) { this.clack = 1; this.cd = 0; }
-    if (!on && this.was) { this.free = 1; this.clack = Math.max(this.clack, 0.35); }
-    this.was = on; this.fT = on ? Math.max(40, rpm) / 60 * this.teeth : 0; this.load = load; this.on = on;
+    if (on && !this.was) { this.clack = 1; this.g = 0; this.f = 0; }
+    if (!on && this.was) { this.free = 1; this.clack = 0.4; this.fFree = this.f; }
+    if (on && this.load < 0.5 && load >= 0.5) this.dig = (0.17 + 0.17 * this.rng.next()) * this.deep;         // nenhuma compressao e igual a outra
+    if (on && this.load >= 0.5 && load < 0.5) this.air = (0.55 + 0.75 * this.rng.next()) * (0.55 + 0.45 * this.deep);   // passou: o ar escapa
+    this.was = on; this.load = load; this.on = on; this.fT = on ? Math.max(40, rpm) / 60 * this.teeth : 0;
+    if (!on && this.free > 1e-3) this.whir.bandpass(240 + 1500 * this.free * this.free, 2.0);
   }
   tick() {
-    if (!this.on && this.free < 1e-3 && this.clack < 1e-4) { this.out = 0; return; }
-    const r = this.rng, n = r.bi(); let y = 0;
-    if (this.on) { this.f += (this.fT - this.f) * 0.0022; this.g += (1 - this.g) * 0.0012; } else { this.g *= 0.99975; this.f *= 0.99996; this.free *= 0.99982; }
+    if (!this.on && this.free < 1e-3 && this.clack < 1e-3 && this.airE < 1e-4) { this.out = 0; return; }
+    const r = this.rng, n = r.bi(); let x = 0, y = 0;
+    const held = this.soft.process(this.on ? this.load : 0);
+    if (this.on) {
+      this.g += (1 - this.g) * 0.0011;                                   // embala em uns 20 ms, e a nota sobe junto
+      this.f += (this.fT * (1 + 0.10 - this.dig * 1.45 * held) - this.f) * 0.0016;
+    } else { this.g *= 0.9988; this.free *= 0.99988; }
+
     if (this.g > 1e-4 && this.f > 5) {
-      const f = this.f * (1 + 0.012 * clamp(this.w1.process(n) * 40, -1.5, 1.5)); this.ph += f * INV_SR; if (this.ph >= 1) this.ph -= 1;
-      this.ph2 += f * 2.37 * INV_SR; if (this.ph2 >= 1) this.ph2 -= 1;           // armadura, atras da reducao
-      // dente contra dente: pulso estreito, rico em harmonicos, nenhum igual ao outro
-      const tooth = Math.exp(-this.ph * 9) - 0.11, arm = Math.sin(TAU * this.ph2) * 0.30, rough = 0.62 + this.w2.process(r.bi()) * 17;
-      this.am += ((this.on ? 0.30 + 1.15 * this.load : 0.35) - this.am) * 0.004;
-      const x = (tooth * rough + arm * 0.5) * this.st.whineLevel * 2.0 + n * (0.10 + 0.55 * Math.exp(-this.ph * 6)) * this.st.grindLevel * 0.55;
-      y = (this.b1.process(x) * 1.15 + this.b2.process(x) * 1.55 + this.b3.process(x) * 0.95 + x * 0.10 + this.b4.process(n + tooth * 0.4) * 1.5 * this.load) * this.am * this.g;
+      this.ph += this.f * (1 + 0.5 * this.wob.process(n)) * this.next * INV_SR;
+      if (this.ph >= 1) {   // um dente entrou
+        this.ph -= 1; this.tooth++; this.next = 1 + 0.07 * r.bi();
+        const turn = 1 + 0.34 * Math.sin(TAU * this.tooth / 9.7);       // pinhao de nove ou dez dentes, nunca centrado
+        this.hit += (0.50 + 0.80 * r.next()) * turn * (r.next() < 0.13 ? -0.7 : 1); this.scr = 1;
+      }
+      this.hit *= 0.945; this.scr *= 0.9935;
+      const push = (0.24 + 1.45 * held * held) * this.g;
+      x = (this.hit * (0.88 + 0.35 * n) * this.st.whineLevel * 1.75 + n * (0.05 + 0.17 * this.scr) * this.st.grindLevel) * push;
     }
-    if (this.clack > 1e-4) { this.cd++; const t = this.cd * INV_SR; y += this.clack * (n * Math.exp(-t * 420) * 0.8 + Math.sin(TAU * 1450 * t) * Math.exp(-t * 170) * 0.5 + Math.sin(TAU * 330 * t) * Math.exp(-t * 75) * 0.55); if (t > 0.09) this.clack = 0; }
-    this.out = this.hp.process(y);
+    if (this.clack > 1e-3) { x += n * this.clack * 5.2; this.airE = Math.max(this.airE, this.clack * 0.8); this.clack *= 0.982; }
+    for (let i = 0; i < CRANK_BODY.length; i++) y += this.body[i].process(x) * CRANK_BODY[i][2];
+    if (this.free > 1e-3) y += this.whir.process(n) * this.free * 0.16;
+    if (this.air > 0 || this.airE > 1e-4) {
+      this.airE += (this.air - this.airE) * (this.air > this.airE ? 0.004 : 0.0009); this.air *= 0.9986; if (this.air < 1e-3) this.air = 0;
+      y += (this.puff.process(n) * 3.0 + this.puff2.process(n) * 0.5) * this.airE;
+    }
+    this.out = this.hp.process(y) * 1.9;
   }
 }
 
@@ -1447,6 +1475,7 @@ class EngineSynth {
     // estouro no escapamento
     this.bfEnv = 0;          // estalinho do corte de giro (dentro do cano)
     this.vapor = 0; this.chain = 0; this.popWait = 0; this.liftT = 9; this.wasFuel = false;
+    this.mapLeft = 0; this.swell = 0; this.stock = 0;   // remap: estouros que faltam na rajada, ondulacao e gasolina guardada
     this.bed = 0; this.bedHp = new HP1(200); this.bedLp = new LP1(1200);   // o ronco por baixo dos estouros
     this.pops = 0;           // conta estouros, para a chama na ponteira
 
@@ -1644,7 +1673,7 @@ class EngineSynth {
     this.tickDecay = Math.exp(-1 / (Math.max(0.05, me.tickDecayMs) * 0.001 * SR));
 
     const st = p.starter;
-    this.crank.configure(st, p.engine.fuel === 'diesel');
+    this.crank.configure(st, p.engine.fuel === 'diesel', p.cylinders.length * 720 / p.engine.cycleDeg);
     this.pop.configure(p, this.mufAmount, this.tune.harshness);
 
     const tb = p.turbo;
@@ -1673,8 +1702,8 @@ class EngineSynth {
   setEcu(e) { Object.assign(this.ecu, e); }
 
   /** um estouro: na ponteira, com um tranco no cano */
-  bang(a) {
-    this.pop.fire(a);
+  bang(a, dull = 0) {
+    this.pop.fire(a, dull);
     if (a > 0.45) this.pops++;            // so os que soltam chama
   }
 
@@ -1691,6 +1720,35 @@ class EngineSynth {
     const s = strength === undefined ? 1 : strength;
     this.bang(1.15 * s);
     this.chain = 0.9; this.vapor = Math.max(this.vapor, 0.30 * s);
+  }
+
+  /* REMAP DA CENTRAL. O mapa continua injetando e atrasa a faisca quando o pe
+     sai, entao o estouro deixa de ser acaso e passa a ter desenho. Os dois
+     foram medidos em video de carro remapeado:
+
+       pops      - rajadas de dois a cinco estalos secos a 50 ms um do outro,
+                   e outra rajada logo atras (Golf GTI e Jetta TSI)
+       borbulha  - uns doze por segundo, miudos e surdos, que incham e murcham
+                   por cima do ronco (BMW 340i)
+
+     A forca fica perto do estouro de fabrica, de proposito: o que muda e a
+     quantidade e o ritmo, e nao o volume. */
+  remap(kind, pi, dts) {
+    const r = this.rng;
+    if (this.liftT <= dts) { this.stock = clamp(0.30 + 0.85 * this.vapor, 0, 1); this.mapLeft = 0; this.popWait = kind === 'pops' ? 0.07 + 0.05 * r.next() : 0.05; }
+    const life = clamp(1 - this.liftT / (kind === 'pops' ? 0.8 + 2.0 * this.stock : 1.0 + 2.2 * this.stock), 0, 1);
+    this.swell += (r.bi() * 1.6 - this.swell) * (1 - Math.exp(-dts / 0.10));
+    if (life <= 0 || this.popWait > 0) return;
+    const over = Math.min(1.7, this.overRumble());
+    if (kind === 'pops') {
+      if (this.mapLeft <= 0) { this.mapLeft = 2 + ((r.next() * r.next() * 5 + 0.6 * life) | 0); this.first = 1; }
+      const z = r.next(), a = (0.62 + 0.80 * z * z + (this.first ? 0.28 : 0)) * (0.60 + 0.40 * life);
+      this.bang(Math.min(1.7, a * over) * pi, 0.12); this.first = 0; this.mapLeft--;
+      this.popWait = this.mapLeft > 0 ? 0.042 + 0.030 * r.next() : 0.12 + (0.16 + 0.42 * (1 - life)) * r.next();
+    } else {
+      const a = (0.52 + 0.46 * r.next()) * clamp(0.75 + 1.1 * this.swell, 0.25, 1.5) * (0.35 + 0.65 * life);
+      this.bang(Math.min(1.15, a * over) * pi, 0.60 + 0.25 * r.next()); this.popWait = 0.040 + 0.062 * r.next();
+    }
   }
 
   render(phys, outL, outR, offset, count) {
@@ -1777,7 +1835,9 @@ class EngineSynth {
     this.chain *= Math.exp(-dts / 0.11); this.popWait -= dts;
     const popMode = armed && cutting;
     let popRate = 0;   // estouros por segundo
-    if (phys.antiLag) popRate = 4.2 + 8 * this.chain;
+    const map = !diesel && bf.remap && mode !== 'antilag' && mode !== 'off' && phys.dfco && phys.rpm > 1500;
+    if (map) this.remap(bf.remap, pi, dts);
+    else if (phys.antiLag) popRate = 4.2 + 8 * this.chain;
     else if (armed && phys.dfco && phys.rpm > 1700) popRate = (this.liftT < 0.09 ? 0 : 1) * this.vapor * (6.5 + 15 * this.chain) * (0.4 + 0.6 * bf.overrunChance / 0.13);
     else if (this.chain > 0.02 && this.vapor > 0.02 && !phys.fuelOn) popRate = 7 * this.chain;   // restos do botao
     if (popRate > 0 && this.popWait <= 0 && this.rng.next() < popRate * Math.min(1.6, 0.35 + 0.65 * pi) * dts) {
@@ -1827,6 +1887,7 @@ class EngineSynth {
     const combK = this.limHot > 0.05 ? CUT_K : smooth;
     // com backfire ligado os estouros ja dao o ataque: metade basta
     const punch = mode === 'off' ? 1 : 0.4;
+    const near = 0.5 + 0.5 * ex.width, far = 1 - near;
     const open = ex.open + CUT_OPEN * punch * this.limHot + (c2 ? c2.open * this.vt : 0);
 
     for (let s = 0; s < count; s++) {
@@ -2001,10 +2062,13 @@ class EngineSynth {
         // o sopro da turbina nao sobe junto quando o escape sobe: vira chiado
         if (this.turboOn) rad += this.turbo.exh * bankNorm * 0.9 / Math.max(1, ex.gain);
 
-        // as duas ponteiras ficam em lados opostos do carro
+        /* As duas ponteiras ficam em lados opostos do carro, mas nenhum ouvido
+           escuta uma so. Num V12 cada bancada sozinha e um seis em linha: com
+           os lados separados demais, a 3a ordem passava por cima da 6a e o
+           motor virava uma corneta, uma oitava abaixo do que devia. */
         if (nBanks > 1) {
-          if (b === 0) { radL += rad * 0.78; radR += rad * 0.22; }
-          else { radL += rad * 0.22; radR += rad * 0.78; }
+          if (b === 0) { radL += rad * near; radR += rad * far; }
+          else { radL += rad * far; radR += rad * near; }
         } else { radL += rad; radR += rad; }
       }
 

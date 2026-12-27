@@ -7,6 +7,7 @@ import { defineEngine } from './schema.js';
  */
 export const evo8 = defineEngine({
   id: 'mw-evo-8',
+  brand: 'Mitsubishi',
   group: 'Most Wanted',
   car: 'Lancer Evolution VIII',
   spec: '4G63 2.0 turbo',

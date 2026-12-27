@@ -11,6 +11,7 @@ import { defineEngine } from './schema.js';
  */
 export const jz1jzGte = defineEngine({
   id: '1jz-gte',
+  brand: 'Toyota',
   group: 'De rua',
   car: 'Toyota Chaser',
   spec: '1JZ-GTE 2.5 turbo',

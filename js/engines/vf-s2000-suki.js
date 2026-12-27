@@ -12,6 +12,7 @@ import { defineEngine } from './schema.js';
  */
 export const s2000Suki = defineEngine({
   id: 'vf-s2000-suki',
+  brand: 'Honda',
   group: 'Velozes e Furiosos',
   car: 'Honda S2000 rosa',
   spec: 'F20C 2.0 VTEC com compressor',

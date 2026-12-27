@@ -8,6 +8,7 @@ import { defineEngine } from './schema.js';
  */
 export const supra800 = defineEngine({
   id: 'mw-supra-800',
+  brand: 'Toyota',
   group: 'Most Wanted',
   car: 'Toyota Supra de 800 cv',
   spec: '2JZ 3.0, turbina única',

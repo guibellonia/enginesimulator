@@ -29,19 +29,31 @@
   </div>
 </header>
 
-<div id="garage" class="garage" popover>
-  <h2>Interior</h2>
-  <div id="garage-list" class="garage-list"></div>
+<div id="garage" class="catalog garage" popover aria-label="Escolher e customizar o interior">
+  <div class="cat-top">
+    <input id="gar-search" class="cat-search" type="search" placeholder="Buscar interior" aria-label="Buscar no interior" autocomplete="off" spellcheck="false">
+    <button id="gar-mode" class="go" type="button">Customizar interior</button>
+  </div>
+  <div class="gar-stage">
+    <div class="gar-hood"><canvas id="gar-preview" role="img" aria-label="Prévia do painel"></canvas></div>
+    <div id="gar-slots" class="gar-slots" hidden></div>
+  </div>
+  <div class="cat-body">
+    <div id="gar-groups" class="cat-groups" role="group" aria-label="Seções"></div>
+    <div id="gar-list" class="cat-list"></div>
+    <aside id="gar-detail" class="cat-detail" aria-label="Detalhes do interior"></aside>
+  </div>
 </div>
 
 <div id="catalog" class="catalog" popover aria-label="Escolher motor">
   <div class="cat-top">
-    <input id="cat-search" type="search" placeholder="Buscar carro, motor ou personagem" aria-label="Buscar motor" autocomplete="off" spellcheck="false" autofocus>
+    <input id="cat-search" class="cat-search" type="search" placeholder="Buscar carro, motor ou personagem" aria-label="Buscar motor" autocomplete="off" spellcheck="false" autofocus>
     <div id="cat-layouts" class="cat-chips" role="group" aria-label="Arquitetura"></div>
     <div id="cat-air" class="cat-chips" role="group" aria-label="Alimentação"></div>
+    <div id="cat-sets" class="cat-chips cat-sets" role="group" aria-label="Coleção"></div>
   </div>
   <div class="cat-body">
-    <div id="cat-groups" class="cat-groups" role="group" aria-label="Coleções"></div>
+    <div id="cat-groups" class="cat-groups" role="group" aria-label="Marcas"></div>
     <div id="cat-list" class="cat-list"></div>
     <aside id="cat-detail" class="cat-detail" aria-label="Ficha do motor"></aside>
   </div>
@@ -96,6 +108,13 @@
         </label>
         <label class="range" id="row-flutter"><span>Cadência</span>
           <input type="range" data-ecu="flutterRate" min="0.3" max="2.5" step="0.01"><b class="val"></b></label>
+        <label class="sel" id="row-remap"><span>Remap</span>
+          <select id="remap-mode">
+            <option value="original">De fábrica</option>
+            <option value="pops">Pops and bangs</option>
+            <option value="borbulha">Borbulhado</option>
+          </select>
+        </label>
         <label class="sel" id="row-backfire"><span>Backfire</span>
           <select id="backfire-mode">
             <option value="off">Desligado</option>
@@ -148,11 +167,11 @@
 <footer>
   <div class="hints keys-only">
     <span><kbd>I</kbd> ignição</span><span><kbd>P</kbd> partida</span><span><kbd>W</kbd> acelera</span><span><kbd>S</kbd> freia</span>
-    <span><kbd>Q</kbd> <kbd>E</kbd> trocam marcha</span><span><kbd>N</kbd> neutro</span><span data-bang><kbd>B</kbd> backfire</span><span><kbd>M</kbd> motores</span>
+    <span><kbd>Q</kbd> <kbd>E</kbd> trocam marcha</span><span><kbd>N</kbd> neutro</span><span data-bang><kbd>B</kbd> backfire</span><span><kbd>M</kbd> motores</span><span><kbd>C</kbd> customizar interior</span>
   </div>
   <div class="hints pad-only">
     <span><kbd>Start</kbd> ignição</span><span><kbd>A</kbd> partida</span><span><kbd>RT</kbd> acelera</span><span><kbd>LT</kbd> freia</span>
-    <span><kbd>LB</kbd> <kbd>RB</kbd> trocam marcha</span><span><kbd>Y</kbd> neutro</span><span data-bang><kbd>X</kbd> backfire</span><span><kbd>Back</kbd> motores</span>
+    <span><kbd>LB</kbd> <kbd>RB</kbd> trocam marcha</span><span><kbd>Y</kbd> neutro</span><span data-bang><kbd>X</kbd> backfire</span><span><kbd>Back</kbd> motores</span><span><kbd>R3</kbd> customizar interior</span>
   </div>
 </footer>
 

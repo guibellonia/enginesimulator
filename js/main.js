@@ -4,8 +4,11 @@
 import { EngineAudio } from './audio/engine-audio.js';
 import { ENGINE_PROFILES, getProfile, firingFrequency } from './engines/index.js';
 import { Scope } from './ui/gauges.js';
-import { Cluster, thumbnail } from './ui/cluster.js';
+import { Cluster } from './ui/cluster.js';
 import { SKINS, MATCH, skinById } from './ui/skins.js';
+import { dress, tidyCfg } from './ui/dash-parts.js';
+import { Interior } from './ui/interior.js';
+import { Senders } from './ui/senders.js';
 import { material } from './ui/materials.js';
 import { Shifter } from './ui/shifter.js';
 import { Lamps } from './ui/lamps.js';
@@ -45,6 +48,10 @@ let telemetry = {
 /* ---------------- elementos ---------------- */
 const cluster = new Cluster($('#cluster'));
 const lamps = new Lamps($('#lamps'));
+let km = 86412.4;   // hodometro: continua de onde parou
+try { km = Number(localStorage.getItem('km')) || km; } catch (_) { /* sem armazenamento */ }
+const senders = new Senders(km);
+setInterval(() => { try { localStorage.setItem('km', senders.v.km.toFixed(1)); } catch (_) { /* sem armazenamento */ } }, 5000);
 const scope = new Scope($('#scope'));
 const els = {
   ignition: $('#btn-ignition'),
@@ -63,6 +70,8 @@ const els = {
   rowBackfire: $('#row-backfire'),
   backfireMode: $('#backfire-mode'),
   bovMode: $('#bov-mode'),
+  remapMode: $('#remap-mode'),
+  rowRemap: $('#row-remap'),
   rowBov: $('#row-bov'),
   rowFlutter: $('#row-flutter'),
   row2step: $('#row-2step'),
@@ -71,8 +80,6 @@ const els = {
   btnBackfire: $('#btn-backfire'),
   footBang: document.querySelectorAll('[data-bang]'),
   trim: $('#trim'),
-  garage: $('#garage'),
-  garageList: $('#garage-list'),
   btnInterior: $('#btn-interior')
 };
 
@@ -159,7 +166,8 @@ function applyProfileToUi() {
   try { localStorage.setItem('motor', id); } catch (_) { /* sem armazenamento */ }
   catalog.set(id, mine);
   els.engineDesc.textContent = profile.description;
-  cluster.setProfile(profile);
+  senders.setProfile(profile, setup);
+  cluster.setProfile(profile, setup);
   lamps.setProfile(profile);
   if (shifter.n !== profile.drivetrain.gearRatios.length) shifter.setGears(profile.drivetrain.gearRatios.length);
   shifter.place(ctl.gear, false);
@@ -175,7 +183,8 @@ function applyProfileToUi() {
   els.whineSlider.style.display = profile.whine.enabled || profile.gearWhine.enabled ? '' : 'none';
   const lag = els.backfireMode.querySelector('option[value="antilag"]');
   lag.hidden = lag.disabled = !turbo;
-  els.rowBackfire.style.display = diesel ? 'none' : '';
+  els.rowBackfire.style.display = els.rowRemap.style.display = diesel ? 'none' : '';
+  els.remapMode.value = setup.remap || 'original';
   els.btnBackfire.style.display = diesel ? 'none' : '';
   els.footBang.forEach((e) => { e.hidden = diesel; });
   els.ecuBlock.style.display = diesel && !turbo ? 'none' : '';
@@ -214,12 +223,14 @@ function syncEcuInputs() {
 
 /* troca de peca com o motor ligado: giro, marcha e ajustes da mesa ficam */
 function installParts(next) {
-  const had = { turbo: profile.turbo.enabled, whine: profile.whine.enabled || profile.gearWhine.enabled };
+  const had = { remap: setup.remap, turbo: profile.turbo.enabled, whine: profile.whine.enabled || profile.gearWhine.enabled };
   setup = tidy(base, next);
   profile = buildProfile(base, setup);
   if (profile.turbo.enabled && !had.turbo) { mix.turbo = profile.mix.turbo; ecu.bovMode = profile.turbo.bovMode; }
   if ((profile.whine.enabled || profile.gearWhine.enabled) && !had.whine) mix.whine = profile.mix.whine;
   if (!profile.turbo.enabled && ecu.backfireMode === 'antilag') ecu.backfireMode = 'overrun';
+  // o mapa so se ouve com o escape livre para estalar
+  if (setup.remap && setup.remap !== had.remap && ['off', 'antilag'].includes(ecu.backfireMode)) ecu.backfireMode = 'overrun';
   applyProfileToUi();
   syncMixInputs();
   if (audio.ready) audio.retune(profile, { mix, tune, ecu });
@@ -268,52 +279,63 @@ function setGear(g) {
  * 'auto' escolhe o que combina com o motor. A preferencia fica guardada
  * no navegador.
  * ================================================================= */
-let interior = 'auto';
-try { interior = localStorage.getItem('interior') || 'auto'; } catch (_) { /* sem armazenamento */ }
-if (interior !== 'auto' && !skinById(interior)) interior = 'auto';
-let skin = null;
+/* `interior` e 'auto', o id de um interior de fabrica ou 'my:...'. As pecas
+   trocadas (ver dash-parts.js) ficam guardadas por interior: cada carro
+   lembra da sua montagem. */
+let interior = 'auto', dashes = {}, cabins = [];
+try {
+  interior = localStorage.getItem('interior') || 'auto';
+  dashes = JSON.parse(localStorage.getItem('interior-pecas')) || {};
+  cabins = JSON.parse(localStorage.getItem('meus-interiores')) || [];
+} catch (_) { /* sem armazenamento */ }
+const cabinOf = (id) => (id.startsWith('my:') && cabins.find((m) => 'my:' + m.id === id)) || null;
+if (interior !== 'auto' && !skinById(interior) && !cabinOf(interior)) interior = 'auto';
+let skin = null, skinKey = '';
 
 const skinLabel = (s) => `${s.name}, ${s.year}`;
-const skinFor = (choice) => skinById(choice === 'auto' ? MATCH[profile.id] : choice) || SKINS[0];
+const skinFor = (choice) => { const m = cabinOf(choice); return skinById(m ? m.base : choice === 'auto' ? MATCH[profile.id] : choice) || SKINS[0]; };
+const cfgNow = () => { const m = cabinOf(interior); return tidyCfg(m ? m.cfg : dashes[skinFor(interior).id]); };
 
 function applySkin() {
-  const next = skinFor(interior);
-  els.btnInterior.textContent = interior === 'auto' ? `Auto: ${skinLabel(next)}` : skinLabel(next);
-  if (next === skin) return;
-  skin = next;
+  const raw = skinFor(interior), cfg = cfgNow(), own = cabinOf(interior), changed = Object.keys(cfg).length > 0;
+  els.btnInterior.textContent = own ? own.name : (interior === 'auto' ? `Auto: ${skinLabel(raw)}` : skinLabel(raw)) + (changed ? ' *' : '');
+  els.btnInterior.title = changed && !own ? 'Com peças trocadas' : '';
+  cabin.set({ choice: interior, skin: raw, cfg, mine: cabins, profile, setup, cfgOf: (id) => dashes[id] || {} });
+  const key = raw.id + JSON.stringify(cfg); if (key === skinKey) return;
+  skinKey = key; skin = dress(raw, cfg, SKINS);
   const root = document.documentElement;
   for (const [k, v] of Object.entries(skin.vars)) root.style.setProperty('--' + k, v);
   for (const k of ['top', 'dash', 'con', 'trim', 'hood', 'ctl']) root.style.setProperty('--tx-' + k, material(skin.mats[k]));
   Object.assign(root.dataset, { skin: skin.id, shift: skin.shift, start: skin.start });
   root.style.colorScheme = skin.light ? 'light' : 'dark';
+  root.toggleAttribute('data-paper', !!skin.paper);   // console trocado por um material claro
   root.style.setProperty('--tab', skin.light ? '#e08a48' : skin.vars.accent);   // o tablet e sempre escuro
   cluster.setSkin(skin);
 }
 
-function setInterior(id) {
-  interior = id;
-  try { localStorage.setItem('interior', id); } catch (_) { /* sem armazenamento */ }
+function keepInterior() {
+  try {
+    localStorage.setItem('interior', interior);
+    localStorage.setItem('interior-pecas', JSON.stringify(dashes));
+    localStorage.setItem('meus-interiores', JSON.stringify(cabins));
+  } catch (_) { /* sem armazenamento */ }
   applySkin();
-  els.garage.hidePopover();
 }
-
-/* as miniaturas sao o proprio quadro de cada interior, com as escalas do motor atual */
-els.garage.addEventListener('beforetoggle', (e) => {
-  if (e.newState !== 'open') return;
-  els.garageList.innerHTML = '';
-  for (const id of ['auto', ...SKINS.map((s) => s.id)]) {
-    const s = skinFor(id), b = document.createElement('button');
-    b.type = 'button'; b.className = 'choice'; b.setAttribute('aria-pressed', interior === id);
-    b.style.setProperty('--c-dash', s.vars.dash);
-    b.style.setProperty('--c-hood', s.vars.hood);
-    b.style.setProperty('--c-tx', material(s.mats.dash));
-    const c = document.createElement('canvas'), n = document.createElement('span');
-    n.textContent = id === 'auto' ? 'Combinar com o motor' : skinLabel(s);
-    b.append(c, n);
-    b.addEventListener('click', () => setInterior(id));
-    els.garageList.appendChild(b);
-    thumbnail(c, s, profile);
-  }
+const cabin = new Interior({
+  onUse: (id) => { interior = id; keepInterior(); },
+  onCfg: (cfg) => {
+    const own = cabinOf(interior), next = tidyCfg(cfg);
+    if (own) own.cfg = next; else dashes[skinFor(interior).id] = next;
+    keepInterior();
+  },
+  onSave: (name) => {
+    const own = cabinOf(interior);
+    if (own && own.name === name) { keepInterior(); return; }
+    const m = { id: Date.now().toString(36), name, base: skinFor(interior).id, cfg: cfgNow() };
+    if (!own) delete dashes[m.base];   // a montagem mudou de dono: o de fabrica volta ao original
+    cabins.push(m); interior = 'my:' + m.id; keepInterior();
+  },
+  onDelete: () => { const own = cabinOf(interior); if (!own) return; cabins = cabins.filter((m) => m !== own); interior = own.base; keepInterior(); }
 });
 
 /* ---------------- ignicao e partida ---------------- */
@@ -378,7 +400,7 @@ const heldThrottle = new Set();
 const heldBrake = new Set();
 
 window.addEventListener('keydown', async (e) => {
-  if (e.repeat || catalog.open || e.target.matches('input[type=text]')) return;   // digitando
+  if (e.repeat || catalog.open || cabin.open || e.target.matches('input[type=text]')) return;   // digitando
   setInput('keys');
   const k = e.key.toLowerCase();
   if (THROTTLE_KEYS.includes(k)) {
@@ -398,6 +420,7 @@ window.addEventListener('keydown', async (e) => {
   if (k === 'i') { await boot(); setIgnition(!ctl.ignition); return; }
   if (k === 'n') { setGear(-1); return; }
   if (k === 'm') { e.preventDefault(); catalog.show(); return; }
+  if (k === 'c') { e.preventDefault(); cabin.show(true); return; }
   if (k === 'e' || k === 'arrowright') { e.preventDefault(); setGear(ctl.gear + 1); return; }
   if (k === 'q' || k === 'arrowleft') { e.preventDefault(); setGear(ctl.gear - 1); return; }
   if (k >= '1' && k <= '9') setGear(Number(k) - 1);
@@ -452,11 +475,19 @@ const PAD_LIST = {
   a: () => catalog.pickActive(), x: () => catalog.hear(catalog.active),
   b: () => catalog.hide(), back: () => catalog.hide()
 };
+const PAD_CABIN = {
+  up: () => cabin.step(-1), down: () => cabin.step(1),
+  lb: () => cabin.cycleGroup(-1), rb: () => cabin.cycleGroup(1),
+  a: () => cabin.pickActive(), x: () => cabin.toggleCustom(),
+  b: () => cabin.hide(), back: () => cabin.hide(), rs: () => cabin.hide()
+};
 const pad = new Pad({
   onPress: async (name) => {
     setInput('pad');
     if (catalog.open) { if (PAD_LIST[name]) PAD_LIST[name](); return; }
+    if (cabin.open) { if (PAD_CABIN[name]) PAD_CABIN[name](); return; }
     if (name === 'back') { catalog.show(); return; }
+    if (name === 'rs') { cabin.show(true); return; }
     if (PAD_DRIVE[name] && await padBoot()) PAD_DRIVE[name]();
   },
   onRelease: (name) => { if (name === 'a') starterRelease(); },
@@ -552,6 +583,10 @@ els.bovMode.addEventListener('change', async () => {
   ecu.bovMode = els.bovMode.value;
   syncFlutterRow();
   audio.setEcu(ecu);
+});
+els.remapMode.addEventListener('change', async () => {   // o mesmo remap da Oficina, a mao
+  await boot();
+  installParts({ ...setup, remap: els.remapMode.value });
 });
 els.btnBackfire.addEventListener('click', async () => {
   await boot();
@@ -651,7 +686,9 @@ function loop(now) {
 
   const t = telemetry;
   feel(t, now);
-  cluster.draw(t);
+  const sens = senders.step(t, dt);
+  cluster.draw(t, sens);
+  cabin.frame(t, sens);
   scope.draw(audio.waveform());
   tablet.frame(t, dt);
   lamps.update(t, { preheat: t.ignition && !t.running && now < preheatUntil });
@@ -676,9 +713,10 @@ window.SIM = {
   throttle,
   brake,
   get telemetria() { return telemetry; },
-  get perfil() { return profile; }
+  get perfil() { return profile; },
+  senders, cabin
 };
 
-const onResize = () => { cluster.resize(); scope.resize(); };
+const onResize = () => { cluster.resize(); scope.resize(); if (cabin.open) cabin.stage.resize(); };
 window.addEventListener('resize', onResize);
 onResize();

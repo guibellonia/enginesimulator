@@ -10,6 +10,7 @@ import { z350Rachel } from './u2-350z-rachel.js';
  */
 export const g35 = defineEngine({
   id: 'u2-g35',
+  brand: 'Infiniti',
   group: 'Underground 2',
   car: 'Infiniti G35 Coupe',
   spec: 'VQ35DE 3.5 V6',

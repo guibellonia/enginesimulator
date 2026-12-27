@@ -247,8 +247,8 @@ export class Engine3D {
         seg(mx + mw / 2, end);
       }
       if (side) { const e = [end + 0.30, y - 0.04, z + 0.50]; this.add(M.inox, 'escape', tube(smoothPath([[end - 0.02, y, z], [end + 0.14, y, z + 0.06], e], 7), pr, 18)); this.add(M.chrome, 'escape', lathe([[0.088, 0], [0.100, 0.02], [0.105, 0.24], [0.098, 0.245], [0.088, 0.22], [0.080, 0.02]], 26), mul(T(e[0] - 0.02, e[1], e[2] - 0.03), RY(-0.42), RX(Math.PI / 2))); this.tips.push([e[0] + 0.10, e[1], e[2] + 0.22, 0.4, 0, 1]); }
-      else { this.add(M.chrome, 'escape', lathe([[0.084, 0], [0.112, 0.03], [0.120, 0.26], [0.112, 0.268], [0.100, 0.245], [0.092, 0.04]], 30), X(0, end - 0.04)); this.tips.push([end + 0.24, y, z, 1, 0, 0]); }
-      if (z === zL[0]) { this.anchor.catalisador = [cx, y + 0.46, z]; this.anchor.abafador = [mx, y + 0.52, z]; this.anchor.escape = [end + (side ? 0.3 : 0.1), y + 0.38, z]; }
+      else { const len = this.muzzle(M, pick.ponteira || 'original', mul(T(end - 0.04, y, z), RZ(-Math.PI / 2))); this.tips.push([end + len - 0.02, y, z, 1, 0, 0]); }
+      if (z === zL[0]) { this.anchor.catalisador = [cx, y + 0.46, z]; this.anchor.abafador = [mx, y + 0.52, z]; this.anchor.escape = [end + (side ? 0.3 : -0.35), y + 0.38, z]; if (!side) this.anchor.ponteira = [end + 0.30, y + 0.44, z]; }
     }
     if (!cat) { this.grow('catalisador', xf(box(0.6, 0.3, 0.3), T(line0 + 0.42, y, zL[0]))); }
     if (muf === 'direto') this.grow('abafador', xf(box(1.0, 0.3, 0.3), T(line0 + (side ? 1.15 : 1.42), y, zL[0])));
@@ -366,6 +366,25 @@ export class Engine3D {
     if (this.p.whine.enabled) { const a = g * 0.9; items.push({ mesh: this.lobA, m: mul(this.blM[0], RX(a)), mat: M.chrome, part: 'turbo' }, { mesh: this.lobB, m: mul(this.blM[1], RX(-a + Math.PI / 3)), mat: M.chrome, part: 'turbo' }); for (const [y, z, r] of this.belt) items.push({ mesh: this.beltPul ||= this.r.mesh(gear(24, 1, 0.09)), m: mul(T(this.beltX, y, z), RX(g * (r < 0.15 ? 2 : 1)), S(1, r, r)), mat: M.alu, part: 'turbo' }); }
   }
 
+  /* A ponteira, com o eixo em Y a partir da ponta do cano. Devolve o comprimento.
+     As japonesas sao um tubo gordo soldado no fim da linha: corpo, cinta com
+     a marca, bainha dobrada para dentro e o miolo escuro la no fundo. */
+  muzzle(M, kind, m) {
+    const add = (mat, prof, n = 34) => this.add(mat, 'ponteira', lathe(prof, n), m), hole = (r, at) => add(M.pit, [[0.002, at], [r, at], [r, at + 0.004], [0.002, at + 0.004]]);
+    if (kind === 'canhao' || kind === 'canhaofechado') {
+      add(M.inox, [[0.084, 0], [0.178, 0.09], [0.182, 0.12], [0.182, 0.62], [0.176, 0.70], [0.146, 0.74]]);
+      add(M.chrome, [[0.146, 0.70], [0.152, 0.72], [0.152, 0.98], [0.146, 0.992], [0.132, 0.985], [0.130, 0.72]]);
+      for (const k of [0.16, 0.56]) add(M.chrome, [[0.183, k], [0.190, k + 0.006], [0.190, k + 0.026], [0.183, k + 0.032]]);
+      if (kind === 'canhao') { hole(0.130, 0.74); return 0.98; }
+      // o miolo: um prato com um cano fino no meio, preso por parafuso
+      add(M.steel, [[0.052, 0.900], [0.129, 0.900], [0.129, 0.925], [0.066, 0.930], [0.062, 0.965], [0.052, 0.965]]); hole(0.052, 0.905); return 0.98;
+    }
+    if (kind === 'pista') { add(M.inox, [[0.084, 0], [0.138, 0.06], [0.140, 0.50], [0.112, 0.56]]); add(M.gold, [[0.112, 0.54], [0.118, 0.56], [0.128, 0.80], [0.122, 0.812], [0.110, 0.80], [0.104, 0.56]]); add(M.chrome, [[0.141, 0.10], [0.147, 0.106], [0.147, 0.126], [0.141, 0.132]]); hole(0.104, 0.58); return 0.80; }
+    if (kind === 'abafada') { add(M.steel, [[0.084, 0], [0.196, 0.10], [0.200, 0.13], [0.200, 0.74], [0.194, 0.80], [0.122, 0.84]]); add(M.chrome, [[0.122, 0.80], [0.128, 0.82], [0.128, 1.00], [0.122, 1.010], [0.112, 1.00], [0.110, 0.82]]); add(M.comb, [[0.002, 0.90], [0.109, 0.90], [0.109, 0.91], [0.002, 0.91]]); return 1.00; }
+    if (kind === 'discreta') { add(M.chrome, [[0.084, 0], [0.124, 0.05], [0.128, 0.42], [0.122, 0.436], [0.108, 0.428], [0.104, 0.10]]); add(M.inox, [[0.086, 0.12], [0.092, 0.13], [0.092, 0.39], [0.084, 0.395], [0.080, 0.13]]); hole(0.080, 0.16); return 0.43; }
+    add(M.chrome, [[0.084, 0], [0.112, 0.03], [0.120, 0.26], [0.112, 0.268], [0.100, 0.245], [0.092, 0.04]], 30); return 0.27;
+  }
+
   effects(pts, fires, tm, dt, { lit, load, rn, rpm }) {
     const P = this.pts, add = (o) => { if (P.length < 420) P.push(o); }, rnd = (a) => (Math.random() - 0.5) * a;
     if (rpm > 1) for (const a of this.air) for (let k = 0; k < 2; k++) if (Math.random() < 0.25 + 0.6 * load * rn) { const up = this.pick.admissao === 'cornetas', d = this.airDir || 0; const o = up ? [rnd(0.34), 0.35 + Math.random() * 0.3, rnd(0.34)] : [d * (0.35 + Math.random() * 0.4), rnd(0.6), rnd(0.6)]; add({ x: a[0] + o[0], y: a[1] + o[1], z: a[2] + o[2], vx: -o[0] * 2.6, vy: -o[1] * 2.6, vz: -o[2] * 2.6, l: 0.38, t: 0.38, s: 0.035, c: [0.22, 0.52, 0.85], a: 0.55 }); }
@@ -381,7 +400,7 @@ export class Engine3D {
 
   /* ================= rotulos e escolha ================= */
   makeLabels() {
-    const names = { admissao: 'Admissão', turbo: this.p.whine.enabled ? 'Compressor' : 'Turbo', catalisador: 'Catalisador', abafador: 'Abafador', escape: 'Saída', combustivel: this.t.diesel ? 'Diesel' : 'Combustível', cambio: 'Câmbio', volante: 'Volante', coletor: 'Coletor', pistoes: this.t.rotary ? 'Rotores' : 'Pistões e bielas', comando: this.t.rotary ? 'Janelas' : 'Comando' };
+    const names = { admissao: 'Admissão', turbo: this.p.whine.enabled ? 'Compressor' : 'Turbo', catalisador: 'Catalisador', abafador: 'Abafador', ponteira: 'Ponteira', escape: 'Saída', combustivel: this.t.diesel ? 'Diesel' : 'Combustível', cambio: 'Câmbio', volante: 'Volante', coletor: 'Coletor', pistoes: this.t.rotary ? 'Rotores' : 'Pistões e bielas', comando: this.t.rotary ? 'Janelas' : 'Comando' };
     this.lab.innerHTML = ''; this.tags = [];
     for (const [id, txt] of Object.entries(names)) { if (!this.anchor[id] || (id === 'turbo' && !this.p.turbo.enabled && !this.p.whine.enabled)) continue; const e = document.createElement('span'); e.textContent = txt; this.lab.appendChild(e); this.tags.push({ id, e }); }
   }

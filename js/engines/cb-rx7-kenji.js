@@ -14,6 +14,7 @@ import { rx7Bridge } from './mw-rx7-bridge.js';
  */
 export const rx7Kenji = defineEngine({
   id: 'cb-rx7-kenji',
+  brand: 'Mazda',
   group: 'Carbon',
   car: 'Mazda RX-7 FD',
   spec: '13B-REW 1.3 biturbo',

@@ -13,7 +13,7 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 const nf = (v) => Math.round(v).toLocaleString('pt-BR');
 const plain = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
-const MINE = 'Meus motores', ALL = 'Todos';
+const MINE = 'Meus motores', ALL = 'Todas', LOOSE = 'Genérico';
 const LAYOUTS = ['4 cilindros', '6 em linha', 'V6', 'V8', 'V10', 'V12', 'Rotativo'];
 const AIR = ['Aspirado', 'Turbo', 'Compressor'];
 
@@ -57,14 +57,14 @@ export class Catalog {
   constructor({ engines, onPick, onHear }) {
     this.engines = engines; this.on = { onPick, onHear };
     this.box = $('#catalog'); this.list = $('#cat-list'); this.search = $('#cat-search'); this.detail = $('#cat-detail');
-    this.group = ALL; this.layout = null; this.air = null; this.mine = []; this.current = null; this.hearing = null;
+    this.reset(); this.mine = []; this.current = null; this.hearing = null;
     this.search.addEventListener('input', () => {
       this.render();
       // o que foi digitado manda mais que um filtro esquecido
-      if (!this.shown.length && (this.group !== ALL || this.layout || this.air)) { this.group = ALL; this.layout = this.air = null; this.render(); }
+      if (!this.shown.length && (this.brand !== ALL || this.group || this.layout || this.air)) { this.reset(); this.render(); }
     });
     this.box.addEventListener('beforetoggle', (e) => {
-      if (e.newState === 'open') { this.search.value = ''; this.group = ALL; this.layout = this.air = null; this.render(); } else this.hear(null);
+      if (e.newState === 'open') { this.search.value = ''; this.reset(); this.render(); } else this.hear(null);
     });
     this.box.addEventListener('toggle', (e) => {
       if (e.newState !== 'open') return;
@@ -72,6 +72,9 @@ export class Catalog {
     });
     this.box.addEventListener('keydown', (e) => this.key(e));
   }
+
+  /** marca na lateral; colecao, arquitetura e alimentacao sao filtros por cima */
+  reset() { this.brand = ALL; this.group = this.layout = this.air = null; }
 
   get open() { return this.box.matches(':popover-open'); }
   show() { if (!this.open) this.box.showPopover(); }
@@ -82,44 +85,47 @@ export class Catalog {
 
   items() {
     if (this.cache) return this.cache;
-    const make = (id, group, p, name, spec) => {
+    const make = (id, brand, p, name, spec) => {
       const k = peaks(dyno(p));
-      return { id, group, p, name, spec, layout: layoutOf(p), air: airOf(p), k, find: plain([name, spec, p.role, p.label, p.description, group, layoutOf(p), airOf(p), p.engine.fuel].join(' ')) };
+      return { id, brand, group: p.group, p, name, spec, layout: layoutOf(p), air: airOf(p), k, find: plain([name, spec, p.role, p.label, p.description, brand, p.brand, p.group, layoutOf(p), airOf(p), p.engine.fuel].join(' ')) };
     };
     const own = this.mine.map((m) => {
       const base = this.engines.find((p) => p.id === m.base) || this.engines[0];
       return make('my:' + m.id, MINE, buildProfile(base, m.setup), m.name, `${base.car}, ${base.spec}`);
     });
-    this.cache = [...own, ...this.engines.map((p) => make(p.id, p.group, p, p.car, p.spec))];
+    // marcas em ordem alfabetica, e o que nao tem marca no fim
+    const last = (i) => (i.brand === LOOSE ? 1 : 0), made = this.engines.map((p) => make(p.id, p.brand || LOOSE, p, p.car, p.spec));
+    this.cache = [...own, ...made.sort((a, b) => last(a) - last(b) || a.brand.localeCompare(b.brand, 'pt-BR'))];
     return this.cache;
   }
 
   render() {
     const words = plain(this.search.value).split(/\s+/).filter(Boolean), all = this.items();
-    const fits = (i, skip) => (skip === 'group' || this.group === ALL || i.group === this.group) && (skip === 'layout' || !this.layout || i.layout === this.layout)
+    const fits = (i, skip) => (skip === 'brand' || this.brand === ALL || i.brand === this.brand) && (skip === 'group' || !this.group || i.group === this.group) && (skip === 'layout' || !this.layout || i.layout === this.layout)
       && (skip === 'air' || !this.air || i.air === this.air) && words.every((w) => i.find.includes(w));
     const chips = (box, names, key, first) => {
       box.innerHTML = '';
       for (const n of names) {
         const count = all.filter((i) => fits(i, key) && (n === first || i[key] === n)).length, on = (this[key] ?? first) === n;
         const b = el('button', '', n); b.type = 'button'; b.setAttribute('aria-pressed', on); b.disabled = !count && !on;
-        if (key === 'group') b.append(el('i', '', String(count)));
-        b.addEventListener('click', () => { this[key] = key === 'group' ? n : on ? null : n; this.render(); });
+        if (key === 'brand') b.append(el('i', '', String(count)));
+        b.addEventListener('click', () => { this[key] = key === 'brand' ? n : on ? null : n; this.render(); });
         box.appendChild(b);
       }
     };
-    chips($('#cat-groups'), [ALL, ...new Set(all.map((i) => i.group))], 'group', ALL);
+    chips($('#cat-groups'), [ALL, ...new Set(all.map((i) => i.brand))], 'brand', ALL);
+    chips($('#cat-sets'), [...new Set(this.engines.map((p) => p.group))], 'group');
     chips($('#cat-layouts'), LAYOUTS, 'layout');
     chips($('#cat-air'), AIR, 'air');
 
     const show = all.filter((i) => fits(i)); this.shown = show;
     this.list.innerHTML = ''; let last = null;
     for (const i of show) {
-      if (i.group !== last) { this.list.appendChild(el('h3', '', i.group)); last = i.group; }
+      if (i.brand !== last) { this.list.appendChild(el('h3', '', i.brand)); last = i.brand; }
       const row = el('div', 'cat-row'); row.dataset.id = i.id; row.classList.toggle('on', i.id === this.current);
       const pick = el('button', 'cat-pick'); pick.type = 'button'; pick.innerHTML = rhythm(i.p, 112, 30);
       if (i.id === this.current) pick.setAttribute('aria-current', 'true');
-      const name = el('span', 'cat-name'); name.append(el('b', '', i.name), el('span', '', i.spec)); pick.append(name, el('span', 'cat-cv', `${nf(i.k.cv)} cv`));
+      const name = el('span', 'cat-name'); name.append(el('b', '', i.name), el('span', '', i.spec)); pick.append(name, el('span', 'cat-set', i.group), el('span', 'cat-cv', `${nf(i.k.cv)} cv`));
       pick.addEventListener('click', () => { this.hide(); this.on.onPick(i.id); });
       const hear = el('button', 'cat-hear'); hear.type = 'button'; hear.addEventListener('click', () => this.hear(i.id));
       row.append(pick, hear); row.addEventListener('pointerenter', () => this.look(i.id)); row.addEventListener('focusin', () => this.look(i.id));
@@ -127,7 +133,7 @@ export class Catalog {
     }
     if (!show.length) {
       const none = el('p', 'cat-none', this.search.value ? `Nada com "${this.search.value}". Tente o código do motor, como 2JZ ou VQ35.` : 'Nenhum motor com esses filtros.');
-      const b = el('button', '', 'Limpar filtros'); b.type = 'button'; b.addEventListener('click', () => { this.search.value = ''; this.group = ALL; this.layout = this.air = null; this.render(); this.search.focus(); });
+      const b = el('button', '', 'Limpar filtros'); b.type = 'button'; b.addEventListener('click', () => { this.search.value = ''; this.reset(); this.render(); this.search.focus(); });
       none.append(b); this.list.appendChild(none);
     }
     this.marks();
@@ -169,7 +175,7 @@ export class Catalog {
   }
   cycleGroup(n) {
     const names = [...$('#cat-groups').children].filter((b) => !b.disabled).map((b) => b.firstChild.textContent);
-    this.group = names[(names.indexOf(this.group) + n + names.length) % names.length]; this.render();
+    this.brand = names[(names.indexOf(this.brand) + n + names.length) % names.length]; this.render();
   }
   pickActive() { if (this.active) { const id = this.active; this.hide(); this.on.onPick(id); } }
 

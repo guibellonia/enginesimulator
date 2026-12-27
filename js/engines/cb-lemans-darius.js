@@ -10,6 +10,7 @@ import { gallardoV10 } from './mw-gallardo-v10.js';
  */
 export const lemansDarius = defineEngine({
   id: 'cb-lemans-darius',
+  brand: 'Audi',
   group: 'Carbon',
   car: 'Audi Le Mans quattro',
   spec: 'V10 5.0 biturbo',

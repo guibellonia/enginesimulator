@@ -12,6 +12,7 @@ import { defineEngine } from './schema.js';
  */
 export const m3Gtr = defineEngine({
   id: 'mw-m3-gtr',
+  brand: 'BMW',
   group: 'Most Wanted',
   car: 'BMW M3 GTR',
   spec: 'P60B40 4.0 V8',

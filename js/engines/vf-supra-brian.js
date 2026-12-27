@@ -11,6 +11,7 @@ import { supra800 } from './mw-supra-800.js';
  */
 export const supraBrian = defineEngine({
   id: 'vf-supra-brian',
+  brand: 'Toyota',
   group: 'Velozes e Furiosos',
   car: 'Toyota Supra laranja',
   spec: '2JZ-GTE 3.0, turbina T-66',

@@ -18,6 +18,7 @@ import { defineEngine } from './schema.js';
  */
 export const scaniaV8 = defineEngine({
   id: 'scania-v8',
+  brand: 'Scania',
   group: 'Diesel',
   car: 'Scania V8',
   spec: 'V8 16.4',

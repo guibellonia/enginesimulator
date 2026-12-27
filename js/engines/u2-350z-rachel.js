@@ -15,6 +15,7 @@ import { V6 } from './layouts.js';
  */
 export const z350Rachel = defineEngine({
   id: 'u2-350z-rachel',
+  brand: 'Nissan',
   group: 'Underground 2',
   car: 'Nissan 350Z',
   spec: 'VQ35DE 3.5 V6',

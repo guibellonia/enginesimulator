@@ -9,6 +9,7 @@ import { defineEngine } from './schema.js';
  */
 export const mustangSc = defineEngine({
   id: 'mw-mustang-sc',
+  brand: 'Ford',
   group: 'Most Wanted',
   car: 'Ford Mustang GT',
   spec: 'V8 4.6 com compressor',

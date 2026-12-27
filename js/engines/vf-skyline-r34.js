@@ -14,6 +14,7 @@ import { defineEngine } from './schema.js';
  */
 export const skylineR34 = defineEngine({
   id: 'vf-skyline-r34',
+  brand: 'Nissan',
   group: 'Velozes e Furiosos',
   car: 'Skyline GT-R R34',
   spec: 'RB26DETT 2.6 biturbo',

@@ -15,6 +15,7 @@ import { defineEngine } from './schema.js';
  */
 export const om352 = defineEngine({
   id: 'mb-om352',
+  brand: 'Mercedes-Benz',
   group: 'Diesel',
   car: 'Mercedes 1113',
   spec: 'OM 352 5.7 aspirado',

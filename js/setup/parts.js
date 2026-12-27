@@ -80,9 +80,9 @@ const FUELS = {
 };
 /* ---- receitas prontas. O que nao couber no motor e ignorado ---- */
 export const PRESETS = [
-  { id: 'rua', name: 'Rua esportiva', note: 'Mais voz e força, sem perder a lenta.', setup: { combustivel: 'premium', admissao: 'filtro', catalisador: 'esportivo', abafador: 'esportivo' } },
+  { id: 'rua', name: 'Rua esportiva', note: 'Mais voz e força, sem perder a lenta.', setup: { combustivel: 'premium', admissao: 'filtro', catalisador: 'esportivo', abafador: 'esportivo', ponteira: 'discreta', remap: 'borbulha' } },
   { id: 'discreto', name: 'Lobo em pele de cordeiro', note: 'Muita força, quase nenhum barulho.', setup: { turbo: 'pequeno', pistoes: 'forjado', combustivel: 'premium', abafador: 'silencioso' } },
-  { id: 'drift', name: 'Drift', note: 'Turbo grande, giro solto e stututu a cada soltada.', setup: { turbo: 'grande', pistoes: 'forjado', comando: 'esportivo', admissao: 'filtro', catalisador: 'sem', abafador: 'esportivo', volante: 'leve', cambio: 'curto', combustivel: 'etanol' } },
+  { id: 'drift', name: 'Drift', note: 'Turbo grande, giro solto e stututu a cada soltada.', setup: { turbo: 'grande', pistoes: 'forjado', comando: 'esportivo', admissao: 'filtro', catalisador: 'sem', abafador: 'esportivo', ponteira: 'canhao', remap: 'pops', volante: 'leve', cambio: 'curto', combustivel: 'etanol' } },
   { id: 'arrancada', name: 'Arrancada', note: 'Tudo pela força. A lenta que se vire.', setup: { turbo: 'grande', pistoes: 'giro', comando: 'bravo', admissao: 'filtro', coletor: 'curto', catalisador: 'sem', abafador: 'direto', escape: 'lateral', volante: 'leve', cambio: 'retos', combustivel: 'corrida' } },
   { id: 'aspirado', name: 'Aspirado de pista', note: 'Sem pressão: cornetas, giro alto e dentes retos.', setup: { turbo: 'nenhum', pistoes: 'giro', comando: 'bravo', admissao: 'cornetas', coletor: 'longo', catalisador: 'sem', abafador: 'direto', volante: 'leve', cambio: 'retos', combustivel: 'corrida' } },
   { id: 'muscle', name: 'Muscle', note: 'Compressor na correia, lenta engasgando e ronco borbulhante.', setup: { turbo: 'compressor', comando: 'bravo', coletor: 'desigual', catalisador: 'sem', abafador: 'esportivo', escape: 'duplo', combustivel: 'premium' } }
@@ -252,6 +252,32 @@ export const PARTS = [
     }
   },
   {
+    /* PONTEIRAS JAPONESAS. A cor de cada uma saiu de quatro videos do mesmo
+       canal, em seis em linha turbo parecidos: o que se copia e a DIFERENCA de
+       uma para a outra, faixa por faixa, e nao o som do carro.
+         canhao    grave de 60 a 90 Hz, oco em 400 e escura em cima
+         pista     180 e 540 Hz, a mais clara
+         abafada   so o grave de 90 Hz; o medio some
+         discreta  cheia de 150 a 900 Hz, sem gritar */
+    id: 'ponteira', name: 'Ponteira',
+    options(t) {
+      const tip = (o) => (p) => {
+        const x = p.exhaust; x.bark = [...x.bark, ...o.bark]; x.gain *= o.gain; x.open = clamp(x.open * o.open + (o.air || 0), 0, 8);
+        x.radiationHp *= o.low; x.outletDamping *= o.damp; x.muffler.amount = clamp(x.muffler.amount * (o.box ?? 1), 0, 0.95);
+        p.mechanical.blockGain *= o.block ?? 0.75;   // com ponteira de verdade o escape passa a frente do bloco
+        p.backfire.level *= o.pop ?? 1; torque(p, o.nm || 1);
+      };
+      return [
+        { id: 'original', name: 'De fábrica', note: 'O cano que veio no carro.' },
+        { id: 'canhao', name: 'Canhão N1', note: 'Boca enorme e reta: ronco grave e oco, de carro de drift.', apply: tip({ bark: [[64, 0.9, 1.15], [400, 1.2, 0.60], [1900, 0.5, -0.50]], gain: 1.12, open: 0.25, low: 0.62, damp: 0.85, box: 0.70, nm: 1.015 }) },
+        { id: 'canhaofechado', name: 'Canhão com silenciador', note: 'O mesmo canhão com o miolo parafusado na boca, para passar na rua.', apply: tip({ bark: [[70, 0.9, 0.55], [230, 1.0, 0.25], [700, 0.6, -0.45]], gain: 0.55, open: 0.12, low: 0.80, damp: 0.60, pop: 0.6, nm: 0.98 }) },
+        { id: 'pista', name: 'Esportiva de pista', note: 'Ponta dourada: médio rasgado, a mais clara de todas.', apply: tip({ bark: [[190, 1.1, 0.70], [540, 1.1, 1.05], [2700, 0.6, 1.60]], gain: t.loud || t.vee ? 0.52 : 0.78, open: 2.0, air: 1.6, low: 1.35, damp: 1.35, box: 0.75, nm: 1.015 }) },
+        { id: 'abafada', name: 'Canhão silencioso', note: 'Boca grande com miolo de lã: só o grave chega na rua.', apply: tip({ bark: [[92, 1.0, 0.80], [300, 0.5, -0.80], [1100, 0.5, -0.62]], gain: 0.76, open: 0.12, low: 0.80, damp: 0.75, pop: 0.7 }) },
+        { id: 'discreta', name: 'Discreta de aço', note: 'Encorpada e educada, para usar todo dia.', apply: tip({ bark: [[160, 0.9, 0.30], [320, 1.0, 0.70], [900, 0.8, 0.55], [2600, 0.7, 0.40]], gain: 0.70, open: 1.05, low: 1.0, damp: 1.0, pop: 0.85 }) }
+      ];
+    }
+  },
+  {
     id: 'escape', name: 'Escapamento',
     options(t) {
       const side = { id: 'lateral', name: 'Saída lateral', note: 'Cano curtinho saindo na porta: seco e alto.', apply(p) { p.exhaust.mainPipeLength = Math.max(0.7, p.exhaust.mainPipeLength * 0.42); p.exhaust.radiationHp *= 1.25; voice(p, 1.25); p.exhaust.gain *= 1.08; } };
@@ -271,6 +297,16 @@ export const PARTS = [
           { id: 'duplo', name: 'Duplo', note: 'Metade dos cilindros em cada cano: mais rouco.', apply(p) { p.exhaust.banks = 2; p.exhaust.bankSpread = 0.16; p.exhaust.gain *= 1.45; p.cylinders.forEach((c, i) => { c.bank = i < p.cylinders.length / 2 ? 0 : 1; }); torque(p, 1.01); } }, side
         ];
     }
+  },
+  {
+    id: 'remap', name: 'Remap da central',
+    options: (t) => (t.diesel
+      ? [{ id: 'original', name: 'De fábrica', note: 'Diesel não estala: não sobra gasolina no escape.' }]
+      : [
+        { id: 'original', name: 'De fábrica', note: 'Estala de vez em quando, sem desenho.' },
+        { id: 'pops', name: 'Pops and bangs', note: 'Rajadas de estalos secos ao tirar o pé.', apply(p) { p.backfire.remap = 'pops'; torque(p, 1.05); } },
+        { id: 'borbulha', name: 'Borbulhado', note: 'Um borbulho miúdo e grave por cima do ronco.', apply(p) { p.backfire.remap = 'borbulha'; torque(p, 1.05); } }
+      ])
   },
   {
     id: 'volante', name: 'Volante do motor',

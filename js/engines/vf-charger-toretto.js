@@ -14,6 +14,7 @@ import { V8 } from './layouts.js';
  */
 export const chargerToretto = defineEngine({
   id: 'vf-charger-toretto',
+  brand: 'Dodge',
   group: 'Velozes e Furiosos',
   car: 'Dodge Charger R/T 1970',
   spec: 'HEMI 426 7.0 com blower',

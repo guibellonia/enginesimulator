@@ -9,6 +9,7 @@ import { defineEngine } from './schema.js';
  */
 export const genericI4 = defineEngine({
   id: 'generic-i4',
+  brand: 'Genérico',
   group: 'De rua',
   car: 'Quatro cilindros genérico',
   spec: '2.0 aspirado',

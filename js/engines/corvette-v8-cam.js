@@ -32,6 +32,7 @@ import { defineEngine } from './schema.js';
  */
 export const corvetteV8Cam = defineEngine({
   id: 'corvette-v8-cam',
+  brand: 'Chevrolet',
   group: 'Esportivos',
   car: 'Corvette de comando bravo',
   spec: 'V8 6.2 aspirado',

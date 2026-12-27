@@ -129,6 +129,24 @@ const KINDS = {
     for (let y = 0; y < W; y++) rows.push(1 + (r() - 0.5) * 0.16);
     return paint(W, (x, y) => { const k = rows[y] + (r() - 0.5) * 0.03; return c.map((v) => v * k); });
   },
+  /** nogueira envernizada: aneis que ondulam de leve, fibra comprida e poros */
+  wood(color) {
+    const S = 320, c = hex(color), r = rng(83);
+    // ruido de valor em grade fechada: emenda sem costura
+    const field = (nx, ny, seed) => {
+      const q = rng(seed), g = Array.from({ length: nx * ny }, () => q()), ease = (t) => t * t * (3 - 2 * t);
+      return (x, y) => {
+        const u = x / S * nx, v = y / S * ny, i = Math.floor(u), j = Math.floor(v), a = ease(u - i), b = ease(v - j), at = (m, n) => g[((n % ny + ny) % ny) * nx + ((m % nx + nx) % nx)];
+        return (at(i, j) * (1 - a) + at(i + 1, j) * a) * (1 - b) + (at(i, j + 1) * (1 - a) + at(i + 1, j + 1) * a) * b;
+      };
+    };
+    const slow = field(2, 3, 7), warp = field(5, 7, 19), fiber = field(7, 160, 31), thin = field(16, 80, 43), pore = field(40, 160, 59);
+    return paint(S, (x, y) => {
+      const ring = 0.5 + 0.5 * Math.sin(2 * Math.PI * (y / S * 9 + 3.4 * slow(x, y) + 0.9 * warp(x, y)));
+      const k = 0.80 + 0.34 * Math.pow(ring, 0.7) + 0.20 * (fiber(x, y) - 0.5) + 0.10 * (thin(x, y) - 0.5) - (pore(x, y) > 0.86 ? 0.13 : 0) + (r() - 0.5) * 0.03;
+      return [c[0] * k * 1.05, c[1] * k, c[2] * k * 0.92];
+    });
+  },
   /** tapete de borracha com frisos verticais */
   ribbed(color) {
     const S = 48;

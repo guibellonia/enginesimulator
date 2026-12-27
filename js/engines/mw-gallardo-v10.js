@@ -8,6 +8,7 @@ import { defineEngine } from './schema.js';
  */
 export const gallardoV10 = defineEngine({
   id: 'mw-gallardo-v10',
+  brand: 'Lamborghini',
   group: 'Most Wanted',
   car: 'Lamborghini Gallardo',
   spec: 'V10 5.0 aspirado',

@@ -12,6 +12,7 @@ import { V6 } from './layouts.js';
  */
 export const gtrR35 = defineEngine({
   id: 'gtr-r35',
+  brand: 'Nissan',
   group: 'Esportivos',
   car: 'Nissan GT-R R35',
   spec: 'VR38DETT 3.8 V6 biturbo',

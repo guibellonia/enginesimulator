@@ -11,6 +11,7 @@ import { V6 } from './layouts.js';
  */
 export const alfaBusso = defineEngine({
   id: 'alfa-busso',
+  brand: 'Alfa Romeo',
   group: 'De rua',
   car: 'Alfa Romeo 156 GTA',
   spec: 'Busso 3.2 V6 24v',

@@ -40,8 +40,14 @@ import { gtrR35 } from './gtr-r35.js';
 import { murcielagoLp640 } from './murcielago-lp640.js';
 import { mclarenF1 } from './mclaren-f1.js';
 import { ferrari599 } from './ferrari-599.js';
+import { m3E30 } from './bmw-m3-e30.js';
+import { m3E46 } from './bmw-m3-e46.js';
+import { m5E60 } from './bmw-m5-e60.js';
+import { m5F90 } from './bmw-m5-f90.js';
+import { m3G80 } from './bmw-m3-g80.js';
 
-/* A ordem aqui e a ordem do catalogo; a colecao de cada um esta no perfil. */
+/* O catalogo separa por marca, e a marca e a colecao estao em cada perfil.
+   Dentro da marca vale a ordem daqui. */
 export const ENGINE_PROFILES = [
   // Velozes e Furiosos
   skylineR34, supraBrian, chargerToretto, s2000Suki, nsxMia,
@@ -52,7 +58,7 @@ export const ENGINE_PROFILES = [
   // carros de rua
   genericI4, chevetteAp, vectra8v, vectra16v, vectraV6, golfVr6, alfaBusso, jz2jzGte, jz1jzGte,
   // esportivos
-  gtrR35, corvetteV8Cam, mustangV8Turbo, murcielagoLp640, mclarenF1, ferrari599,
+  m3E30, m3E46, m5E60, m5F90, m3G80, gtrR35, corvetteV8Cam, mustangV8Turbo, murcielagoLp640, mclarenF1, ferrari599,
   // diesel
   vw20Tdi, cummins6bt, om352, scaniaV8
 ];

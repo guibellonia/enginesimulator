@@ -13,6 +13,7 @@ import { defineEngine } from './schema.js';
  */
 export const golfVr6 = defineEngine({
   id: 'golf-vr6',
+  brand: 'Volkswagen',
   group: 'De rua',
   car: 'VW Golf VR6',
   spec: 'AAA 2.8 VR6 12v',

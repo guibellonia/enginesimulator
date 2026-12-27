@@ -11,6 +11,7 @@ import { defineEngine } from './schema.js';
  */
 export const vw20Tdi = defineEngine({
   id: 'vw-20-tdi',
+  brand: 'Volkswagen',
   group: 'Diesel',
   car: 'VW Golf TDI',
   spec: 'EA288 2.0 common rail',

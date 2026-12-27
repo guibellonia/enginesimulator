@@ -10,6 +10,7 @@ import { V8 } from './layouts.js';
  */
 export const corvetteCross = defineEngine({
   id: 'cb-corvette-cross',
+  brand: 'Chevrolet',
   group: 'Carbon',
   car: 'Corvette Z06',
   spec: 'LS7 7.0 V8',

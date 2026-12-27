@@ -10,6 +10,7 @@ import { chargerToretto } from './vf-charger-toretto.js';
  */
 export const chargerAngie = defineEngine({
   id: 'cb-charger-angie',
+  brand: 'Dodge',
   group: 'Carbon',
   car: 'Dodge Charger R/T 1969',
   spec: '440 Magnum 7.2 V8',

@@ -11,6 +11,7 @@ import { defineEngine } from './schema.js';
  */
 export const chevetteAp = defineEngine({
   id: 'ap-chevette',
+  brand: 'Chevrolet',
   group: 'De rua',
   car: 'Chevette AP turbo',
   spec: 'VW AP 2.0 8v turbo',

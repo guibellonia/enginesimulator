@@ -13,6 +13,7 @@ import { V6 } from './layouts.js';
  */
 export const nsxMia = defineEngine({
   id: 'vf-nsx-mia',
+  brand: 'Honda',
   group: 'Velozes e Furiosos',
   car: 'Honda NSX',
   spec: 'C32B 3.2 V6 VTEC',

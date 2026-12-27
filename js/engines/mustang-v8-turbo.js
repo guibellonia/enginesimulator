@@ -16,6 +16,7 @@ import { defineEngine } from './schema.js';
  */
 export const mustangV8Turbo = defineEngine({
   id: 'mustang-v8-turbo',
+  brand: 'Ford',
   group: 'Esportivos',
   car: 'Mustang biturbo',
   spec: 'Coyote V8 5.0 biturbo',

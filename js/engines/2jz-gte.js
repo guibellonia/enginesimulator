@@ -26,6 +26,7 @@ import { defineEngine } from './schema.js';
  */
 export const jz2jzGte = defineEngine({
   id: '2jz-gte',
+  brand: 'Toyota',
   group: 'De rua',
   car: 'Toyota Supra',
   spec: '2JZ-GTE 3.0 biturbo',

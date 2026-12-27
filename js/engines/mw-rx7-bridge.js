@@ -18,6 +18,7 @@ import { defineEngine } from './schema.js';
  */
 export const rx7Bridge = defineEngine({
   id: 'mw-rx7-bridge',
+  brand: 'Mazda',
   group: 'Most Wanted',
   car: 'Mazda RX-7 bridge port',
   spec: '13B 1.3 turbo',

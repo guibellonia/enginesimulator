@@ -12,6 +12,7 @@ import { defineEngine } from './schema.js';
  */
 export const cummins6bt = defineEngine({
   id: 'cummins-6bt',
+  brand: 'Dodge',
   group: 'Diesel',
   car: 'Dodge Ram',
   spec: 'Cummins 6BT 5.9',

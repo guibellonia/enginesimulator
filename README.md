@@ -316,7 +316,7 @@ escape cai só 4 a 7 dB ao tirar o pé. `combustion.overrunLevel` regula isso.
 
 ## Motores
 
-São 42, em `js/engines/`. O catálogo (botão **Motor** ou tecla `M`) separa por marca, busca por
+São 49, em `js/engines/`. O catálogo (botão **Motor** ou tecla `M`) separa por marca, busca por
 carro, motor ou personagem e filtra por coleção, arquitetura e alimentação. O desenho de cada
 linha é a ordem de ignição em duas voltas do virabrequim, uma bancada para cima e a outra para
 baixo. O botão de tocar dá uma amostra sem trocar de motor. Trocar com o motor ligado
@@ -340,6 +340,7 @@ já coloca o novo na lenta.
 | Mercedes-Benz | 1113 (OM 352) |
 | Mitsubishi | Lancer Evo VIII (4G63) |
 | Nissan | Skyline R34 do Brian (RB26DETT), 350Z da Rachel (VQ35DE), GT-R R35 (VR38DETT) |
+| Porsche | Boxster S 986, Cayman S do Baron (nº 10 da Blacklist do Most Wanted), 911 Turbo 930, 911 GT3 RS 992, 911 GT2 RS 991, Carrera GT (V10), 918 Spyder (V8) |
 | Scania | V8 |
 | Toyota | Supra T-66 do Brian, Supra de 800 cv, Supra (2JZ), Chaser (1JZ) |
 | Volkswagen | Golf VR6, Golf TDI |
@@ -369,13 +370,22 @@ O que as gravações ensinaram sobre cada arquitetura:
   em 72. É a rouquidão do M5 E60.
 - **V8 biturbo da BMW (S63)**: o coletor cruza as bancadas para alisar os pulsos na turbina, mas
   na ponteira as ordens 1, 1,5 e 2 continuam mandando, como num V8 americano.
+- **Boxer da Porsche**: as bancadas se alternam a cada 120 graus. A teoria faria esperar a ordem
+  1,5, uma batida por bancada; nas gravações a 3 manda sozinha, a 6 e a 9 vêm atrás, e as
+  meias-ordens ficam uns 25 dB abaixo. É por isso que o GT3 RS canta afinado numa nota só. No GT2
+  RS, com turbina e linha próprias de cada lado, a 1,5 e a 4,5 aparecem. No 930, com seis canos
+  desiguais numa turbina só, aparecem todas.
+- **V10 da Porsche (Carrera GT)**: com 68 graus entre as bancadas, as queimas alternam 68 e 76,
+  quase certinhas. A ordem 5 fica 20 dB acima de tudo, ao contrário do V10 da BMW.
+- **V8 plano (918)**: a ordem 4 na frente, como manda o virabrequim plano, mas com a 2, a 2,5 e a 3
+  coladas nela, a uns 6 dB. É a aspereza de carro de corrida.
 - **Rotativo**: cada face do rotor só queima a cada três voltas do eixo, e as três nunca
   são iguais (`combustion.faces`). O motor se repete a cada 1080 graus, e em giro alto a
   ordem 2/3 é a mais forte de todas.
 
 ### Calibração por gravação
 
-Os 22 motores mais novos e o RX-7 bridge port tiveram o timbre ajustado por gravações de
+Os 29 motores mais novos e o RX-7 bridge port tiveram o timbre ajustado por gravações de
 carros reais, de preferência em túnel, com escape aberto e sem música. De cada trecho em
 aceleração sai o giro, quadro a quadro, e a força de cada ordem do virabrequim em cada
 faixa. Um ajuste automático procura então os comprimentos dos tubos, a força de cada
@@ -386,6 +396,20 @@ parte do M5 E60 e um pedaço do M3 G80 saíram
 [deste vídeo](https://www.youtube.com/watch?v=8IcKtXg4iFg); o M3 E30, o M5 F90 e o resto do G80,
 de vídeos só deles. O giro é achado quadro a quadro pelo pente de meias-ordens, e o ajuste cobre
 14 giros de uma vez.
+
+Nos Porsche valeu a mesma regra. O giro agora sai da puxada inteira de uma vez (o caminho mais
+provável, e não o melhor palpite de cada quadro), porque num boxer as meias-ordens são tão fracas
+que 4.000 e 6.000 rpm se confundem.
+
+| Carro | Gravação |
+|---|---|
+| Boxster S | [986 com escape esportivo, visto da calçada](https://www.youtube.com/watch?v=iKQfq75D5w4) |
+| Cayman S | [compilado do Gumbal, 14:55](https://www.youtube.com/watch?v=T3ApuVbPWwo&t=895s) |
+| 911 Turbo 930 | [um arrancando](https://www.youtube.com/watch?v=t23r8XTHNuc) e [um com kit Kremer](https://www.youtube.com/watch?v=A9QdHOXRlnk) |
+| 911 GT3 RS | [992 em Monza](https://www.youtube.com/watch?v=N9SjyUdVCWM) e [991 em túnel](https://www.youtube.com/watch?v=0V_Fh0NfloY) |
+| 911 GT2 RS | [escape reto](https://www.youtube.com/watch?v=2MLGS-mIf4M), [Goodwood](https://www.youtube.com/watch?v=dVgWz8rr0aI) e [na rua](https://www.youtube.com/watch?v=mtaGmOb499g) |
+| Carrera GT | [câmera ao lado da ponteira, 0:47](https://www.youtube.com/watch?v=rHiIFeBi6GU&t=47s) |
+| 918 Spyder | [sete passagens em pista](https://www.youtube.com/watch?v=5S9tZY5RxwM) |
 
 Duas gravações do mesmo carro diferem uns 10 dB por faixa entre si, por causa do
 microfone, do escape e do lugar. Esse é o limite do que dá para perseguir. No 350Z manda
@@ -424,7 +448,7 @@ atualiza sozinho: preencha `brand`, `car`, `spec`, `role` e `group`, que o resto
 arquitetura, desenho) sai dos dados.
 
 Para não partir do zero, `defineEngine(perfil, V6)` aplica por baixo uma família de
-`js/engines/layouts.js` (`V6`, `V8`, `V12`) ou outro motor já pronto. A função `fire`
+`js/engines/layouts.js` (`V6`, `V8`, `V12`, `BOXER`) ou outro motor já pronto. A função `fire`
 monta os cilindros a partir da ordem de ignição: `fire([1, 5, 3, 6, 2, 4], runner)`. Para um diesel, use `engine.fuel: 'diesel'` e
 ajuste o bloco `diesel`. Tudo que não for informado herda de
 `DEFAULT_PROFILE` em `js/engines/schema.js`, que documenta cada campo.
@@ -477,7 +501,7 @@ js/ui/gamepad.js               controle de Xbox
 js/audio/engine-audio.js       ponte com o AudioWorklet
 js/audio/engine-processor.js   DSP + física (roda na thread de áudio)
 js/audio/impulse.js            gerador das respostas ao impulso
-js/engines/layouts.js          famílias (V6, V8, V12), o ponto de partida de cada arquitetura
+js/engines/layouts.js          famílias (V6, V8, V12, boxer), o ponto de partida de cada arquitetura
 js/engines/schema.js           esquema do perfil, com valores padrão comentados
 js/engines/*.js                perfis de motor (dados puros)
 tools/                         medição e calibração fora do navegador

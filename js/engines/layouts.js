@@ -2,7 +2,7 @@
  * layouts.js - o que se repete entre motores da mesma arquitetura.
  *
  *   fire([1, 5, 3, 6, 2, 4], runner)   ordem de ignicao -> lista de cilindros
- *   V6, V8, V12                        ponto de partida de cada arquitetura
+ *   V6, V8, V12, BOXER                 ponto de partida de cada arquitetura
  *
  * defineEngine(perfil, V6) aplica a familia por baixo do perfil. Um motor
  * tambem serve de familia: o G35 parte do 350Z e so diz o que muda.
@@ -96,5 +96,36 @@ export const V12 = {
     wet: 0.38, lengthMs: 300, buildMs: 8, t60Ms: 180, lowpassHz: 4400,
     resonances: [[100, 3.2, 1.00], [205, 2.8, 0.78], [405, 2.3, 0.56], [820, 1.9, 0.36], [1600, 1.5, 0.19]],
     taps: [[0.0, 1.00], [2.3, -0.42], [5.2, 0.30], [8.7, -0.20], [13.6, 0.13]], seed: 12012
+  }
+};
+
+/* Seis cilindros contrapostos da Porsche. Ordem 1-6-2-4-3-5, com 1 a 3 de um
+   lado e 4 a 6 do outro: as bancadas se alternam a cada 120 graus. A teoria
+   faria esperar a ordem 1,5 forte, uma batida por bancada; nas gravacoes a 3
+   manda sozinha, a 6 e a 9 vem atras, e as meias-ordens ficam uns 25 dB
+   abaixo. So nos biturbo, com uma linha por lado, a 1,5 e a 4,5 aparecem. */
+export const BOXER = {
+  layout: 'Boxer 6',
+  engine: { idleRpm: 800, stallRpm: 350, catchRpm: 270, inertia: 0.17, limiterCutTime: 0.042, idleAirBase: 0.044, starterTorque: 170, starterMaxRpm: 360 },
+  combustion: { exhaustOpenDeg: 230, turbulence: 0.36, variance: 0.06, jitterDeg: 0.9, motoringLevel: 0.30, overrunLevel: 0.54 },
+  exhaust: {
+    banks: 2, width: 0.12, bankSpread: 0.06, gasSpeed: 520, mainPipeLength: 1.75, damping: 5200, runnerDamping: 5600, flowNoise: 0.08, cylinderReflection: 0.68,
+    muffler: { chamberLength: 0.34, feedback: -0.37, damping: 1800, amount: 0.24 },
+    outletReflection: -0.54, outletDamping: 4200, radiationHp: 88, gain: 1.6, open: 1.0, steepen: 1.3
+  },
+  intake: { openDeg: 205, plenumHz: 148, plenumQ: 2.3, hornHz: 660, hornQ: 1.8, airboxLp: 2300, gain: 0.55 },
+  mechanical: {
+    blockResonances: [[178, 2.4, 1.00], [420, 2.8, 0.58], [880, 3.1, 0.33], [1700, 3.4, 0.16]],
+    blockGain: 0.48, rumbleHz: 134, rumbleLevel: 0.16, tickHz: 2800, tickLevel: 0.13, tickDecayMs: 0.30
+  },
+  backfire: { level: 2.4, decayMs: 3.0, overrunChance: 0.13 },
+  ecu: { backfireMode: 'overrun', popIntensity: 0.6, twoStepRpm: 4400, threeStepRpm: 6200 },
+  starter: { whineHz: 1620, whineLevel: 0.50, grindHz: 246, grindLevel: 0.50, maxRpm: 400 },
+  mix: { master: 0.95, exhaust: 1.0, intake: 0.50, block: 0.45, mech: 0.33, turbo: 0, knock: 0, whine: 0 },
+  synth: { growl: 1.0 },
+  cabin: {
+    wet: 0.38, lengthMs: 290, buildMs: 8, t60Ms: 170, lowpassHz: 4200,
+    resonances: [[104, 3.2, 1.00], [210, 2.8, 0.76], [415, 2.3, 0.52], [830, 1.9, 0.34], [1600, 1.5, 0.18]],
+    taps: [[0.0, 1.00], [2.4, -0.42], [5.4, 0.30], [9.0, -0.20], [14.0, 0.13]], seed: 60911
   }
 };

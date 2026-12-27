@@ -45,6 +45,13 @@ import { m3E46 } from './bmw-m3-e46.js';
 import { m5E60 } from './bmw-m5-e60.js';
 import { m5F90 } from './bmw-m5-f90.js';
 import { m3G80 } from './bmw-m3-g80.js';
+import { boxsterS } from './porsche-boxster-s.js';
+import { caymanBaron } from './mw-cayman-baron.js';
+import { turbo930 } from './porsche-930-turbo.js';
+import { gt3Rs } from './porsche-gt3-rs.js';
+import { gt2Rs } from './porsche-gt2-rs.js';
+import { carreraGt } from './porsche-carrera-gt.js';
+import { spyder918 } from './porsche-918.js';
 
 /* O catalogo separa por marca, e a marca e a colecao estao em cada perfil.
    Dentro da marca vale a ordem daqui. */
@@ -53,12 +60,12 @@ export const ENGINE_PROFILES = [
   skylineR34, supraBrian, chargerToretto, s2000Suki, nsxMia,
   // Need for Speed
   z350Rachel, g35,
-  m3Gtr, mustangSc, supra800, evo8, rx7Bridge, gallardoV10,
+  m3Gtr, mustangSc, supra800, evo8, rx7Bridge, gallardoV10, caymanBaron,
   db9Wolf, rx7Kenji, chargerAngie, lemansDarius, corvetteCross,
   // carros de rua
   genericI4, chevetteAp, vectra8v, vectra16v, vectraV6, golfVr6, alfaBusso, jz2jzGte, jz1jzGte,
   // esportivos
-  m3E30, m3E46, m5E60, m5F90, m3G80, gtrR35, corvetteV8Cam, mustangV8Turbo, murcielagoLp640, mclarenF1, ferrari599,
+  m3E30, m3E46, m5E60, m5F90, m3G80, boxsterS, turbo930, gt3Rs, gt2Rs, carreraGt, spyder918, gtrR35, corvetteV8Cam, mustangV8Turbo, murcielagoLp640, mclarenF1, ferrari599,
   // diesel
   vw20Tdi, cummins6bt, om352, scaniaV8
 ];

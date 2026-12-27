@@ -14,7 +14,7 @@ const nf = (v) => Math.round(v).toLocaleString('pt-BR');
 const plain = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 const MINE = 'Meus motores', ALL = 'Todas', LOOSE = 'Genérico';
-const LAYOUTS = ['4 cilindros', '6 em linha', 'V6', 'V8', 'V10', 'V12', 'Rotativo'];
+const LAYOUTS = ['4 cilindros', '6 em linha', 'Boxer 6', 'V6', 'V8', 'V10', 'V12', 'Rotativo'];
 const AIR = ['Aspirado', 'Turbo', 'Compressor'];
 
 const vee = (p) => p.cylinders.some((c) => c.bank === 1);

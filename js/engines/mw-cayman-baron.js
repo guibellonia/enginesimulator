@@ -1,0 +1,45 @@
+import { defineEngine } from './schema.js';
+import { BOXER } from './layouts.js';
+
+/*
+ * Porsche Cayman S 987, o carro do Baron (Karl Smit), numero 10 da Blacklist
+ * do Most Wanted. M97.21: boxer seis 3.4, 295 cv a 6250 e 340 Nm de 4400 a
+ * 6000. E o motor do Boxster S com mais curso e admissao de dois estagios.
+ * Ordem 1-6-2-4-3-5.
+ *
+ * Potencia, torque e diferencial de ficha; corte estimado.
+ * Timbre de um Cayman S 987 amarelo, arrancando em duas marchas, visto de tras.
+ */
+export const caymanBaron = defineEngine({
+  id: 'mw-cayman-baron',
+  brand: 'Porsche',
+  group: 'Most Wanted',
+  car: 'Porsche Cayman S',
+  spec: 'M97 3.4 boxer',
+  role: 'Baron, nº 10 da Blacklist',
+  label: 'Porsche Cayman S do Baron',
+  description: 'O carro do Baron, o décimo da Blacklist. Boxer 3.4 de 295 cv no meio do carro, mais encorpado e mais áspero que o Boxster, com a ponteira latindo a cada troca.',
+  noCat: true,
+  cylinders: [
+    { fireAngle: 0, runner: 0.826, bank: 0, power: 0.85 },
+    { fireAngle: 240, runner: 0.878, bank: 0, power: 1 },
+    { fireAngle: 480, runner: 0.868, bank: 0, power: 0.83 },
+    { fireAngle: 360, runner: 0.731, bank: 1, power: 1.22 },
+    { fireAngle: 600, runner: 0.766, bank: 1, power: 1.09 },
+    { fireAngle: 120, runner: 0.759, bank: 1, power: 0.82 }
+  ],
+  engine: {
+    idleRpm: 760, limiterRpm: 7300, inertia: 0.17,
+    torqueCurve: [[0, 81], [700, 194], [1100, 231], [1700, 276], [2400, 316], [3200, 347], [4000, 373], [4400, 382], [5200, 389], [6000, 394], [6250, 391], [6800, 363], [7300, 321], [8000, 199]],
+    fric0: 9.5, fric1: 0.0052, fric2: 3.3e-7, pump: 0.0055
+  },
+  exhaust: { banks: 2, width: 0.07, bankSpread: 0.068, gasSpeed: 520, mainPipeLength: 1.58, damping: 6610, runnerDamping: 6245, flowNoise: 0.08, cylinderReflection: 0.633, muffler: { chamberLength: 0.48, feedback: -0.37, damping: 1278, amount: 0.23 }, outletReflection: -0.34, outletDamping: 2397, radiationHp: 50, gain: 1.6, open: 4, steepen: 0.64, bark: [[130, 0.8, 0.27], [330, 0.8, 0.51], [850, 0.8, -0.32], [2200, 0.8, 0.19]] },
+  combustion: { exhaustOpenDeg: 262, cylSpread: 0.03, variance: 0.14, ragged: 3.2, turbulence: 0.38, jitterDeg: 1.97 },
+  intake: { gain: 0.33, hornHz: 620 },
+  ecu: { popIntensity: 0.8 },
+  drivetrain: {
+    gearRatios: [3.31, 1.95, 1.41, 1.13, 0.97, 0.82], finalDrive: 3.875, wheelRadius: 0.327, mass: 1340, dragArea: 0.58,
+    rollResist: 0.014, clutchCapacity: 600, efficiency: 0.92, shiftTime: 0.20, brakeForce: 14500
+  },
+  cabin: { seed: 21725 }
+}, BOXER);

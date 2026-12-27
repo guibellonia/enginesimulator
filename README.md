@@ -252,7 +252,7 @@ Quatro fontes somam o som:
   - **"u"**: o ar volta a entrar e o duto canta, com harmônicos. A nota entra aguda e vai
     engrossando, 600, 480, 400, 340, 290 até 240 Hz, e dentro de cada golpe ainda escorrega.
   - **"i"**: o rotor assobia ao fundo e desce uma oitava (5,5 para 2,7 kHz). No R34 ele vem
-    picotado e alto; aqui é um fio contínuo, como o da válvula, uns 12 dB atrás do "u". Desce
+    picotado e alto; aqui é um fio contínuo, como o da válvula, uns 16 dB atrás do "u". Desce
     para onde o ouvido é mais sensível, e picotado chamava mais atenção que a voz.
   - **"s"**: o ar escapando pelas pás. Fica de 12 a 20 dB atrás do "u"; na frente, vira hi-hat.
 
@@ -262,7 +262,7 @@ Quatro fontes somam o som:
   vento) e tirar a média de todos os golpes (a nota que desce vira uma nota parada). Por isso
   `tools/stututu.mjs` compara com o R34 golpe a golpe, só com o que pulsa no ritmo deles. Os pesos
   são `TU_GAIN`, `U_GAIN` e `ESS_GAIN`; `cooHz` dá a altura do "u". Antes dele a válvula abre por
-  0,15 s: é o espirro do comecinho.
+  0,15 s: é o espirro do comecinho. `PSH_GAIN` abaixa juntos o espirro e o fio de assobio, só no flutter.
 
 O equilíbrio entre assobio e ar está nas constantes `SING_GAIN`, `SEAT_GAIN`,
 `BODY_GAIN`, `AIR_GAIN`, `HUFF_GAIN` e `JET_*`, logo acima de `TurboVoice`.

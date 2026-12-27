@@ -452,6 +452,7 @@ class EnginePhysics {
     /* ---- tirar o pe com pressao no coletor ---- */
     let mode = this.ecu.bovMode || tb.bovMode || 'none';
     if (this.diesel && mode === 'valve') mode = 'none';   // sem borboleta, sem valvula
+    this.reliefMode = mode;
     const lift = this.throttleIn < 0.08;
     if (this.throttleIn > 0.25) this.bovArmed = true;     // um alivio por fechada
     if (this.bovArmed && lift && this.spool > 0.22) {
@@ -895,6 +896,7 @@ const SING_GAIN = 0.110, AIR_GAIN = 0.024, HUFF_GAIN = 0.20;
 const SEAT_GAIN = 0.190, BODY_GAIN = 0.16, JET_HOLD = 0.10, JET_PUFF = 0.30;
 const PUFF_K = Math.exp(-1 / (0.045 * SR));
 const TU_GAIN = 0.85, TU_DRIVE = 4.5, TU_BIAS = 0.75, U_GAIN = 0.10, ESS_GAIN = 0.60;   // as vozes do stututu: "u", "i" e "s"
+const PSH_GAIN = 0.60;   // o "pshhh" do modo flutter: o espirro da valvula e o fio de assobio atras dos golpes
 const BODY_HZ = [2800, 4700, 6200], BODY = [0.2, 0.6, 1];
 
 /** Ruido lento de variancia 1: move a nota sem nunca repetir o caminho. */
@@ -1021,7 +1023,8 @@ class TurboVoice {
       const u2 = Math.sqrt(clamp(phys.jetP, 0, 1));
       this.fvT = this.bovHz * (0.52 + 0.48 * u2) * (0.86 + 0.14 * phys.bov);
       t.seat = t.valve * tb.bovLevel * Math.pow(u2, 1.3) * (0.35 + 0.65 * phys.bov);
-      t.valve *= this.fade; t.seat *= this.fade;
+      const psh = this.fade * (phys.reliefMode === 'flutter' ? PSH_GAIN : 1);
+      t.valve *= psh; t.seat *= psh;
       if (this.puff === 0) { this.puff = 1; this.fv = this.fvT; }
     } else { t.seat = 0; this.puff = 0; }
 
@@ -1037,7 +1040,7 @@ class TurboVoice {
          que desce e some. Desce para onde o ouvido e mais sensivel, por isso
          recua mais depressa que o "u". Ele toma o lugar do assobio normal, que
          balancaria com a pressao. */
-      t.pipe = phys.liftP * tb.flutterLevel * Math.pow(v, 1.6) * Math.min(1, phys.bov * 4) * U_GAIN * (phys.diesel ? 0.55 : 1); t.sing = 0;
+      t.pipe = phys.liftP * tb.flutterLevel * Math.pow(v, 1.6) * Math.min(1, phys.bov * 4) * U_GAIN * PSH_GAIN * (phys.diesel ? 0.55 : 1); t.sing = 0;
       this.essUp = Math.pow(v, 0.72); this.fade2 = Math.pow(v, 0.55);   // o rasgo comprime: sem isto o fim nao fraqueja
     }
     const rough = phys.diesel ? 0.55 : 1; this.kTu = TU_GAIN; this.kEss = ESS_GAIN * rough;

@@ -590,6 +590,7 @@ node tools/dash-test.mjs                        # todas as peças em todos os in
 node tools/engine3d-test.mjs                    # monta todos os motores 3D com todas as peças
 node tools/looks-test.mjs                       # marcas, acabamentos e caras de fábrica
 node tools/track-test.mjs --ver                 # dinamômetro e tempos de todos os motores, contra os reais
+node tools/shift-test.mjs --ver                 # troca de marcha: giro não dispara e a embreagem acopla logo
 node tools/stututu.mjs vf-skyline-r34           # o stututu contra o da gravação de referência
 ```
 

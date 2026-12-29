@@ -288,7 +288,7 @@ class EnginePhysics {
              em `up[marcha]`, para a marcha `next[marcha]` */
   setRig(r) {
     const was = this.rig && this.rig.kind, now = r && r.kind;
-    if (was !== now && (was === 'dyno' || now === 'dyno')) { this.speed = 0; this.gear = this.pendingGear = -1; this.shiftTimer = 0; }   // subir e descer dos rolos e parado
+    if (was !== now && (was === 'dyno' || now === 'dyno')) { this.speed = 0; this.gear = this.pendingGear = -1; this.shiftTimer = 0; this.sync = false; }   // subir e descer dos rolos e parado
     if (was === 'drag' && !now) this.throttleIn = this.brakeIn = 0;
     this.rig = r || null; this.brakeT = 0;
   }
@@ -304,16 +304,39 @@ class EnginePhysics {
       this.brakeIn = 1; return;
     }
     this.brakeIn = 0;
-    if (this.shiftTimer > 0) {
-      /* Cambio rapido corta so a faisca e segura a pressao; no manual o pe
-         sai do acelerador, e o turbo alivia. */
-      if (a.flat) { this.throttleIn = 1; this.limiterCut = Math.max(this.limiterCut, 0.02); } else this.throttleIn = 0;
-      return;
+    this.throttleIn = 1;         // na troca, quem alivia e shiftPedal()
+    if (this.shiftTimer <= 0 && !this.sync && this.gear >= 0 && this.gear < last && this.clutch > 0.9 && this.rpm >= a.up[this.gear]) {
+      this.shiftTo(a.next[this.gear]);
     }
-    this.throttleIn = 1;
-    if (this.gear >= 0 && this.gear < last && this.clutch > 0.9 && this.rpm >= a.up[this.gear]) {
-      this.pendingGear = a.next[this.gear]; this.shiftTimer = this.dtr.shiftTime;
+  }
+
+  /** pede uma marcha. Andando, a troca e casada: ver shiftPedal() */
+  shiftTo(g) {
+    if (g === this.pendingGear) return;
+    const T = this.dtr.shiftTime, moving = this.running && this.speed > 2 && g >= 0;
+    // trocar de ideia no meio nao recomeca a troca do zero
+    this.shiftTimer = this.shiftTimer > 0 ? Math.max(this.shiftTimer, T * 0.6) : T;
+    this.pendingGear = g;
+    this.sync = moving; this.syncT = 0;
+  }
+
+  /* O pe direito durante a troca. Quem dirige nao fica com o acelerador no
+     fundo de embreagem aberta: subindo, alivia (ou a central corta so a
+     faisca, no cambio rapido, e o turbo nao perde pressao); reduzindo, da
+     uma acelerada para o motor chegar ao giro da marcha nova. Assim ela
+     acopla quase sem patinar. */
+  shiftPedal() {
+    if (!this.sync || this.shiftTimer <= 0) return this.throttleIn;
+    const d = this.dtr, e = this.eng;
+    const aim = Math.min(this.speed / d.wheelRadius * d.gearRatios[this.pendingGear] * d.finalDrive * 30 / Math.PI, e.limiterRpm * 0.96);
+    if (aim < e.idleRpm * 1.1) return 0;
+    if (this.rpm > aim) {
+      if (d.shiftTime > 0.15 || this.diesel || this.throttleIn < 0.3) return 0;
+      this.limiterCut = Math.max(this.limiterCut, 0.02); return this.throttleIn;
     }
+    // desconta o que o motor ainda sobe enquanto a borboleta fecha
+    const ahead = this.rpm + Math.max(0, this.lastTorque) / e.inertia * 9.55 * 0.03;
+    return clamp((aim - ahead) / (0.06 * e.limiterRpm), 0, 0.9);
   }
 
   /* Limite de giro em vigor. O 2-step e o limitador de largada: parado,
@@ -378,6 +401,9 @@ class EnginePhysics {
     this.gear = -1;              // -1 = neutro
     this.pendingGear = -1;
     this.shiftTimer = 0;
+    this.sync = false;           // troca andando, ate a embreagem acoplar
+    this.syncT = 0;              // s desde que a marcha nova entrou
+    this.pedal = 0;              // o acelerador que chega ao motor
     this.clutch = 0;             // 0 = livre, 1 = acoplada
     this.speed = 0;              // m/s
     this.dist = 0;               // m rodados desde que o motor entrou
@@ -429,7 +455,7 @@ class EnginePhysics {
        para queimar no coletor. O escape vira macarico, o rotor nao cai, e
        o preco e a metralhadora de estouros. */
     this.antiLag = this.ecu.backfireMode === 'antilag' && this.running && !this.diesel
-      && this.throttleIn < 0.08 && this.rpm > this.eng.idleRpm + 1500;
+      && this.pedal < 0.08 && this.rpm > this.eng.idleRpm + 1500;
     if (this.antiLag) drive = Math.max(drive, 0.55);
     // na linha de largada o motor trabalha contra o freio, e o turbo ja enche
     if (this.rig && this.rig.kind === 'drag' && !this.rig.go && this.running) drive = Math.max(drive, flow * 0.8);
@@ -453,8 +479,8 @@ class EnginePhysics {
     let mode = this.ecu.bovMode || tb.bovMode || 'none';
     if (this.diesel && mode === 'valve') mode = 'none';   // sem borboleta, sem valvula
     this.reliefMode = mode;
-    const lift = this.throttleIn < 0.08;
-    if (this.throttleIn > 0.25) this.bovArmed = true;     // um alivio por fechada
+    const lift = this.pedal < 0.08;
+    if (this.pedal > 0.25) this.bovArmed = true;     // um alivio por fechada
     if (this.bovArmed && lift && this.spool > 0.22) {
       this.bovArmed = false;
       this.bov = 1;
@@ -471,13 +497,13 @@ class EnginePhysics {
       /* No stututu a valvula tambem abre: da o espirro, nao da conta de tanto
          ar, fecha, e o que sobrou volta pelo compressor. (Diesel nao tem.) */
       if (mode === 'valve' || (mode === 'flutter' && !this.diesel && this.bovT < SNEEZE)) this.vent = 1;
-      if (this.throttleIn > 0.15 || mode === 'none') this.bov = 0;  // voltou a pisar
+      if (this.pedal > 0.15 || mode === 'none') this.bov = 0;  // voltou a pisar
     }
     /* O alivio nao acaba na hora marcada: passada a parte forte, o que resta
        vai escoando ate sumir. So quem pisa de novo interrompe. */
     if (this.vent > 0 && (mode === 'flutter' ? this.bovT >= SNEEZE : this.bov <= 0)) {
       this.vent *= Math.exp(-dt / (mode === 'flutter' ? 0.055 : tb.bovTime * 0.42));
-      if (this.vent < 0.0012 || this.throttleIn > 0.15 || mode === 'none') this.vent = 0;
+      if (this.vent < 0.0012 || this.pedal > 0.15 || mode === 'none') this.vent = 0;
     }
 
     /* ---- valvula de alivio: jato de ar comprimido ----
@@ -567,11 +593,7 @@ class EnginePhysics {
       this.starter = !!c.starter;
     }
     if (c.gear !== undefined) {
-      const g = c.gear | 0;
-      if (g !== this.gear) {
-        this.pendingGear = g;
-        this.shiftTimer = this.dtr.shiftTime;   // embreagem abre na troca
-      }
+      this.shiftTo(c.gear | 0);
     }
   }
 
@@ -594,7 +616,8 @@ class EnginePhysics {
     if (drag0) this.pilot(rig);
 
     /* ---- borboleta: a massa de ar do coletor nao muda instantaneamente ---- */
-    this.throttle += (this.throttleIn - this.throttle) * Math.min(1, dt * 16);
+    this.pedal = this.shiftPedal();
+    this.throttle += (this.pedal - this.throttle) * Math.min(1, dt * (this.sync ? 40 : 16));
     this.brake += (this.brakeIn - this.brake) * Math.min(1, dt * 22);
 
     /* ---- troca de marcha: embreagem desacopla e reacopla ---- */
@@ -607,7 +630,7 @@ class EnginePhysics {
     }
 
     /* ---- governador de marcha lenta (PI na valvula de ar adicional) ---- */
-    if (this.running && this.throttleIn < 0.06) {
+    if (this.running && this.pedal < 0.06) {
       const err = (e.idleRpm - this.rpm) / 1000;
       this.idleI = clamp(this.idleI + err * dt * e.idleKi, -0.25, 0.35);
       // o governador do diesel pode dar debito cheio: por isso ele arranca
@@ -649,8 +672,8 @@ class EnginePhysics {
 
     /* ---- corte de combustivel em desaceleracao = freio motor ---- */
     if (this.running) {
-      if (this.throttleIn < 0.035 && this.rpm > e.idleRpm + e.dfcoBand) this.dfco = true;
-      else if (this.throttleIn > 0.05 || this.rpm < e.idleRpm + 180) {
+      if (this.pedal < 0.035 && this.rpm > e.idleRpm + e.dfcoBand) this.dfco = true;
+      else if (this.pedal > 0.05 || this.rpm < e.idleRpm + 180) {
         // o combustivel volta ja com ar extra: sem isso o giro mergulha e quase morre
         if (this.dfco) this.idleI = 0.16;
         this.dfco = false;
@@ -713,11 +736,16 @@ class EnginePhysics {
       /* Largada com o pe embaixo: ela morde aos poucos e nao deixa o giro
          despencar. Soltar de uma vez afogaria o motor, e o turbo junto. */
       const launch = drag0 ? rig.launch : this.launchRpm, room = launch - e.idleRpm;
+      /* Trocando de marcha andando nao ha largada: o giro ja esta perto, e
+         ela fecha de uma vez. O motor que sobrou de giro da o tranco. */
+      const snap = this.sync && sideRpm > e.idleRpm * 1.1;
+      if (this.sync && (!snap || (this.syncT += dt) > 0.5)) this.sync = false;
       const engTarget = drag0 && !rig.go ? 0
+        : snap ? 1
         : !rolls && this.slip !== 0 && (this.gear === 0 || this.speed < 4) && this.throttleIn > 0.35 && sideRpm < launch * 0.92 && room > 300 ? clamp((this.rpm - e.idleRpm - 0.5 * room) / (0.42 * room), 0, 1)
           : (sideRpm > e.idleRpm * 0.88 || this.rpm > e.idleRpm + 900) ? 1
             : clamp((this.rpm - e.idleRpm * 0.93) / 900, 0, 1);
-      this.clutch += (engTarget - this.clutch) * Math.min(1, dt * (engTarget < this.clutch ? 30 : 9));
+      this.clutch += (engTarget - this.clutch) * Math.min(1, dt * (engTarget < this.clutch ? 30 : snap ? 40 : 9));
 
       // vento, rolamento e freio -> torque resistente no virabrequim
       const v = this.speed, mass = rolls ? rig.mass : this.mass(d);
@@ -751,17 +779,21 @@ class EnginePhysics {
         this.omega += (Te - Tload - Tb) / Jtot * dt;
         if (this.omega < 0) this.omega = 0;
         this.speed = (this.omega / ratio) * d.wheelRadius;
-        this.slip = 0;
+        this.slip = 0; this.sync = false;
       } else {
         /* Largada: ate o carro alcancar o giro, a embreagem patina e o motor
            nao pode disparar. O pe (ou o controle de largada) segura. */
         const top = launch * Math.PI / 30;
         if (omegaClutchSide < top && this.omega > top && this.clutch > 0.3) Te = Math.min(Te, Tclutch + e.inertia * (top - this.omega) * 9);
+        // pe de volta antes de acoplar: o giro so pode descer ate o da marcha
+        if (snap && this.slip > 0) Te = Math.min(Te, 0.3 * Tclutch);
         this.omega += (Te - Tclutch) / e.inertia * dt;
         let omegaV = omegaClutchSide + (Tclutch - Tload) / Jv * dt;
         if (omegaV < 0) omegaV = 0;
         this.speed = (omegaV / ratio) * d.wheelRadius;
         if (this.omega < 0) this.omega = 0;
+        // os dois lados se cruzaram: acoplou
+        if (snap && this.clutch > 0.4 && this.slip * (this.omega - omegaV) <= 0) { this.omega = omegaV; this.clutch = 1; this.slip = 0; this.sync = false; }
       }
       this.spin += ((want > 1 ? clamp(1 - Te / want, 0, 1) : 0) - this.spin) * Math.min(1, dt * 20);
       this.load = clamp(Math.abs(Tload) / 180, 0, 1);

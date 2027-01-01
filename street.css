@@ -1,0 +1,49 @@
+/*
+ * O modo rua: a estrada ocupa a tela inteira, e por cima ficam os relogios
+ * escolhidos no interior, os pedais e a garagem.
+ */
+.on-street { overflow: hidden; }
+#btn-street { height: 34px; padding: 0 16px; border: 0; border-radius: 5px; background: var(--accent); color: var(--accentInk); font-size: 13px; font-weight: 600; white-space: nowrap; }
+#btn-street:hover { background: color-mix(in oklab, var(--accent) 86%, #fff); }
+
+.street { --sb: #15121cd9; --si: #f4f1ea; --sm: #bdb7c6; --sl: #ffffff2e; position: fixed; inset: 0; z-index: 15; background: #0c0a12; color: var(--si); color-scheme: dark; overflow: hidden; user-select: none; }
+.street > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; image-rendering: pixelated; touch-action: manipulation; }
+.st-bar { position: absolute; inset: 12px 16px auto; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; pointer-events: none; }
+.st-places, .st-acts { display: flex; flex-wrap: wrap; gap: 6px; pointer-events: auto; }
+.st-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 14px; border: 1px solid transparent; border-radius: 6px; background: var(--sb); color: var(--si); font-size: 13.5px; white-space: nowrap; }
+.st-btn:hover { border-color: var(--sl); } .st-places [aria-pressed="true"] { background: var(--si); color: #17131f; font-weight: 600; } .st-btn.go { background: var(--accent); color: var(--accentInk); font-weight: 600; }
+.street kbd { color: inherit; background: none; border-color: currentColor; opacity: .85; }
+
+.st-left { position: absolute; left: 12px; bottom: 6px; width: min(44vw, 600px); pointer-events: none; filter: drop-shadow(0 3px 9px rgb(0 0 0 / .65)); }
+/* painel de tela nao tem mostrador: precisa de um fundo para se ler */
+.st-left.plate { padding: 8px 14px; border-radius: 10px; background: #07090ce8; }
+.street #cluster { height: clamp(104px, 18vh, 200px); }
+.st-right { position: absolute; right: 18px; bottom: 8px; display: flex; align-items: flex-end; gap: 18px; filter: drop-shadow(0 3px 8px rgb(0 0 0 / .6)); }
+.street .pedals { margin: 0; gap: 14px; } .street .foot { font-size: 12px; } .street .foot span, .street .foot b { color: var(--si); text-shadow: 0 1px 3px #000; } .street .foot span { display: none; }
+.street .pedal { width: 74px; height: 96px; margin-bottom: 4px; } .street .brake .pad { width: 70px; height: 46px; } .street .gas .pad { width: 38px; height: 90px; }
+.st-gear { min-width: 1.1em; margin-bottom: 20px; text-align: center; font-size: clamp(44px, 9vh, 84px); font-weight: 700; line-height: .9; text-shadow: 0 3px 0 rgb(0 0 0 / .55); }
+.st-hints { position: absolute; left: 0; right: 0; bottom: 6px; margin: 0 auto; width: fit-content; max-width: 40vw; padding: 5px 12px; border-radius: 6px; background: var(--sb); color: var(--sm); font-size: 12px; line-height: 2; text-align: center; animation: st-gone .6s 9s forwards; } .st-hints kbd { margin-left: 8px; color: var(--si); }
+@keyframes st-gone { to { opacity: 0; visibility: hidden; } }
+.st-wait { position: absolute; inset: 0; display: grid; place-items: center; background: #0c0a12; font-size: 20px; }
+.tuning .st-left, .tuning .st-right { visibility: hidden; }
+
+/* ---------------- garagem ---------------- */
+.st-garage { position: absolute; inset: auto 0 0; display: grid; grid-template-rows: auto minmax(0, 1fr); max-height: min(44vh, 420px); background: #15121cf2; transform: translateY(102%); visibility: hidden; transition: transform .22s ease-out, visibility 0s .22s; }
+.st-garage.open { transform: none; visibility: visible; transition: transform .22s ease-out; }
+.sg-head { display: flex; align-items: center; justify-content: space-between; gap: 8px 20px; padding: 10px 18px 8px; border-bottom: 1px solid var(--sl); }
+.sg-tabs { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; } .sg-tabs button { flex: none; min-height: 36px; padding: 0 12px; border: 0; border-radius: 6px; background: none; color: var(--sm); font-size: 14px; } .sg-tabs button:hover { color: var(--si); } .sg-tabs [aria-selected="true"] { background: var(--si); color: #17131f; font-weight: 600; }
+.sg-acts { display: flex; gap: 6px; flex: none; } .sg-acts .st-btn { background: #ffffff14; }
+.sg-body { overflow-y: auto; padding: 8px 18px 18px; scrollbar-width: thin; }
+.sg-row { padding: 8px 10px; border-radius: 8px; border: 1px solid transparent; } .sg-row.at { border-color: var(--sl); background: #ffffff0a; }
+.sg-name { display: flex; gap: 10px; margin-bottom: 6px; font-size: 13.5px; } .sg-name span { font-weight: 600; } .sg-name output { color: var(--sm); }
+.sg-line { display: flex; gap: 8px; overflow-x: auto; padding: 3px; scrollbar-width: thin; scrollbar-color: #ffffff33 transparent; }
+.sg-card { flex: none; display: grid; justify-items: center; gap: 3px; width: 124px; padding: 6px 6px 8px; border: 0; border-radius: 7px; background: #ffffff12; color: var(--si); font-size: 12.5px; line-height: 1.25; } .sg-card canvas { width: 108px; height: 60px; image-rendering: pixelated; border-radius: 4px; } .sg-card.wide { width: 232px; } .sg-card.wide canvas { width: 220px; height: 90px; }
+.sg-card:hover, .sg-chip:hover { background: #ffffff22; } .sg-card[aria-selected="true"], .sg-chip[aria-selected="true"] { background: var(--accent); color: var(--accentInk); font-weight: 600; }
+.sg-chip { flex: none; min-height: 36px; padding: 0 14px; border: 0; border-radius: 6px; background: #ffffff14; color: var(--si); font-size: 13.5px; }
+.sg-color { flex: none; position: relative; width: 36px; height: 36px; padding: 0; border: 2px solid #ffffff3d; border-radius: 7px; background: var(--c); } .sg-color[aria-selected="true"], .sg-color.any.on { outline: 3px solid var(--accent); outline-offset: 1px; border-color: #15121c; }
+.sg-color.off { background: linear-gradient(135deg, transparent 47%, #ff5a4a 47% 53%, transparent 53%); } .sg-color.any { overflow: hidden; background: conic-gradient(#ff4d4d, #ffd24d, #58e06a, #4dc8ff, #8a5bff, #ff4dc4, #ff4d4d); cursor: pointer; } .sg-color.any input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.sg-row.range { display: grid; grid-template-columns: 300px minmax(0, 420px); align-items: center; gap: 4px 16px; } .sg-row.range .sg-name { margin: 0; justify-content: space-between; } .sg-row.range input { width: 100%; height: 28px; accent-color: var(--accent); }
+
+@media (max-width: 900px) { .st-hints { display: none; } .st-btn { padding: 0 10px; } .sg-head { flex-wrap: wrap; } .sg-row.range { grid-template-columns: minmax(0, 1fr); } .st-garage { height: 52vh; } .st-left { width: 56vw; } .street .pedal { width: 60px; } .st-gear { display: none; } }
+@media (prefers-reduced-motion: reduce) { .st-hints { animation: none; } }
+.sg-none { margin: 16px 10px; color: var(--sm); font-size: 14px; }

@@ -18,6 +18,7 @@ import { tidyLook } from './setup/looks.js';
 import { Catalog } from './ui/catalog.js';
 import { Pad } from './ui/gamepad.js';
 import { Track } from './track/track.js';
+import { Street } from './street/street.js';
 
 const $ = (sel) => document.querySelector(sel);
 const audio = new EngineAudio();
@@ -42,6 +43,7 @@ const keepMine = () => { try { localStorage.setItem('meus-motores', JSON.stringi
 
 /* ---------------- estado dos controles ---------------- */
 const ctl = { gear: -1, ignition: false, starter: false };
+let street = null;  // a estrada vista de lado
 let track = null;   // dinamometro e cronometro: enquanto medem, quem dirige sao eles
 
 let telemetry = {
@@ -182,6 +184,7 @@ function applyProfileToUi() {
   shifter.place(ctl.gear, false);
   tablet.set(base, setup, profile, saved, lookNow());
   if (track) track.changed();
+  if (street) street.changed();
   applySkin();
   const turbo = !!(profile.turbo && profile.turbo.enabled);
   els.turboSlider.style.display = turbo ? '' : 'none';
@@ -415,7 +418,8 @@ window.addEventListener('keydown', async (e) => {
   setInput('keys');
   const k = e.key.toLowerCase();
   if (e.ctrlKey || e.metaKey || e.altKey) return;
-  if (track.key(k)) { e.preventDefault(); return; }
+  if (street.key(k)) { e.preventDefault(); return; }
+  if (!street.open && track.key(k)) { e.preventDefault(); return; }
   if (THROTTLE_KEYS.includes(k)) {
     e.preventDefault(); await boot();
     heldThrottle.add(k); throttle.key = true; return;
@@ -496,15 +500,19 @@ const PAD_CABIN = {
   b: () => cabin.hide(), back: () => cabin.hide(), rs: () => cabin.hide()
 };
 const pad = new Pad({
-  onPress: async (name) => {
+  onPress: async (name, how) => {
     setInput('pad');
     if (catalog.open) { if (PAD_LIST[name]) PAD_LIST[name](); return; }
     if (cabin.open) { if (PAD_CABIN[name]) PAD_CABIN[name](); return; }
     if (name === 'back') { catalog.show(); return; }
+    if (name === 'up' && !street.open && !(await padBoot())) return;   // entrar na rua liga o som
+    if (street.press(name, how)) return;
+    if (street.open && (name === 'left' || name === 'right' || name === 'ls')) return;
     if (name === 'rs') { cabin.show(true); return; }
     if (PAD_DRIVE[name] && await padBoot()) PAD_DRIVE[name]();
   },
   onRelease: (name) => { if (name === 'a') starterRelease(); },
+  onSide: (d) => { if (!catalog.open && !cabin.open) street.side(d); },
   onPedals: (gas, stop) => {
     if (gas || stop) { setInput('pad'); padBoot(); }
     throttle.pad = gas; brake.pad = stop;
@@ -647,6 +655,14 @@ track = new Track({
   engine: () => { const n = Object.keys(setup).length; return { id: saved ? 'my:' + saved.id : base.id, car: saved ? saved.name : base.car, spec: saved ? `${base.car}, ${base.spec}` : base.spec, parts: n ? `${n} ${n > 1 ? 'peças trocadas' : 'peça trocada'}` : 'original', setup, profile }; },
   start: () => { setIgnition(true); setStarter(true); starterAutoUntil = performance.now() + 4000; }
 });
+street = new Street({
+  audio, boot, cluster, engines: ENGINE_PROFILES,
+  base: () => base, setup: () => setup, profile: () => profile, key: () => (saved ? 'my:' + saved.id : base.id), tele: () => telemetry,
+  gear: () => ctl.gear, setGear, install: installParts, catalog: () => catalog.show(), rumble: (a, b, ms) => pad.rumble(a, b, ms),
+  start: () => { setIgnition(true); setStarter(true); starterAutoUntil = performance.now() + 4000; },
+  closeOthers: () => { track.close(); tablet.toggle(false); }, left: () => onResize()
+});
+$('#btn-street').addEventListener('click', () => street.toggle());
 applyProfileToUi();
 
 /* ---------------- inicializacao do audio ---------------- */
@@ -720,9 +736,10 @@ function loop(now) {
   const sens = senders.step(t, dt);
   cluster.draw(t, sens);
   cabin.frame(t, sens);
-  scope.draw(audio.waveform());
+  if (!street.open) scope.draw(audio.waveform());
   tablet.frame(t, dt);
   track.frame(now, dt);
+  street.frame(now, dt, t);
   lamps.update(t, { preheat: t.ignition && !t.running && now < preheatUntil });
   // a fita de luz do seda de tela esquenta perto do corte
   els.trim.style.setProperty('--heat', Math.max(0, Math.min(1, t.rpm / profile.engine.limiterRpm * 1.6 - 0.55)).toFixed(2));
@@ -747,7 +764,8 @@ window.SIM = {
   get telemetria() { return telemetry; },
   get perfil() { return profile; },
   senders, cabin, tablet,
-  get pista() { return track; }
+  get pista() { return track; },
+  get rua() { return street; }
 };
 
 const onResize = () => { cluster.resize(); scope.resize(); if (cabin.open) cabin.stage.resize(); };

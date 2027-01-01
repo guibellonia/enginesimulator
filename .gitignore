@@ -4,3 +4,5 @@ __pycache__/
 .vercel/
 .env*
 .claude/
+# imagens originais do street view (a arte convertida fica em art/)
+arte-bruta/

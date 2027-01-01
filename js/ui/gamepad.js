@@ -7,8 +7,8 @@ const NAMES = ['a', 'b', 'x', 'y', 'lb', 'rb', 'lt', 'rt', 'back', 'start', 'ls'
 const REST = 0.06;   // folga do gatilho: os do 360 nem sempre voltam a zero
 
 export class Pad {
-  constructor({ onPress, onRelease, onPedals, onConnect }) {
-    this.on = { onPress, onRelease, onPedals, onConnect };
+  constructor({ onPress, onRelease, onPedals, onConnect, onSide }) {
+    this.on = { onPress, onRelease, onPedals, onConnect, onSide }; this.lean = 0; this.sideAt = 0;
     this.was = {}; this.gas = 0; this.brake = 0; this.stick = 0; this.again = 0; this.pad = null;
     window.addEventListener('gamepaddisconnected', () => this.poll(performance.now()));
   }
@@ -34,8 +34,11 @@ export class Pad {
 
     // cima e baixo repetem quando seguros, no direcional ou no analogico
     const y = p.axes[1] || 0, dir = this.was.up ? -1 : this.was.down ? 1 : Math.abs(y) > 0.55 ? Math.sign(y) : 0;
-    if (dir !== this.stick) { this.stick = dir; this.again = now + 380; if (dir && !this.was.up && !this.was.down) this.on.onPress(dir < 0 ? 'up' : 'down'); }
-    else if (dir && now > this.again) { this.again = now + 90; this.on.onPress(dir < 0 ? 'up' : 'down'); }
+    if (dir !== this.stick) { this.stick = dir; this.again = now + 380; if (dir && !this.was.up && !this.was.down) this.on.onPress(dir < 0 ? 'up' : 'down', { stick: true }); }
+    else if (dir && now > this.again) { this.again = now + 90; this.on.onPress(dir < 0 ? 'up' : 'down', { again: true }); }
+    // para os lados tambem, mas so quem precisa escuta: ver onSide
+    const x = p.axes[0] || 0, side = this.was.left ? -1 : this.was.right ? 1 : Math.abs(x) > 0.55 && Math.abs(x) > Math.abs(y) ? Math.sign(x) : 0;
+    if (side !== this.lean) { this.lean = side; this.sideAt = now + 360; if (side && this.on.onSide) this.on.onSide(side); } else if (side && now > this.sideAt) { this.sideAt = now + 85; if (this.on.onSide) this.on.onSide(side); }
   }
 
   /** controle sumiu ou a janela perdeu o foco: nada pode ficar apertado */

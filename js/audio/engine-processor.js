@@ -406,6 +406,7 @@ class EnginePhysics {
     this.pedal = 0;              // o acelerador que chega ao motor
     this.clutch = 0;             // 0 = livre, 1 = acoplada
     this.speed = 0;              // m/s
+    this.tow = null;             // velocidade imposta de fora (m/s), ou nada
     this.dist = 0;               // m rodados desde que o motor entrou
     this.time = 0;               // s de simulacao
     this.brakeT = 0;             // freio dos rolos, visto do virabrequim (Nm)
@@ -574,6 +575,17 @@ class EnginePhysics {
     this.rpm = this.eng.idleRpm; this.omega = this.rpm * Math.PI / 30;
     this.idleI = 0.10;
   }
+
+  /** rebocado pelo jogo: chega na hora, ja na marcha certa */
+  setTow(m) {
+    if (m.speed === null) { this.tow = null; return; }
+    const v = m.speed, jump = this.tow === null || Math.abs(v - this.speed) > 8; this.tow = v;
+    if (jump) { this.speed = v; this.gear = this.pendingGear = m.gear; this.shiftTimer = 0; this.clutch = 1; this.sync = false; this.running = this.ignition = true; this.stalled = false; }
+    else if (m.gear !== this.pendingGear) this.shiftTo(m.gear);
+    this.throttleIn = clamp(m.throttle, 0, 1);
+  }
+  /** batida: o carro perde parte da velocidade de uma vez */
+  bump(k) { this.speed *= k; if (this.gear >= 0 && this.clutch > 0.9) this.omega *= k; }
 
   setControls(c) {
     if (c.throttle !== undefined) this.throttleIn = clamp(c.throttle, 0, 1);
@@ -806,6 +818,12 @@ class EnginePhysics {
       this.load = 0;
       const v = this.speed;
       this.speed = v > 0.02 ? Math.max(0, v - this.resist(v, rig) / (rolls ? rig.mass : this.mass(d)) * dt) : 0;
+    }
+    /* carro rival do street view: quem decide a velocidade e o jogo, e o motor
+       gira no que a marcha manda */
+    if (this.tow !== null) {
+      this.speed += (this.tow - this.speed) * Math.min(1, dt * 14);
+      if (inGear && this.clutch > 0.9) this.omega = Math.max(e.idleRpm * 0.9 * Math.PI / 30, this.speed / d.wheelRadius * d.gearRatios[this.gear] * d.finalDrive);
     }
     this.lastTorque = Te;
     this.dist += this.speed * dt;
@@ -2492,6 +2510,15 @@ class EngineProcessor extends AudioWorkletProcessor {
       case 'rig':
         this.phys.setRig(msg.rig);
         break;
+      case 'tow':
+        this.phys.setTow(msg);
+        break;
+      case 'bump':
+        this.phys.bump(msg.keep);
+        break;
+      case 'sleep':              // rival longe demais para se ouvir: nao gasta nada
+        this.asleep = msg.on;
+        break;
       case 'pace':
         this.quick = msg.fast;
         break;
@@ -2527,6 +2554,7 @@ class EngineProcessor extends AudioWorkletProcessor {
 
   process(inputs, outputs) {
     if (!this.alive) return false;
+    if (this.asleep) return true;
     if (this.pending && this.fade <= 0) this.applyPending();
 
     const out = outputs[0];

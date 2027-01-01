@@ -6,6 +6,7 @@
 <title>Simulador de Som de Motor</title>
 <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="tablets.css">
+<link rel="stylesheet" href="street.css">
 </head>
 <body>
 
@@ -19,6 +20,10 @@
   </div>
   <p id="engine-desc" class="desc"></p>
   <div class="picks">
+    <div class="pick">
+      <span aria-hidden="true">Dirigir</span>
+      <button id="btn-street" type="button">Street view</button>
+    </div>
     <div class="pick">
       <span id="engine-label">Motor</span>
       <button id="btn-engine" type="button" popovertarget="catalog" aria-describedby="engine-label"></button>
@@ -168,11 +173,11 @@
 <footer>
   <div class="hints keys-only">
     <span><kbd>I</kbd> ignição</span><span><kbd>P</kbd> partida</span><span><kbd>W</kbd> acelera</span><span><kbd>S</kbd> freia</span>
-    <span><kbd>Q</kbd> <kbd>E</kbd> trocam marcha</span><span><kbd>N</kbd> neutro</span><span data-bang><kbd>B</kbd> backfire</span><span><kbd>M</kbd> motores</span><span><kbd>C</kbd> customizar interior</span><span><kbd>D</kbd> dinamômetro</span><span><kbd>T</kbd> cronômetro</span>
+    <span><kbd>Q</kbd> <kbd>E</kbd> trocam marcha</span><span><kbd>N</kbd> neutro</span><span data-bang><kbd>B</kbd> backfire</span><span><kbd>M</kbd> motores</span><span><kbd>C</kbd> customizar interior</span><span><kbd>D</kbd> dinamômetro</span><span><kbd>T</kbd> cronômetro</span><span><kbd>V</kbd> street view</span>
   </div>
   <div class="hints pad-only">
     <span><kbd>Start</kbd> ignição</span><span><kbd>A</kbd> partida</span><span><kbd>RT</kbd> acelera</span><span><kbd>LT</kbd> freia</span>
-    <span><kbd>LB</kbd> <kbd>RB</kbd> trocam marcha</span><span><kbd>Y</kbd> neutro</span><span data-bang><kbd>X</kbd> backfire</span><span><kbd>Back</kbd> motores</span><span><kbd>R3</kbd> customizar interior</span><span><kbd>◄</kbd> dinamômetro</span><span><kbd>►</kbd> cronômetro</span><span><kbd>L3</kbd> iniciar</span>
+    <span><kbd>LB</kbd> <kbd>RB</kbd> trocam marcha</span><span><kbd>Y</kbd> neutro</span><span data-bang><kbd>X</kbd> backfire</span><span><kbd>Back</kbd> motores</span><span><kbd>R3</kbd> customizar interior</span><span><kbd>◄</kbd> dinamômetro</span><span><kbd>►</kbd> cronômetro</span><span><kbd>▲</kbd> street view</span><span><kbd>L3</kbd> iniciar</span>
   </div>
 </footer>
 

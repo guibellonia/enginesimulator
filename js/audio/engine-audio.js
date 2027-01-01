@@ -175,6 +175,42 @@ export class EngineAudio {
     this.master.gain.setTargetAtTime(1, this.ctx.currentTime, 0.08);
   }
 
+  /* ---- tunel: o eco comprido de concreto ----
+     Uma segunda convolucao, so ligada enquanto ha tunel. */
+  setTunnel(k) {
+    if (!this.ready || (!this.cave && !k)) return; const ctx = this.ctx;
+    if (!this.cave) {
+      const sr = ctx.sampleRate, n = sr * 2.1 | 0, b = ctx.createBuffer(2, n, sr); let s = 7; const rn = () => { s = (s * 16807) % 2147483647; return s / 1073741823.5 - 1; };
+      for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); let z = 0, y = 0; for (let i = 0; i < n; i++) { const t = i / sr, a = 0.16 + 0.34 * Math.exp(-t * 3.2); z += (rn() - z) * a; y += (z - y) * 0.012; d[i] = (z - y) * Math.exp(-t * 2.7) * Math.min(1, t / 0.012); } for (const [ms, g] of [[19, 0.9], [31, 0.7], [47, 0.6], [68, 0.45]]) d[(ms + c * 3) * sr / 1000 | 0] += g * 0.5; }
+      let e = 0; for (const v of b.getChannelData(0)) e += v * v; const q = 1 / Math.sqrt(e); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < n; i++) d[i] *= q; }
+      this.cave = ctx.createConvolver(); this.cave.normalize = false; this.cave.buffer = b; this.caveGain = ctx.createGain(); this.caveGain.gain.value = 0; this.caveIn = ctx.createGain(); this.master.connect(this.caveIn); this.caveIn.connect(this.cave); this.cave.connect(this.caveGain); this.caveGain.connect(this.analyser);
+    }
+    this.caveGain.gain.setTargetAtTime(k * 0.62, ctx.currentTime, k ? 0.10 : 0.35);
+  }
+
+  /* ---- voz do rival: um segundo motor inteiro, ouvido de fora ---- */
+  rivalVoice() {
+    const ctx = this.ctx, self = this; let node = null, conv, out, pan, air, id = null, on = false;
+    return {
+      play(profile, key) {
+        if (!self.ready) return;
+        if (!node) { node = new AudioWorkletNode(ctx, 'engine-processor', { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [2], processorOptions: { profile } }); conv = ctx.createConvolver(); conv.normalize = false; const dry = ctx.createGain(), wet = ctx.createGain(); dry.gain.value = 0.8; wet.gain.value = 0.5; air = ctx.createBiquadFilter(); air.type = 'lowpass'; air.frequency.value = 4000; pan = ctx.createStereoPanner(); out = ctx.createGain(); out.gain.value = 0; node.connect(dry).connect(air); node.connect(conv).connect(wet).connect(air); air.connect(pan).connect(out); out.connect(self.analyser); }
+        if (id !== key) { id = key; conv.buffer = buildImpulseResponse(ctx, profile.cabin); node.port.postMessage({ type: 'profile', profile, warm: true }); node.port.postMessage({ type: 'mix', values: profile.mix }); node.port.postMessage({ type: 'ecu', values: { ...profile.ecu, bovMode: profile.turbo.bovMode } }); }
+        if (!on) { on = true; node.port.postMessage({ type: 'sleep', on: false }); }
+      },
+      /** dist em metros, com sinal; near 0..1 */
+      set({ speed, gear, throttle, dist }) { if (!node || !on) return; const d = Math.abs(dist), t = ctx.currentTime; node.port.postMessage({ type: 'tow', speed, gear, throttle }); out.gain.setTargetAtTime(1.15 / (1 + Math.pow(d / 9, 1.7)), t, 0.06); pan.pan.setTargetAtTime(Math.max(-0.9, Math.min(0.9, dist / 16)), t, 0.06); air.frequency.setTargetAtTime(Math.max(700, 9000 / (1 + d / 12)), t, 0.08); },
+      hush() { if (!node || !on) return; on = false; out.gain.setTargetAtTime(0, ctx.currentTime, 0.12); setTimeout(() => { if (!on) node.port.postMessage({ type: 'sleep', on: true }); }, 700); },
+      close() { if (!node) return; node.port.postMessage({ type: 'stop' }); node.disconnect(); out.disconnect(); node = null; on = false; id = null; }
+    };
+  }
+  tow(m) { this.post({ type: 'tow', ...m }); }
+  bump(keep) { this.post({ type: 'bump', keep }); }
+
+  /* ---- sons curtos do jogo: bipe da contagem, aviso, pancada ---- */
+  blip(hz, ms, vol = 0.12, type = 'square') { if (!this.ready) return; const c = this.ctx, o = c.createOscillator(), g = c.createGain(), t = c.currentTime; o.type = type; o.frequency.value = hz; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0008, t + ms / 1000); o.connect(g).connect(c.destination); o.start(t); o.stop(t + ms / 1000 + 0.02); }
+  thud(force = 1) { if (!this.ready) return; const c = this.ctx, n = c.sampleRate * 0.35 | 0, b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) { const t = i / c.sampleRate; d[i] = (Math.random() * 2 - 1) * (Math.exp(-t * 26) + 0.35 * Math.exp(-t * 9) * (Math.sin(t * 900) > 0.2 ? 1 : 0.2)) + Math.sin(t * 380 * Math.exp(-t * 5)) * Math.exp(-t * 14); } const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = b; f.type = 'lowpass'; f.frequency.value = 2600; g.gain.value = 0.55 * force; s.connect(f).connect(g).connect(this.analyser); s.start(); }
+
   /** Amostras de forma de onda para o osciloscopio. */
   waveform() {
     if (!this.analyser) return null;

@@ -1,0 +1,96 @@
+/*
+ * data.js - so dados: qual carroceria cada motor usa, como cada uma sai de
+ * fabrica e o que da para trocar nela. Para acrescentar um carro: uma linha em
+ * BODIES (e o PNG em art/cars), e o motor em CAR_OF.
+ */
+/* wide: largura em pixels (48 por metro). cut: a asa de fabrica, [x0, x1, linha em x0, linha em x1]
+   contada do alto; acima dela tudo sai quando entra outra asa. mid: motor atras. hatch: a asa vai no teto */
+const B = (name, wide, more) => ({ name, wide, ...more });
+export const BODIES = {
+  'nissan-skyline-r34': B('Skyline GT-R R34', 86, { cut: [0, 26, 18, 18] }), 'toyota-supra-mk4': B('Supra', 87, { cut: [0, 28, 21, 18] }), 'dodge-charger-1970': B('Charger R/T', 93),
+  'honda-s2000': B('S2000', 84), 'honda-nsx': B('NSX', 87, { cut: [0, 34, 17, 16], mid: true }), 'nissan-350z': B('350Z', 87), 'infiniti-g35-coupe': B('G35 Coupe', 87), 'bmw-m3-e46': B('M3 E46', 85),
+  'ford-mustang-2005': B('Mustang GT 2005', 90, { cut: [0, 22, 18, 17] }), 'mitsubishi-evo-8': B('Lancer Evo VIII', 85, { cut: [0, 25, 21, 20] }), 'mazda-rx7-fd': B('RX-7', 84, { cut: [0, 27, 20, 18] }),
+  'lamborghini-gallardo': B('Gallardo', 91, { mid: true }), 'porsche-cayman-987': B('Cayman S', 86, { mid: true }), 'aston-martin-db9': B('DB9', 90), 'audi-le-mans-quattro': B('Le Mans quattro', 91, { mid: true }),
+  'chevrolet-corvette-c6': B('Corvette Z06', 92), 'chevrolet-chevette': B('Chevette', 75), 'chevrolet-vectra-b': B('Vectra', 82), 'vw-golf-mk3': B('Golf VR6', 81, { cut: [14, 23, 8, 1], hatch: 22 }),
+  'alfa-romeo-156-gta': B('156 GTA', 85), 'toyota-chaser-jzx100': B('Chaser', 84, { cut: [0, 18, 18, 18] }), 'bmw-m3-e30': B('M3 E30', 81, { cut: [0, 24, 20, 20] }), 'bmw-m5-e60': B('M5 E60', 89),
+  'bmw-m5-f90': B('M5 F90', 91), 'bmw-m3-g80': B('M3 G80', 91), 'porsche-boxster-986': B('Boxster S', 85, { mid: true }), 'porsche-930': B('911 Turbo', 85, { cut: [0, 31, 27, 19], mid: true }),
+  'porsche-992-gt3-rs': B('911 GT3 RS', 91, { cut: [0, 30, 21, 17], mid: true }), 'porsche-991-gt2-rs': B('911 GT2 RS', 90, { cut: [0, 30, 24, 17], mid: true }), 'porsche-carrera-gt': B('Carrera GT', 92, { cut: [0, 28, 18, 15], mid: true }),
+  'porsche-918': B('918 Spyder', 93, { cut: [0, 18, 20, 17], mid: true }), 'nissan-gtr-r35': B('GT-R R35', 91, { cut: [0, 26, 19, 18] }), 'ford-mustang-2018': B('Mustang GT', 92), 'lamborghini-murcielago': B('Murciélago', 99, { mid: true }),
+  'mclaren-f1': B('McLaren F1', 87, { mid: true }), 'ferrari-599': B('599 GTB', 94), 'vw-golf-mk7': B('Golf TDI', 86, { hatch: 26 }), 'dodge-ram-1994': B('Ram 2500', 97, { boxy: true, bed: [4, 126] }),
+  'mercedes-1113': B('Mercedes 1113', 113, { boxy: true, truck: true }), 'scania-v8': B('Scania V8', 125, { boxy: true, truck: true })
+};
+
+/* motor -> [carroceria, como sai de fabrica] */
+const C = (body, paint, more) => [body, { paint, ...more }];
+export const CAR_OF = {
+  'vf-skyline-r34': C('nissan-skyline-r34', '#c9ced6', { finish: 'metalica', vinyl: 9 }), 'vf-supra-brian': C('toyota-supra-mk4', '#f0720e', { finish: 'perolada', second: '#ffd23f', vinyl: 8, wing: 7 }),
+  'vf-charger-toretto': C('dodge-charger-1970', '#17171b', { hood: 'blower' }), 'vf-s2000-suki': C('honda-s2000', '#ef3f93', { finish: 'candy', vinyl: 10, wing: 9, skirt: 1, lip: 1 }), 'vf-nsx-mia': C('honda-nsx', '#1b1c22', { finish: 'metalica' }),
+  'u2-350z-rachel': C('nissan-350z', '#1f8fc4', { finish: 'perolada', second: '#b6ff5c', vinyl: 0, vinylColor: '#e8f4ff', wing: 1, skirt: 1 }), 'u2-g35': C('infiniti-g35-coupe', '#8a3b1e', { finish: 'metalica' }),
+  'mw-m3-gtr': C('bmw-m3-e46', '#cfd4dc', { finish: 'metalica', vinyl: 2, vinylColor: '#1d56c9', wing: 9, hood: 'grelhas', lip: 2 }), 'mw-mustang-sc': C('ford-mustang-2005', '#1b46a8', { finish: 'metalica', stripe: 'dupla', stripeColor: '#f2f4f8', hood: 'tomada' }),
+  'mw-supra-800': C('toyota-supra-mk4', '#5a2a86', { finish: 'metalica', lip: 2, rim: 31, rimColor: '#b98a4a' }), 'mw-evo-8': C('mitsubishi-evo-8', '#f2f3f5', { stripe: 'rali', stripeColor: '#d8202c', rim: 32, rimColor: '#f4f4f6' }),
+  'mw-rx7-bridge': C('mazda-rx7-fd', '#f5c518', { wing: 10, lip: 5, flare: 3, rim: 26, rimColor: '#3a3c44' }), 'mw-gallardo-v10': C('lamborghini-gallardo', '#f4c20d', { finish: 'perolada', second: '#fff2a8' }), 'mw-cayman-baron': C('porsche-cayman-987', '#1a1a1e', { vinyl: 13 }),
+  'cb-db9-wolf': C('aston-martin-db9', '#3a4048', { finish: 'metalica', vinyl: 3, vinylColor: '#9fb4c8' }), 'cb-rx7-kenji': C('mazda-rx7-fd', '#b3161f', { vinyl: 4, vinylColor: '#1a1a1e', wing: 3, skirt: 2 }), 'cb-charger-angie': C('dodge-charger-1970', '#d9541e', { stripe: 'abelha', stripeColor: '#16161a' }),
+  'cb-lemans-darius': C('audi-le-mans-quattro', '#22252b', { finish: 'metalica', vinyl: 6, vinylColor: '#c41f2c' }), 'cb-corvette-cross': C('chevrolet-corvette-c6', '#15171b', { stripe: 'dupla', stripeColor: '#8d949e' }),
+  'generic-i4': C('vw-golf-mk3', '#4f8f8c', { rim: 10 }), 'ap-chevette': C('chevrolet-chevette', '#3c78b8', { hood: 'grelhas', rim: 40, rimColor: '#c9ccd3' }), 'gm-vectra-8v': C('chevrolet-vectra-b', '#1f4d3a', { finish: 'metalica' }), 'gm-vectra-16v': C('chevrolet-vectra-b', '#9aa3ad', { finish: 'metalica' }), 'gm-vectra-v6': C('chevrolet-vectra-b', '#5e1a26', { finish: 'metalica', wing: 0 }),
+  'golf-vr6': C('vw-golf-mk3', '#2a2f7a', { finish: 'perolada', second: '#6b55c9' }), 'alfa-busso': C('alfa-romeo-156-gta', '#b01020'), '2jz-gte': C('toyota-supra-mk4', '#17604f', { finish: 'perolada', second: '#3fd0a8' }), '1jz-gte': C('toyota-chaser-jzx100', '#eef0f2', { finish: 'perolada', second: '#bcd3ff' }),
+  'bmw-m3-e30': C('bmw-m3-e30', '#c5161d'), 'bmw-m3-e46': C('bmw-m3-e46', '#3aa0c9', { finish: 'metalica' }), 'bmw-m5-e60': C('bmw-m5-e60', '#5d1620', { finish: 'metalica' }), 'bmw-m5-f90': C('bmw-m5-f90', '#1c3f9c', { finish: 'metalica' }), 'bmw-m3-g80': C('bmw-m3-g80', '#1f6b45', { finish: 'metalica' }),
+  'porsche-boxster-s': C('porsche-boxster-986', '#27506e', { finish: 'metalica' }), 'porsche-930-turbo': C('porsche-930', '#c8171d'), 'porsche-gt3-rs': C('porsche-992-gt3-rs', '#f0f1f3', { rimColor: '#c8171d' }), 'porsche-992-gt3-rs': C('porsche-992-gt3-rs', '#68b32e'), 'porsche-gt2-rs': C('porsche-991-gt2-rs', '#1f9ed1'),
+  'porsche-carrera-gt': C('porsche-carrera-gt', '#b9bec6', { finish: 'metalica' }), 'porsche-918': C('porsche-918', '#a61420', { stripe: 'rali', stripeColor: '#f4f4f6' }), 'gtr-r35': C('nissan-gtr-r35', '#4a4f58', { finish: 'metalica' }),
+  'corvette-v8-cam': C('chevrolet-corvette-c6', '#c8171d', { stripe: 'dupla', stripeColor: '#16161a', hood: 'cowl' }), 'mustang-v8-turbo': C('ford-mustang-2018', '#e8590c'), 'murcielago-lp640': C('lamborghini-murcielago', '#7fc41c', { finish: 'perolada', second: '#e6ff8a' }), 'mclaren-f1': C('mclaren-f1', '#f07a12'), 'ferrari-599': C('ferrari-599', '#c20d16'),
+  'vw-20-tdi': C('vw-golf-mk7', '#a9afb8', { finish: 'metalica' }), 'cummins-6bt': C('dodge-ram-1994', '#7c1a22', { finish: 'metalica' }), 'mb-om352': C('mercedes-1113', '#2b6cb0'), 'scania-v8': C('scania-v8', '#b3202a', { finish: 'metalica' })
+};
+
+export const STOCK = {
+  paint: '#c8171d', finish: 'solida', second: '#7a3cff', glass: 'original', neon: null,
+  vinyl: null, vinylColor: '#f2f4f8', vinylY: 0, vinylSize: 1, stripe: null, stripeColor: '#f2f4f8',
+  rim: null, rimColor: '#c9ccd3', size: 1, tire: 0.74, caliper: '#c8171d',
+  wing: 'original', flare: null, lip: null, skirt: null, diff: null, hood: null, tip: null,
+  ride: 0, rake: 0, camber: 0, track: 0
+};
+const KEYS = Object.keys(STOCK);
+export const factory = (engine) => ({ ...STOCK, ...(CAR_OF[engine] || CAR_OF['generic-i4'])[1] });
+/** so o que existe, com a cara de fabrica daquele motor no que faltar */
+export function tidyStreet(engine, look) { const base = factory(engine), out = { ...base }; if (look) for (const k of KEYS) if (look[k] !== undefined) out[k] = look[k]; return out; }
+/** guarda so o que mudou */
+export function slim(engine, look) { const base = factory(engine), out = {}; for (const k of KEYS) if (look[k] !== base[k]) out[k] = look[k]; return out; }
+
+/* ponteira da Oficina -> desenho em art/parts/escapes */
+export const TIPS = { canhao: 0, canhaofechado: 1, pista: 2, abafada: 3, discreta: 4, titanio: 5, quadrupla: 6, tripla: 7, megafone: 8, italiana: 9, flauta: 10, boomtube: 11, sidepipe: 13, zoomies: 15, topo: 16, chamine: 17 };
+export const tipOf = (setup) => TIPS[setup.ponteira] ?? (setup.escape === 'lateral' ? 12 : null);
+
+/* ---------------- nomes ---------------- */
+export const WINGS = ['Lip discreto', 'Ducktail', 'Ducktail alto', 'De fábrica esportivo', 'Arco', 'Rabo de baleia', 'Bandeja', 'Alumínio de dois andares', 'Alumínio de três andares', 'GT reta', 'GT pescoço de cisne', 'GT com placas', 'Arrancada', 'Chapa de arrancada', 'Rali dupla', 'De teto', 'De teto grande', 'Barbatana', 'Asa de 1970', 'Lâmina', 'Regulável', 'Com lanternas', 'Chapa dobrada', 'Hidráulica'];
+/** asas que vieram desenhadas com a frente para a esquerda */
+export const BACKWARD = [0, 1, 2, 5, 6, 9, 10, 11, 12, 14, 17, 20, 23];
+export const FLARES = ['Friso fino', 'De rua', 'Largo', 'Parafusado', 'Quadrado', 'Plástico preto', 'Rebitado', 'Duplo', 'Com guelras', 'Com grelhas', 'Com saia', 'Off-road', 'Off-road parafusado', 'Bolha anos 70', 'Anguloso', 'Feito em casa'];
+export const LIPS = ['Fino', 'Fundo', 'Splitter com hastes', 'Duas peças', 'Ponta alta', 'Canards'];
+export const SKIRTS = ['Lâmina', 'Alta esculpida', 'Com falsa entrada', 'De pista com aleta', 'Em degrau', 'Com estribo', 'Tábua de carbono', 'Com grelhas'];
+export const DIFFS = ['Aletas curtas', 'De pista', 'Lisa', 'Com gancho', 'Com luz de chuva', 'Cortada'];
+export const HOODS = [{ id: 'tomada', name: 'Tomada de ar' }, { id: 'cowl', name: 'Cowl' }, { id: 'ram', name: 'Ram air' }, { id: 'grelhas', name: 'Grelhas' }, { id: 'blower', name: 'Blower' }, { id: 'cornetas', name: 'Cornetas' }];
+export const RIMS = ['Cinco raios', 'Cinco raios duplos', 'Seis raios', 'Sete raios', 'Dez raios', 'Multi-raios', 'Mesh fina', 'Mesh funda', 'Cinco raios tala funda', 'Turbofan', 'De aço', 'Muscle', 'Pétalas', 'Raiada', 'Cubo central', 'Três raios', 'Disco', 'Spinner', 'Redemoinho', 'Y côncava', 'Dez côncava', 'Rali', 'Caminhão furada', 'Caminhão',
+  'Cinco largos', 'Seis finos', 'Doze retos', 'Dez duplos', 'Tala funda', 'Em degrau', 'Três peças', 'Mesh com aba', 'Oito de rali', 'Sete retos', 'Cinco chatos', 'Sete abertos', 'Seis côncava', 'Estrela', 'Dezesseis finos', 'Quatro raios', 'Oito furos', 'Disco com rasgos', 'Turbofan 20 pás', 'Turbofan 10 pás', 'Duplos com aba', 'Y de seis', 'Time attack', 'Trama'];
+export const VINYLS = ['Lâminas tribais', 'Garras', 'Estilhaços', 'Velocidade', 'Espinhos', 'Raio', 'Circuito', 'Ferrão', 'Prata e verde', 'Lâmina azul', 'Roxo estelar', 'Pixels de fogo', 'Onda turquesa', 'Chamas e fumaça', 'Verde escorrido', 'Relâmpago'];
+export const TINTED = 8;   // os primeiros vinis sao cinza: a cor quem escolhe e o jogador
+export const STRIPES = [{ id: 'dupla', name: 'Dupla' }, { id: 'larga', name: 'Larga' }, { id: 'lateral', name: 'Lateral' }, { id: 'rali', name: 'Rali' }, { id: 'abelha', name: 'Abelha' }];
+export const GLASSES = [{ id: 'original', name: 'De fábrica' }, { id: 'claro', name: 'Claro' }, { id: 'fume', name: 'Fumê' }, { id: 'preto', name: 'Preto' }, { id: 'azul', name: 'Azul' }, { id: 'ambar', name: 'Âmbar' }, { id: 'verde', name: 'Verde' }];
+export const SWATCHES = ['#f2f4f8', '#c9ced6', '#7d848e', '#3a3f47', '#15161a', '#5d1620', '#c8171d', '#e8590c', '#f0720e', '#f4c20d', '#b6e01c', '#3f9e2f', '#17604f', '#1f9ed1', '#1b46a8', '#1b1f5e', '#5a2a86', '#a03fd0', '#ef3f93', '#f4a7c3', '#8a5a2b', '#c9a86a'];
+export const RIM_COLORS = ['#c9ccd3', '#f4f4f6', '#8d929b', '#3a3c44', '#17181c', '#c9a24a', '#b06a35', '#c8171d', '#1b56c9', '#3f9e2f', '#e0559b', '#f4c20d'];
+export const NEONS = ['#2fd0ff', '#3a5bff', '#a03fff', '#ff3fae', '#ff2b3b', '#ff8a1f', '#ffe14a', '#4dff6a', '#f4f6ff'];
+
+/* ---------------- montagens prontas ----------------
+   Mudam pintura, vinil, rodas e aero de uma vez; suspensao junto. */
+export const LIVERIES = [
+  { id: 'fabrica', name: 'De fábrica', note: 'Como este carro sai da garagem.' },
+  { id: 'dezsegundos', name: 'Dez segundos', note: 'Laranja perolado, prata e verde, asa de alumínio.', look: { paint: '#f0720e', finish: 'perolada', second: '#ffd23f', vinyl: 8, wing: 7, rim: 17, rimColor: '#f4f4f6', ride: -3, skirt: 1, lip: 1 } },
+  { id: 'racha', name: 'Racha de Miami', note: 'Prata com lâmina azul e neon.', look: { paint: '#c9ced6', finish: 'metalica', vinyl: 9, wing: 10, rim: 3, rimColor: '#f4f4f6', ride: -4, neon: '#2fd0ff', lip: 4 } },
+  { id: 'rosa', name: 'Pink slip', note: 'Rosa candy, roxo estelar e neon rosa.', look: { paint: '#ef3f93', finish: 'candy', vinyl: 10, wing: 9, rim: 17, rimColor: '#f4f4f6', ride: -4, neon: '#ff3fae', skirt: 1, lip: 1 } },
+  { id: 'bayview', name: 'Underground', note: 'Camaleão, tribal, spinner e tudo de uma vez.', look: { paint: '#1f9ed1', finish: 'camaleao', second: '#7a2cff', vinyl: 0, vinylColor: '#e8f4ff', wing: 8, rim: 18, rimColor: '#f4f4f6', size: 1.06, tire: 0.84, ride: -5, neon: '#4dff6a', skirt: 2, lip: 4, diff: 0, hood: 'ram', glass: 'fume' } },
+  { id: 'canyon', name: 'Canyon', note: 'Preto fosco, garras vermelhas, para-lama parafusado.', look: { paint: '#1a1b1f', finish: 'fosca', vinyl: 1, vinylColor: '#d8202c', wing: 11, flare: 3, rim: 30, rimColor: '#17181c', track: 3, ride: -5, lip: 2, skirt: 6, diff: 1, glass: 'preto' } },
+  { id: 'drift', name: 'Drift de rua', note: 'Branco, rebitado, rodas fundas e cambagem.', look: { paint: '#f2f4f8', finish: 'solida', vinyl: 11, wing: 2, flare: 6, rim: 31, rimColor: '#c9a24a', track: 4, camber: 5, ride: -6, lip: 1, skirt: 0 } },
+  { id: 'pista', name: 'Time attack', note: 'Asa gigante, canards, difusor e pneu slick.', look: { paint: '#f4c20d', finish: 'solida', stripe: 'rali', stripeColor: '#15161a', wing: 11, flare: 9, rim: 46, rimColor: '#17181c', track: 3, ride: -5, lip: 5, skirt: 3, diff: 1, hood: 'grelhas' } },
+  { id: 'muscle', name: 'Quarto de milha', note: 'Faixas largas, blower e traseira alta.', look: { paint: '#15161a', finish: 'solida', stripe: 'dupla', stripeColor: '#c8171d', hood: 'blower', rim: 11, wing: 1, rake: 4, tire: 0.62, size: 1.08 } },
+  { id: 'hotrod', name: 'Hot rod', note: 'Candy vermelho, chamas e rodas de pétala.', look: { paint: '#8a0f18', finish: 'candy', vinyl: 13, rim: 12, rimColor: '#c9ccd3', hood: 'cornetas', ride: -3, tire: 0.64, flare: 13 } },
+  { id: 'rali', name: 'Rali', note: 'Alto, pneu borrachudo, para-lama preto.', look: { paint: '#1b46a8', finish: 'solida', stripe: 'rali', stripeColor: '#f4c20d', wing: 14, flare: 11, rim: 21, rimColor: '#c9a24a', ride: 9, tire: 0.60, size: 1.08, hood: 'tomada' } },
+  { id: 'ostentacao', name: 'Ostentação', note: 'Cromado, rodão e neon azul.', look: { paint: '#dfe6f2', finish: 'cromada', rim: 42, rimColor: '#c9a24a', size: 1.14, tire: 0.88, ride: -2, neon: '#3a5bff', glass: 'preto' } },
+  { id: 'sucata', name: 'Largada no quintal', note: 'Primer, para-lama feito em casa, chapa dobrada.', look: { paint: '#7d848e', finish: 'fosca', wing: 22, flare: 15, rim: 10, rimColor: '#8a5a2b', ride: 3, rake: -2, hood: 'cowl' } }
+];

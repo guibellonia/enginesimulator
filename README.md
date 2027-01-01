@@ -37,6 +37,7 @@ Depois de abrir: clique em **Habilitar áudio**, ligue a **Ignição** e clique 
 | `C` | customizar o interior |
 | `D` | abrir ou fechar o dinamômetro |
 | `T` | abrir ou fechar o cronômetro |
+| `V` | entrar ou sair do street view |
 | `G` | no aparelho aberto: iniciar ou cancelar |
 | `Esc` | cancela a medida; de novo, fecha o aparelho |
 
@@ -60,6 +61,7 @@ padrão. É só conectar e apertar um botão. O rodapé troca os atalhos sozinho
 | `R3` | customizar o interior | |
 | `◄` / `►` | dinamômetro / cronômetro | |
 | `L3` | inicia ou cancela a medida | |
+| direcional `▲` | entra no street view | |
 | direcional ou analógico | | anda na lista |
 
 Ele vibra a cada batida no corte, a cada estouro e na partida. O navegador só libera
@@ -156,6 +158,50 @@ Também contam agora quem dirige, a inércia das rodas e a perda da transmissão
 isso os 402 m ficaram a até 5% dos publicados para os carros de verdade, e o 0 a 100 e o 0 a 200
 a até 14% (fora o 0 a 200 de quem mal chega nessa velocidade). `tools/track-test.mjs` confere
 os 28 que têm número de referência.
+
+### Street view
+
+Uma estrada reta de quatro faixas, vista de lado, em pixel art. Os relógios são os do interior
+escolhido, os pedais são os do painel, e quem move o carro é a mesma física de sempre: o que
+se ouve, o que o ponteiro marca e o que passa na janela são a mesma conta.
+
+| Tecla | Controle | No street view |
+|---|---|---|
+| `↑` `↓` | `▲` `▼` ou analógico | troca de faixa |
+| `W` `S` | `RT` `LT` | acelera e freia |
+| `Q` `E` | `LB` `RB` | marcha (passa para o câmbio manual; `L3` volta ao automático) |
+| `G` | `R3` | garagem |
+| `L` | `◄` `►` | muda de lugar: Arizona, Tóquio ou Rio |
+| `Esc` | `B` | sai |
+
+Na garagem, `LB`/`RB` (ou `Q`/`E`) trocam de categoria, cima e baixo escolhem a linha, os lados
+mudam o valor, `X` volta a categoria ao original e `Y` sorteia.
+
+- **Carro em camadas** (`stack.js`). Só existe o desenho de lado. Dele sai um volume: o perfil dá a
+  altura, e a largura vem de uma receita. Cada altura é uma camada, um pixel acima da anterior, e
+  por isso o carro vira de verdade ao trocar de faixa. Nove ângulos ficam prontos por carro.
+- **Peças** (`kits.js`). Nada tem posição fixa: asa, lip, saia, difusor, para-lama e escape se medem
+  pelas rodas, pela saia, pela tampa e pelo capô de cada carroceria. A ponteira é a da Oficina:
+  trocar na garagem muda o som, e trocar na Oficina muda o desenho.
+- **Pintura** (`paint.js`). O pixel de lataria não guarda cor, só claridade. Cada acabamento é uma
+  tabela de claridade para cor.
+- **Rodas** (`wheel.js`). O borrão é a média do desenho no arco que a roda anda com o obturador
+  aberto. Brilho, pinça e sombra não giram, e é isso que convence.
+- **Suspensão**: só existe aqui. A carroceria sobe e desce em relação às rodas, com a traseira
+  separada, cambagem, roda para fora e o mergulho do freio. Não mexe na física.
+- **Rivais** (`traffic.js`, `style.js`). Cada tipo de carro tem as cores, rodas e peças que combinam
+  com ele, e no máximo uma coisa chamativa. O motor é montado com peças da Oficina, e quem chega
+  perto é ouvido: um segundo sintetizador inteiro toca o motor dele. Andam um pouco abaixo da
+  média do jogador; alguns chamam para um racha de 1000 m, em que aceleram pela própria ficha.
+  Quem vem de fora da tela acende um triângulo na faixa dele.
+- **Lugares** (`scene.js`). Cada camada do fundo anda numa fração da velocidade. De tempos em tempos
+  há um túnel, com eco de concreto no som.
+
+A arte foi gerada por IA e convertida por `tools/street-cars.py`, `street-parts.py` e
+`street-scenes.py`, que acham a grade de pixels, limpam o fundo e põem tudo na mesma escala (48
+pixels por metro). Os originais ficam fora do repositório. Para criar um carro: o desenho de lado,
+verde e com a frente para a direita, entra em `street-cars.py`, e uma linha em `BODIES` e outra em
+`CAR_OF`, em `js/street/data.js`.
 
 ### Interior
 
@@ -592,6 +638,7 @@ node tools/looks-test.mjs                       # marcas, acabamentos e caras de
 node tools/track-test.mjs --ver                 # dinamômetro e tempos de todos os motores, contra os reais
 node tools/shift-test.mjs --ver                 # troca de marcha: giro não dispara e a embreagem acopla logo
 node tools/stututu.mjs vf-skyline-r34           # o stututu contra o da gravação de referência
+node tools/street-test.mjs                      # street view: todas as peças em todos os carros, e os rivais
 ```
 
 `hnr.mjs` é o mais útil: ele trava a rotação, faz média síncrona sobre dezenas de
@@ -634,6 +681,13 @@ js/track/dyno-view.js          tablet do dinamômetro (timer-view.js, o do cron�
 js/track/dyno-skins.js         visuais das telas (timer-skins.js, kit.js)
 js/track/device.js  record.js  moldura, botões, foto e vídeo
 js/track/picker.js             lista de escolha com miniaturas
+js/street/street.js            o modo rua: junta tudo, teclado, controle e quadro a quadro
+js/street/stack.js  kits.js    o carro em camadas e o encaixe das peças
+js/street/paint.js  wheel.js   pintura, vidro, luz; roda com borrão
+js/street/scene.js  ride.js    lugares e túnel; um carro pronto para andar
+js/street/traffic.js style.js  rivais, racha e avisos; como cada um se veste e se prepara
+js/street/garage.js  data.js   garagem da rua; carros, peças e montagens (dados)
+art/  street.css               arte convertida e o estilo do modo rua
 js/engines/traction.js         rodas de tração e aderência de cada carro
 js/engines/layouts.js          famílias (V6, V8, V12, boxer), o ponto de partida de cada arquitetura
 js/engines/schema.js           esquema do perfil, com valores padrão comentados

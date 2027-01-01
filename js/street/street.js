@@ -5,7 +5,7 @@
  */
 import { Shop, Ride } from './ride.js';
 import { Scene, PLACES, LANE, VERGE, ROAD, PAVE, M } from './scene.js';
-import { Traffic, RACE } from './traffic.js';
+import { Traffic } from './traffic.js';
 import { Garage } from './garage.js';
 import { tidyStreet, slim, CAR_OF, TIPS, tipOf } from './data.js';
 import { label, width, write } from './type.js';
@@ -131,6 +131,7 @@ export class Street {
     for (const c of cars) {
       if (c.me) { const px = this.seat, py = this.ly(me.y); this.ride.draw(g, { x: px, y: py, turn: this.turn, pitch: clamp(this.acc * 0.34, -3.2, 3), bounce: Math.round(rough), angle: this.angle, omega: this.v / (this.ride.sets[0].r / M), brake: t.brake, night, shade: S.shade }); const q = this.ride.pipeAt; this.tipNow = { x: q.x - px, y: q.y - py, up: this.ride.kit.pipe.up }; continue; }
       const x = this.sx(c.x * M), y = this.ly(c.y); if (x < -260 || x > BW + 260) continue; c.ride.draw(g, { x, y, turn: c.turn, pitch: clamp(c.a * 0.3, -3, 3), bounce: Math.round(Math.sin(now * 0.039 + c.s) * Math.sin(now * 0.015 + c.s) * Math.min(1, c.sim.v / 30)), angle: c.angle, omega: c.sim.v / (c.ride.sets[0].r / M), brake: c.a < -1.5 ? 1 : 0, night, flash: c.flash > 0 && (c.flash * 8 | 0) % 2 === 0, blink: (c.going || Math.abs(c.lane - c.y) > 0.25) && (now / 190 | 0) % 2 === 0, shade: S.shade });
+      const call = this.traffic.call; if (call && call.r === c) { const t = 'RACHA?', w = width(t), Y = y - c.ride.kit.car.high - 26; label(g, t, x - w / 2, Y, '#ffe08a'); g.fillStyle = '#120c1a'; g.fillRect(Math.round(x - 15), Y + 8, 30, 5); g.fillStyle = '#7dff8a'; g.fillRect(Math.round(x - 14), Y + 9, Math.round(28 * call.sync), 3); }   // enche enquanto os dois andam juntos
       if (this.traffic.race && this.traffic.race.r === c) { const w = width(c.name); label(g, c.name, x - w / 2, y - c.ride.kit.car.high - 22, '#ffe08a'); }
     }
     for (const b of this.bits) this.drawBit(g, b);
@@ -153,7 +154,7 @@ export class Street {
     const q = this.traffic.race, { BW } = this; if (!q) { const s = this.traffic.score; if (s.won + s.lost) { const t = `RACHAS ${s.won} A ${s.lost}`; label(g, t, BW / 2 - width(t) / 2, 46, '#dfe3ee'); } return; }
     if (q.state === 'conta') { const n = String(Math.ceil(q.t)), k = 9; label(g, n, BW / 2 - width(n, k) / 2, 92, '#ffe08a', k); return; } if (q.state !== 'valendo') return; if (q.time < 0.9) label(g, 'JÁ!', BW / 2 - width('JÁ!', 9) / 2, 92, '#7dff8a', 9);
     const w = Math.min(420, BW * 0.5), x = BW / 2 - w / 2, y = 52; g.fillStyle = '#120c1a'; g.fillRect(x - 2, y - 2, w + 4, 7); g.fillStyle = '#5a5f72'; g.fillRect(x, y, w, 3); for (const [v, c, n, dy] of [[q.his, '#ff6a4a', q.r.name, 9], [q.mine, '#7dff8a', 'VOCÊ', -11]]) { const X = Math.round(x + w * clamp(v, 0, 1)); g.fillStyle = '#120c1a'; g.fillRect(X - 3, y - 4, 7, 11); g.fillStyle = c; g.fillRect(X - 2, y - 3, 5, 9); label(g, n, X - width(n) / 2, y + dy, c); }
-    const d = (q.mine - q.his) * RACE, s = `${d >= 0 ? '+' : '-'}${Math.abs(d).toFixed(0)} M`; label(g, s, BW / 2 - width(s, 2) / 2, y + 22, d >= 0 ? '#7dff8a' : '#ff6a4a', 2);
+    const d = q.gap, s = `${d >= 0 ? '+' : '-'}${Math.abs(d).toFixed(0)} M`; label(g, s, BW / 2 - width(s, 2) / 2, y + 22, d >= 0 ? '#7dff8a' : '#ff6a4a', 2);
   }
   talk(g) { const s = this.says[0]; if (!s || this.garage.open) return; const k = 4, w = width(s.title, k), x = this.BW / 2 - w / 2, y = this.BH * 0.24; if (s.s < 0.25 && (s.s * 24 | 0) % 2) return; label(g, s.title, x, y, '#fff3d6', k); if (s.note) label(g, s.note, this.BW / 2 - width(s.note, 2) / 2, y + 32, '#ffd08a', 2); }
 

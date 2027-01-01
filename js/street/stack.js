@@ -100,6 +100,7 @@ export function renderStack(m, yaw, gap = 1) {
           const c = (q * L + x) * 4, K = m.cap; if (!edge && q === PART.blade && K[c + 3]) {   // por cima da lamina: clareia perto, escurece longe, e as duas bordas fecham
             const t = (y - m.mid) / m.hw, f = (0.96 + 0.22 * (x - m.blade[0]) / Math.max(1, m.blade[1] - m.blade[0])) * (0.86 + 0.20 * (t - 0.12) / 0.66), k3 = K[c + 3] === CODE.paint ? 104 / Math.max(1, K[c]) : 1; out[o] = K[c] * f * k3; out[o + 1] = K[c + 1] * f * k3; out[o + 2] = K[c + 2] * f * k3; out[o + 3] = K[c + 3]; continue; }
           if (q === PART.tail && K[c + 3] === CODE.paint) { const u = (m.ramp[1] - x) / Math.max(1, m.ramp[1] - m.ramp[0]), v = u > 0.90 ? 150 : u < 0.06 ? 62 : 84 + 34 * u; if (!edge || d[s] < 70) { out[o] = out[o + 1] = out[o + 2] = v; out[o + 3] = CODE.paint; continue; } }   // ducktail: uma rampa so, que clareia ate a beira de tras
+          if (car.up && q === PART.tip && !edge && !(z < H - 1 && d[s - L * 4 + 3])) { out[o] = 24; out[o + 1] = 20; out[o + 2] = 26; out[o + 3] = 255; continue; }   // cano em pe: por cima so se ve a boca
           if (!edge && K[c + 3]) { out[o] = K[c]; out[o + 1] = K[c + 1]; out[o + 2] = K[c + 2]; out[o + 3] = K[c + 3]; continue; } const i = s;
           const t = (by * L + bx) * 4; if (!q && m.roof[bx] - z < 3 && T[t + 3] === CODE.paint && d[i + 3] !== CODE.lamp) { out[o] = out[o + 1] = out[o + 2] = T[t]; out[o + 3] = CODE.paint; continue; }   // a quina do capo e da coluna leva a cor de cima: sem tracejado
           if (d[i + 3]) { out[o] = d[i]; out[o + 1] = d[i + 1]; out[o + 2] = d[i + 2]; out[o + 3] = d[i + 3]; continue; }
@@ -110,7 +111,7 @@ export function renderStack(m, yaw, gap = 1) {
     }
   }
   /* risco escuro em volta de asa e capo, para nao sumirem na lataria da mesma cor */
-  const own = (k) => who[k] === PART.blade || who[k] === PART.hood || who[k] === PART.post || who[k] === PART.fin; for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const k = y * w + x, o = k * 4; if (!out[o + 3] || own(k) || out[o + 3] === CODE.well) continue; if (own(k - 1) || own(k + 1) || own(k - w) || own(k + w)) { out[o] *= 0.50; out[o + 1] *= 0.50; out[o + 2] *= 0.50; } }
+  const own = (k) => who[k] === PART.blade || who[k] === PART.hood || who[k] === PART.post || who[k] === PART.fin || (car.up && who[k] === PART.tip); for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const k = y * w + x, o = k * 4; if (!out[o + 3] || own(k) || out[o + 3] === CODE.well) continue; if (own(k - 1) || own(k + 1) || own(k - w) || own(k + w)) { out[o] *= 0.50; out[o + 1] *= 0.50; out[o + 2] *= 0.50; } }
   /* onde ficam as rodas, as luzes e a ponteira neste angulo; z conta do chao */
   const put = (x, y, z = 0) => ({ x: (x - cx) * co + y * si + ox, y: oy + (-(x - cx) * si + y * co) * PITCH - z * gap });
   return { w, h, ox, oy, d: out, put, near: m.hw, co };

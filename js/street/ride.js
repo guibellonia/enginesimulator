@@ -5,9 +5,9 @@
  */
 import { buildStack, renderStack, PITCH } from './stack.js';
 import { dress, hex } from './paint.js';
-import { compose, stockRim } from './kits.js';
+import { compose, stockRim, face } from './kits.js';
 import { wheelSet } from './wheel.js';
-import { CAR_OF, BACKWARD } from './data.js';
+import { CAR_OF } from './data.js';
 
 export const TURN = 4, STEP = 0.024;   // quadros de cada lado, e o angulo entre eles
 const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
@@ -22,7 +22,7 @@ export class Shop {
   async open() {
     if (this.parts) return; const json = (f) => fetch(`${ART}${f}.json`).then((r) => r.json()); const [cars, boxes, scenes] = await Promise.all(['cars', 'parts', 'scenes'].map(json)); this.index = cars; this.scenes = scenes;
     const parts = {}; await Promise.all(Object.entries(boxes).map(async ([k, list]) => { const a = await read(`parts/${k}.png`); parts[k] = list.map(([x, y, w, h]) => { const d = new Uint8ClampedArray(w * h * 4); for (let j = 0; j < h; j++) d.set(a.d.subarray(((y + j) * a.w + x) * 4, ((y + j) * a.w + x + w) * 4), j * w * 4); return { w, h, d }; }); }));
-    for (const i of BACKWARD) { const a = parts.asas[i], d = new Uint8ClampedArray(a.d.length); for (let y = 0; y < a.h; y++) for (let x = 0; x < a.w; x++) d.set(a.d.subarray((y * a.w + x) * 4, (y * a.w + x) * 4 + 4), (y * a.w + a.w - 1 - x) * 4); a.d = d; } this.parts = parts;
+    face(parts); this.parts = parts;
   }
   async body(id) {
     if (this.cars[id]) return this.cars[id];

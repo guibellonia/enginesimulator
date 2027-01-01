@@ -86,22 +86,24 @@ export class Traffic {
   step(dt, t) {
     this.t = t; const me = this.me; this.pace += (Math.max(me.v, 0) - this.pace) * (1 - Math.exp(-dt / 5)); this.events = [];
     while (this.list.length < 5 && !this.waiting) { this.waiting = true; this.add(this.list.length < 4).catch((e) => console.warn('[rua] rival nao carregou:', e.message)).finally(() => { this.waiting = false; }); }
-    const race = this.race; if (race) this.runRace(dt, race);
+    const race = this.race;
     for (const r of this.list) {
       const inRace = race && race.r === r, dx = r.x - me.x, seen = this.others(r), lead = this.lead(r, seen), behind = -dx - (me.len + r.len) / 2 < 0 ? dx - (me.len + r.len) / 2 : -1, sameLane = Math.abs(me.y - r.y) < 0.8 || me.lane === r.lane; let want = this.want(r), flat = false;
-      if (inRace) { if (race.state === 'chama' || race.state === 'conta') want = Math.max(6, me.v + clamp((me.x + 1.2 - r.x) * 0.5, -5, 7)); else if (race.state === 'valendo') flat = true; }
+      if (inRace) { if (race.state === 'conta') want = Math.max(6, me.v + clamp((me.x - r.x) * 0.5, -4, 5)); else if (race.state === 'valendo') flat = true; }
+      const called = !!this.call && this.call.r === r; if (called) want = this.call.hold;   // chamou: segura a velocidade e espera
       const blocked = lead && lead.gap < 9 + r.sim.v * (flat ? 1.5 : 1.0) && lead.v < (flat ? r.sim.v + 3 : want - 0.5);
       if (blocked) { const [to, free] = this.best(r, seen); if (to !== null && free > lead.gap + 6) this.plan(r, to, flat ? 0.25 : 0.7); }
       /* o jogador vem rapido por tras: quem e gentil abre passagem, e ninguem freia na cara dele */
-      else if (!inRace && r.kind && sameLane && dx > 0 && behind < 55 && me.v - r.sim.v > 3 && behind / (me.v - r.sim.v) < 5) { const [to] = this.best(r, seen); if (to !== null) this.plan(r, to, 0.5); }
+      else if (!inRace && !called && r.kind && sameLane && dx > 0 && behind < 55 && me.v - r.sim.v > 3 && behind / (me.v - r.sim.v) < 5) { const [to] = this.best(r, seen); if (to !== null) this.plan(r, to, 0.5); }
       this.drive(r, dt, seen, flat); const soft = sameLane && dx > 0 && behind < 30;
       const was = r.sim.v; r.sim.step(dt, want, flat, lead, soft); r.a += ((r.sim.v - was) / Math.max(dt, 1e-3) - r.a) * Math.min(1, dt * 7); r.x += r.sim.v * dt;
-      r.think -= dt; if (r.think < 0 && !inRace) { r.think = 7 + Math.random() * 12; const to = r.lane + (Math.random() < 0.5 ? 1 : -1); if (Math.abs(dx) > 14 && this.room(r, to, seen) > 30) this.plan(r, to); }
+      r.think -= dt; if (r.think < 0 && !inRace && !called) { r.think = 7 + Math.random() * 12; const to = r.lane + (Math.random() < 0.5 ? 1 : -1); if (Math.abs(dx) > 14 && this.room(r, to, seen) > 30) this.plan(r, to); }
       const dy = r.lane - r.y, go = clamp(dy * 3, -1, 1) * 1.7 * dt; r.y += Math.abs(go) > Math.abs(dy) ? dy : go; r.turn += (clamp(dy * 1.6, -1, 1) - r.turn) * Math.min(1, dt * 7); if (Math.abs(r.turn) < 0.02) r.turn = 0;
       if (r.ride) r.angle += r.sim.v / (r.ride.sets[0].r / M) * dt; r.hit = Math.max(0, r.hit - dt); r.flash = Math.max(0, (r.flash || 0) - dt);
-      if (r.ride && !inRace) { this.touch(r, dx); this.invite(r, dx); }
-      const gone = inRace ? false : dx < -48 || dx > 420; if (gone && r.ride) { const i = this.list.indexOf(r); if (Math.random() < 0.55) this.list.splice(i, 1); else { r.dare = !r.heavy && Math.random() < 0.5; this.drop(r, me.v > 6 ? true : Math.random() < 0.3); } }
+      if (r.ride && !inRace) { this.touch(r, dx); this.invite(r, dx, dt); }
+      const gone = inRace ? false : dx < -48 || dx > 420; if (gone && r.ride) { if (called) this.call = null; const i = this.list.indexOf(r); if (Math.random() < 0.55) this.list.splice(i, 1); else { r.dare = !r.heavy && Math.random() < 0.5; this.drop(r, me.v > 6 ? true : Math.random() < 0.3); } }
     }
+    if (race && this.race === race) this.runRace(dt, race);   // depois que todos andaram: o placar e a distancia deste quadro
     this.sound();
   }
 
@@ -114,16 +116,32 @@ export class Traffic {
     this.events.push({ kind: 'bateu', r, keep, force: clamp(closing / 14, 0.25, 1) }); if (dx > 0) { r.sim.v += closing * 0.45; const [to] = this.best(r, this.others(r)); if (to !== null) { r.going = null; r.from = r.lane; r.lane = to; r.rest = 2; } } else r.sim.v = Math.max(4, me.v - 3);
   }
 
-  /* ---- racha ---- */
-  invite(r, dx) {
-    const me = this.me; if (this.race || !r.dare || me.v < 11 || Math.abs(dx) > 3.4 || this.quiet > this.t) return; r.dare = false; r.flash = 1.2;
-    this.race = { r, state: 'chama', t: 2.1, from: 0, mine: 0, his: 0 }; this.say(`${r.name} quer racha`, `${r.base.car}, ${r.label}. ${RACE} metros`); this.audio.blip(520, 120); setTimeout(() => this.audio.blip(660, 160), 150);
+  /* ---- racha ----
+     Ninguem e puxado para um racha so por passar perto. Quem quer pisca o farol e segura a velocidade; vale
+     se o jogador emparelhar, na mesma velocidade, por um instante. Passou direto, o convite acaba. */
+  invite(r, dx, dt) {
+    const me = this.me, c = this.call;
+    if (!c) {
+      if (this.race || !r.dare || me.v < 11 || this.quiet > this.t || Math.abs(dx) > 13) return; this.call = { r, hold: Math.max(11, r.sim.v), sync: 0, t: 0 }; r.flash = 0.9;
+      if (Math.abs(me.v - r.sim.v) < 16) { this.say(`${r.name} quer racha`, 'Emparelhe na mesma velocidade', 2.4); this.audio.blip(520, 90, 0.07); } return;
+    }
+    if (c.r !== r) return; const was = c.t; c.t += dt; if (Math.floor(c.t / 1.7) !== Math.floor(was / 1.7)) r.flash = 0.45;
+    const beside = Math.abs(dx) < 2.8 && Math.abs(me.v - r.sim.v) < 2.8 && Math.abs(me.y - r.y) > 0.7; c.sync = clamp(c.sync + (beside ? dt / 1.3 : -dt / 0.6), 0, 1);
+    if (c.sync >= 1) { this.call = null; r.dare = false; this.race = { r, state: 'conta', t: 3, n: 4, mine: 0, his: 0, gap: 0 }; this.say(`${r.name} topou`, `${r.base.car}, ${r.label}. ${RACE} metros`, 2.6); return; }
+    if (Math.abs(dx) > 18 || c.t > 30 || me.v < 9) { this.call = null; r.dare = false; this.quiet = this.t + 5; }
   }
+  /** a chegada e uma linha so para os dois, 1000 m a frente de quem largou na ponta: quem esta atras tem mais chao */
   runRace(dt, q) {
-    const me = this.me, r = q.r; q.t -= dt;
-    if (q.state === 'chama' && q.t <= 0) { q.state = 'conta'; q.t = 3; q.n = 4; }
-    if (q.state === 'conta') { const n = Math.ceil(q.t); if (n !== q.n && n > 0) { q.n = n; this.audio.blip(440, 130); } if (me.v < 6) { this.end(null, 'Racha cancelado', 'Você parou'); return; } if (q.t <= 0) { q.state = 'valendo'; q.from = Math.max(me.x, r.x); q.t = 0; q.a = me.x; q.b = r.x; r.sim.gear = r.sim.fit(true); r.sim.v = me.v; this.audio.blip(880, 420); } }
-    if (q.state === 'valendo') { q.mine = (me.x - q.a) / RACE; q.his = (r.x - q.b) / RACE; q.time = (q.time || 0) + dt; if (q.mine >= 1 || q.his >= 1) this.end(q.mine >= q.his, q.mine >= q.his ? 'Você venceu' : `${r.name} venceu`, `Diferença de ${Math.abs((q.mine - q.his) * RACE).toFixed(0)} metros, em ${q.time.toFixed(1).replace('.', ',')} s`); else if (me.v < 4 && q.time > 4) this.end(false, `${r.name} venceu`, 'Você desistiu'); }
+    const me = this.me, r = q.r; q.t -= dt; q.gap = me.x - r.x;
+    if (q.state === 'conta') {
+      const n = Math.ceil(q.t); if (n !== q.n && n > 0) { q.n = n; this.audio.blip(440, 130); }
+      if (me.v < 6) { this.end(null, 'Racha cancelado', 'Você parou'); return; } if (q.gap > 9) { this.end(null, 'Racha cancelado', 'Você queimou a largada'); return; } if (q.gap < -9) { this.end(null, 'Racha cancelado', 'Você ficou para trás'); return; }
+      if (q.t <= 0) { q.state = 'valendo'; q.time = 0; q.finish = Math.max(me.x, r.x) + RACE; r.sim.gear = r.sim.fit(true); this.audio.blip(880, 420); }
+    }
+    if (q.state !== 'valendo') return; const left = (x) => 1 - (q.finish - x) / RACE; q.mine = left(me.x); q.his = left(r.x); q.time += dt; const won = q.gap >= 0, lead = `${Math.abs(q.gap).toFixed(0)} metros`;
+    if (me.x >= q.finish || r.x >= q.finish) this.end(won, won ? 'Você venceu' : `${r.name} venceu`, `Diferença de ${lead}, em ${q.time.toFixed(1).replace('.', ',')} s`);
+    else if (Math.abs(q.gap) > 220) this.end(won, won ? 'Você venceu' : `${r.name} venceu`, won ? `${r.name} ficou ${lead} para trás` : `Você ficou ${lead} para trás`);
+    else if (me.v < 4 && q.time > 4) this.end(false, `${r.name} venceu`, 'Você desistiu');
   }
   end(won, title, note) {
     const r = this.race.r; this.race = null; this.quiet = this.t + 14; r.k = won ? 0.72 : 0.95; if (won !== null) { this.score[won ? 'won' : 'lost']++; try { localStorage.setItem('rua-placar', JSON.stringify(this.score)); } catch (_) { /* sem armazenamento */ } this.audio.blip(won ? 784 : 262, 180); setTimeout(() => this.audio.blip(won ? 1046 : 196, 380), 190); }
@@ -143,6 +161,6 @@ export class Traffic {
     const r = this.race ? this.race.r : this.nearest, near = r && r.ride && Math.abs(r.x - this.me.x) < 46; if (!this.audio.ready) return; this.voice = this.voice || this.audio.rivalVoice();
     if (!near) { this.voice.hush(); return; } this.voice.play(r.p, r.id); this.voice.set({ speed: r.sim.v, gear: r.sim.gear, throttle: r.sim.throttle, dist: r.x - this.me.x });
   }
-  silence() { if (this.voice) { this.voice.close(); this.voice = null; } this.race = null; }
+  silence() { if (this.voice) { this.voice.close(); this.voice = null; } this.race = this.call = null; }
   relight(light) { this.light = light; for (const r of this.list) if (r.ride) r.ride.wear(r.look, r.tip, light); }
 }

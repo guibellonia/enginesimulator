@@ -5,7 +5,7 @@
  */
 import { CODE, PART } from './stack.js';
 import { hex } from './paint.js';
-import { BODIES, TINTED, WING_KIND, FLARE_PUFF } from './data.js';
+import { BODIES, TINTED, WING_KIND, FLARE_PUFF, BACKWARD } from './data.js';
 
 const isPaint = (r, g, b) => g - Math.max(r, b) > 14, LUM = (r, g, b) => r * 0.3 + g * 0.59 + b * 0.11;
 const ML = 18, MR = 14, MT = 52;   // folga para asa, blower, lip e ponteira
@@ -48,6 +48,11 @@ function archOf(im) {
   return { r, cx, cy: top + r };
 }
 
+/** vira para a direita as pecas que vieram com a frente para a esquerda */
+export function face(parts) {
+  for (const [k, list] of Object.entries(BACKWARD)) for (const i of list) { const a = parts[k][i], d = new Uint8ClampedArray(a.d.length); for (let y = 0; y < a.h; y++) for (let x = 0; x < a.w; x++) d.set(a.d.subarray((y * a.w + x) * 4, (y * a.w + x) * 4 + 4), (y * a.w + a.w - 1 - x) * 4); a.d = d; }
+  return parts;
+}
 /** parts: { asas, arcos, aero, escapes, vinis } -> listas de { w, h, d } */
 export function compose(src, id, look, parts, tip) {
   const meta = BODIES[id], W = src.w + ML + MR, H = src.h + MT, d = new Uint8ClampedArray(W * H * 4), p = new Uint8Array(W * H), b = new Uint8Array(W * H);   // b: ha lataria atras desta peca
@@ -80,12 +85,13 @@ export function compose(src, id, look, parts, tip) {
   const E = tip !== null && tip !== undefined && parts.escapes[tip]; let pipe = { x: tail - 1, z: rear + 4, part: 'stock' };
   /* a boca do escape de fabrica: o metal claro la embaixo, na ponta de tras */
   { let n = 0, sz = 0, left = 999; for (let x = tail; x < tail + 13; x++) for (let z = 2; z < src.h * 0.32; z++) { const i = at(x, z); if (d[i + 3] === 255 && d[i] + d[i + 1] + d[i + 2] > 230 && Math.abs(d[i] - d[i + 2]) < 50) { n++; sz += z; left = Math.min(left, x); } } if (n > 5) pipe = { x: left, z: sz / n, part: 'stock' }; }
+  const sideways = E && tip >= 11 && tip <= 15;
   if (E) {
-    const sideways = tip >= 11 && tip <= 15, up = tip === 16 || tip === 17 || tip === 18;
-    if (!sideways) for (let z = 2; z < src.h * 0.32; z++) { let first = -1; for (let x = tail; x < tail + 26; x++) if (has(x, z) && d[at(x, z) + 3] === CODE.paint) { first = x; break; } for (let x = tail; x < tail + 13; x++) { const i = at(x, z); if (d[i + 3] === 255 && d[i] + d[i + 1] + d[i + 2] > 190 && Math.abs(d[i] - d[i + 2]) < 40 && (first < 0 || x < first)) d[i + 3] = 0; } }   // a ponteira de fabrica sai
-    if (tip === 13 || tip === 14) { const w = (fx - fr) - (bx + br) - 6, im = resize(E, w, E.h * 0.32); put(im, bx + br + 3, Math.max(1, side - 3), PART.side); pipe = { x: bx + br + 3, z: side, part: 'side' }; }
-    else if (sideways) { const k = tip === 15 ? 0.44 : 0.34, im = resize(E, E.w * k, E.h * k), x = tip === 15 ? fx - fr - im.w - 3 : bx + br + 5; put(im, x, Math.max(1, side - (tip === 15 ? 0 : 3)), PART.side); pipe = { x, z: side + (tip === 15 ? im.h : 2), part: 'side', up: tip === 15 }; }
-    else if (up) { const k = meta.truck ? 0.95 : tip === 16 ? 0.34 : 0.46, im = resize(E, E.w * k, E.h * k), x = meta.truck ? tail + src.w * (id === 'scania-v8' ? 0.50 : 0.56) : tip === 16 ? tail + src.w * (meta.mid ? 0.22 : 0.10) : tail + src.w * 0.70, z = Math.max(4, Math.min(top(Math.round(x + 2)), top(Math.round(x + im.w - 2))) - 3); put(im, x, z, PART.tip, true); pipe = { x: x + 3, z: z + im.h, part: 'up', up: true }; }
+    const up = tip === 16 || tip === 17 || tip === 18;
+    for (let z = 2; z < src.h * 0.32; z++) { let first = -1; for (let x = tail; x < tail + 26; x++) if (has(x, z) && d[at(x, z) + 3] === CODE.paint) { first = x; break; } for (let x = tail; x < tail + 13; x++) { const i = at(x, z); if (d[i + 3] === 255 && d[i] + d[i + 1] + d[i + 2] > 190 && Math.abs(d[i] - d[i + 2]) < 40 && (first < 0 || x < first)) d[i + 3] = 0; } }   // a ponteira de fabrica sai
+    if (sideways) ;   // o lateral entra depois da saia e do para-lama, que senao o cobrem
+    else if (up) { const k = meta.truck ? 0.95 : tip === 16 ? 0.34 : 0.46, im = resize(E, E.w * k, E.h * k), x = meta.truck ? tail + src.w * (id === 'scania-v8' ? 0.50 : 0.56) : tip === 16 ? (meta.mid ? tail + src.w * (meta.back === 'grelha' ? 0.22 : 0.13) : Math.min(end - im.w - 14, tail + src.w * 0.765 + (HOOD[look.hood] ? 12 : -im.w / 2))) : tail + src.w * 0.70,   // por cima do motor: no capo, ou atras em quem o tem atras
+       z = Math.max(4, Math.min(top(Math.round(x + 2)), top(Math.round(x + im.w - 2))) - 3); put(im, x, z, PART.tip, true); pipe = { x: x + 3, z: z + im.h, part: 'up', up: true }; }
     else { const k = tip === 19 ? 0.36 : 0.30, im = resize(E, E.w * k, E.h * k), x = tail - Math.min(6, im.w * 0.40), z = Math.max(1, rear + 2); put(im, x, z, PART.tip, true); pipe = { x, z: z + im.h * (tip === 19 ? 0.85 : 0.5), part: 'rear' }; }
   }
 
@@ -94,7 +100,7 @@ export function compose(src, id, look, parts, tip) {
      e o vao entre eles deixa ver a tampa. `rows` e a espessura da lamina quando tudo tem a mesma cor */
   const split = (im, kind, rows, x0, z0) => { const P1 = { w: im.w, h: im.h, d: new Uint8ClampedArray(im.d.length) }, P2 = { ...P1, d: new Uint8ClampedArray(im.d.length) }; for (let x = 0; x < im.w; x++) { let n = 0, off = false; for (let y = 0; y < im.h; y++) { const i = (y * im.w + x) * 4, c = im.d[i + 3]; if (!c) { off = n > 0; continue; } n++; const blade = kind === 'cor' ? c === CODE.paint : !off && n <= rows; (blade ? P1 : P2).d.set(im.d.subarray(i, i + 4), i); } } put(P2, x0, z0, PART.post, true); put(P1, x0, z0, PART.blade, true); };
   if (typeof look.wing === 'number' && parts.asas[look.wing]) {
-    const A = parts.asas[look.wing], kind = WING_KIND[look.wing] || 'topo', big = meta.truck ? 1.3 : 1, flat = kind === 'deitada' || kind === 'barbatana', im = resize(A, A.w * (flat ? 0.36 : 0.34) * big, A.h * (flat ? 0.34 : 0.46) * big), c = meta.hatch ? tail + meta.hatch + im.w * 0.36 : meta.truck ? fx : tail + 2 + im.w / 2, x0 = Math.max(0, Math.round(c - im.w / 2)); let base = 999;
+    const A = parts.asas[look.wing], kind = WING_KIND[look.wing] || 'topo', big = meta.truck ? 1.3 : 1, flat = kind === 'deitada' || kind === 'barbatana', fin = kind === 'barbatana' ? 1.45 : 1, im = resize(A, A.w * (flat ? 0.36 : 0.34) * big * fin, A.h * (flat ? 0.34 : 0.46) * big * fin), c = meta.hatch ? tail + meta.hatch + im.w * 0.36 : meta.truck ? fx : tail + 2 + im.w / 2, x0 = Math.max(0, Math.round(c - im.w / 2)); let base = 999;
     if (flat) for (let i = 0; i < im.d.length; i += 4) if (im.d[i + 3] === CODE.paint && im.d[i] < 72) im.d.fill(90, i, i + 3); else if (im.d[i + 3] === 255 && im.d[i] + im.d[i + 1] + im.d[i + 2] < 130) { im.d.fill(90, i, i + 3); im.d[i + 3] = CODE.paint; }   // sem o contorno de dentro: a rampa ficava pontilhada
     if (flat) lay(im, x0, kind === 'barbatana' ? PART.fin : PART.tail); else { const hs = []; for (let x = x0 + im.w * 0.25 | 0; x < x0 + im.w * 0.9; x++) if (top(x) > 20) hs.push(top(x)); hs.sort((a, b) => a - b); if (hs.length) { base = hs[hs.length >> 1]; split(im, kind, 4, x0, base - 1); } }   // apoia na altura da tampa, e nao na lanterna
   } else if (look.wing === 'original' && meta.cut) {   // a de fabrica ja esta no desenho: so se separa
@@ -139,6 +145,13 @@ export function compose(src, id, look, parts, tip) {
     }
   }
 
+  /* ---- escape lateral: por fora de tudo, na soleira ---- */
+  if (sideways) {
+    const big = meta.truck ? 1.7 : 1, gap = look.flare === null ? 4 : 8, x0 = bx + br + gap, room = fx - fr - gap - x0, long = tip === 13, k = { 11: 0.50, 12: 0.42, 14: 0.44, 15: 0.44 }[tip] * big;
+    const im = long ? resize(E, room, E.h * 0.38 * big) : resize(E, E.w * k, E.h * k), x = tip === 15 ? fx - fr - gap - im.w : x0, z = Math.max(1, side - (tip === 15 ? 0 : 1)); put(im, x, z, PART.side);
+    pipe = tip === 15 ? { x: x + im.w * 0.45, z: z + im.h, part: 'side', up: true } : { x, z: z + im.h * (tip === 12 ? 0.15 : 0.45), part: 'side' };
+  }
+
   /* ---- faixas e vinil: so em cima da lataria ---- */
   const tinge = (i, c) => { const t = d[i] / 100, f = Math.min(1.3, 0.34 + 0.70 * t); d[i] = c[0] * f; d[i + 1] = c[1] * f; d[i + 2] = c[2] * f; d[i + 3] = 255; };
   let belt = H; for (let x = tail + src.w * 0.35 | 0; x < tail + src.w * 0.62; x++) for (let z = src.h * 0.42 | 0; z < src.h; z++) if (d[at(x, z) + 3] === CODE.glass) { belt = Math.min(belt, z); break; } if (belt === H) belt = src.h * 0.6;
@@ -160,7 +173,7 @@ export function compose(src, id, look, parts, tip) {
   /* luzes, para o brilho de noite e o do freio */
   const spot = (code, a, b) => { let n = 0, sx = 0, sz = 0; for (let x = a | 0; x < b; x++) for (let z = 0; z < src.h; z++) if (d[at(x, z) + 3] === code) { n++; sx += x; sz += z; } return n > 2 ? { x: sx / n, z: sz / n } : null; };
   const lamps = { tail: spot(CODE.lamp, tail, tail + src.w * 0.2) || { x: tail + 4, z: src.h * 0.52 }, head: spot(CODE.lamp, tail + src.w * 0.8, end + 1) || { x: end - 7, z: src.h * 0.44 } };
-  return { art: { w: W, h: H, d, p, b }, car: { wheels, wide: meta.wide, ox: tail, len: src.w, high: src.h, boxy: !!meta.boxy, stripe, puff, front: meta.front, back: meta.back, hatch: meta.hatch }, lamps, pipe, clear: Math.min(rear, side, nose) };
+  return { art: { w: W, h: H, d, p, b }, car: { wheels, wide: meta.wide, ox: tail, len: src.w, high: src.h, boxy: !!meta.boxy, stripe, puff, front: meta.front, back: meta.back, hatch: meta.hatch, up: pipe.part === 'up' }, lamps, pipe, clear: Math.min(rear, side, nose) };
 }
 
 /** a roda de fabrica, recortada do proprio desenho. O centro e o do aro, medido pela borda clara dele:

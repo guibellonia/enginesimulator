@@ -4,12 +4,20 @@
  *   - todo motor tem carro, e toda carroceria tem desenho;
  *   - os rivais: preparo valido, e um quilometro de racha em tempo plausivel.
  *
- *   node tools/street-test.mjs
+ *   node tools/street-test.mjs            tudo, com as partes em paralelo
+ *   node tools/street-test.mjs transito   uma parte so: pecas, rivais, transito ou racha
  */
-import fs from 'fs'; import zlib from 'zlib';
+import fs from 'fs'; import zlib from 'zlib'; import { spawn } from 'child_process'; import { fileURLToPath } from 'url';
+const ONLY = process.argv[2], [SLICE, SLICES] = (process.argv[3] || '0/1').split('/').map(Number), on = (part) => ONLY === part;
+if (!ONLY) {
+  const jobs = [['pecas', '0/3'], ['pecas', '1/3'], ['pecas', '2/3'], ['rivais'], ['transito'], ['racha']];
+  const codes = await Promise.all(jobs.map((a) => new Promise((ok) => { const c = spawn(process.execPath, [fileURLToPath(import.meta.url), ...a]); let t = ''; c.stdout.on('data', (d) => { t += d; }); c.stderr.on('data', (d) => { t += d; }); c.on('close', (code) => { console.log(`[${a.join(' ')}] ${t.trim()}`); ok(code); }); })));
+  const fail = codes.filter((c) => c !== 0).length; console.log(fail ? `${fail} partes com problema` : 'tudo certo'); process.exit(fail ? 1 : 0);
+}
+if (!['pecas', 'rivais', 'transito', 'racha'].includes(ONLY)) { console.log(`parte desconhecida: ${ONLY}`); process.exit(1); }
 import { ENGINE_PROFILES } from '../js/engines/index.js';
-import { compose, stockRim } from '../js/street/kits.js';
-import { buildStack, renderStack } from '../js/street/stack.js';
+import { compose, stockRim, face } from '../js/street/kits.js';
+import { PART, buildStack, renderStack } from '../js/street/stack.js';
 import { dress } from '../js/street/paint.js';
 import { BODIES, CAR_OF, STOCK, LIVERIES, WINGS, FLARES, LIPS, SKIRTS, DIFFS, HOODS, RIMS, VINYLS, STRIPES, TIPS } from '../js/street/data.js';
 import { outfit, tuneUp, kindOf } from '../js/street/style.js';
@@ -25,26 +33,30 @@ function png(file) {
 const json = (f) => JSON.parse(fs.readFileSync(new URL(`../art/${f}.json`, import.meta.url))), cars = json('cars'), boxes = json('parts'), bad = [], parts = {};
 for (const [k, list] of Object.entries(boxes)) { const a = png(`parts/${k}.png`); parts[k] = list.map(([x, y, w, h]) => { const d = new Uint8ClampedArray(w * h * 4); for (let j = 0; j < h; j++) d.set(a.d.subarray(((y + j) * a.w + x) * 4, ((y + j) * a.w + x + w) * 4), j * w * 4); return { w, h, d }; }); }
 for (const [k, n, names] of [['asas', 24, WINGS], ['arcos', 16, FLARES], ['aero', 20, [...LIPS, ...SKIRTS, ...DIFFS]], ['rodas', 48, RIMS], ['vinis', 16, VINYLS], ['escapes', 20, null]]) if (parts[k].length !== n || (names && names.length !== n)) bad.push(`${k}: ${parts[k].length} desenhos e ${names && names.length} nomes, esperava ${n}`);
+face(parts);
 for (const p of ENGINE_PROFILES) if (!CAR_OF[p.id] || !BODIES[CAR_OF[p.id][0]]) bad.push(`motor sem carro: ${p.id}`);
 
 let fits = 0; const light = { id: 't', tint: [1, 1, 1], ink: [20, 14, 26] };
-for (const id of Object.keys(BODIES)) {
+if (on('pecas')) for (const id of Object.keys(BODIES).filter((_, i) => i % SLICES === SLICE)) {
   if (!cars[id]) { bad.push(`sem desenho: ${id}`); continue; } const im = png(`cars/${id}.png`), rs = cars[id].wheels, src = { ...im, wheels: rs.map(([x, r]) => [x, Math.min(r, Math.min(...rs.map((q) => q[1])) * 1.07)]) }; if (rs.length !== 2) bad.push(`${id}: ${rs.length} rodas`); stockRim(src);
   const bare = compose(src, id, STOCK, parts, null), truck = BODIES[id].truck; if (bare.clear > (BODIES[id].boxy ? 24 : 14) || bare.clear < 1) bad.push(`${id}: altura do chao estranha (${bare.clear})`);
   const diff = (k) => { let n = 0; for (let i = 0; i < k.art.d.length; i += 4) if (k.art.d[i] !== bare.art.d[i] || k.art.d[i + 3] !== bare.art.d[i + 3]) n++; return n; };
   const t = [...WINGS.map((_, i) => [{ wing: i }, i ? 10 : 5]), ...FLARES.map((_, i) => [{ flare: i }, 40]), ...LIPS.map((_, i) => [{ lip: i }, 20]), ...SKIRTS.map((_, i) => [{ skirt: i }, 60]), ...DIFFS.map((_, i) => [{ diff: i }, 20]), ...(truck ? [] : HOODS.map((h) => [{ hood: h.id }, 8])), ...VINYLS.map((_, i) => [{ vinyl: i }, truck ? 80 : 300]), ...(truck ? [] : ['lateral', 'rali', 'abelha'].map((s) => [{ stripe: s }, 30]))];   // o 1113 quase nao tem lataria: a carroceria e de madeira
   for (const [look, min] of t) { try { const n = diff(compose(src, id, { ...STOCK, ...look }, parts, null)); fits++; if (n < min) bad.push(`${id}: ${JSON.stringify(look)} quase nao aparece (${n} pixels)`); } catch (e) { bad.push(`${id}: ${JSON.stringify(look)} quebrou: ${e.message}`); } }
   for (const tip of [...Object.values(TIPS), 12]) { try { const k = compose(src, id, STOCK, parts, tip); fits++; if (diff(k) < 8) bad.push(`${id}: ponteira ${tip} nao aparece`); if (!Number.isFinite(k.pipe.x + k.pipe.z)) bad.push(`${id}: ponteira ${tip} sem saida`); } catch (e) { bad.push(`${id}: ponteira ${tip} quebrou: ${e.message}`); } }
+  /* escape lateral: a saia e o para-lama nao podem esconder. Saida por cima: em cima do motor */
+  for (const [name, tip] of Object.entries({ ...TIPS, lateral: 12 })) if (tip >= 11 && tip <= 15) for (const [skirt, flare] of [[null, null], [1, 2], [3, 3], [6, 5]]) { const k = compose(src, id, { ...STOCK, skirt, flare }, parts, tip), n = k.art.p.reduce((a, v) => a + (v === PART.side), 0); fits++; if (n < 60) bad.push(`${id}: ${name} escondido com saia ${skirt} e para-lama ${flare} (${n} pixels)`); }
+  if (!truck) for (const hood of [null, 'x']) { const k = compose(src, id, { ...STOCK, hood: hood && HOODS.find((h) => h.id && h.id !== 'original')?.id }, parts, TIPS.topo), at = (k.pipe.x - k.car.ox) / k.car.len; fits++; if (BODIES[id].mid ? at > 0.45 : at < 0.60) bad.push(`${id}: saida por cima longe do motor (${at.toFixed(2)})`); }
   for (const l of LIVERIES) { const k = compose(src, id, { ...STOCK, ...l.look }, parts, 0), f = renderStack(buildStack(k.art, k.car), 0.06), out = dress(f, { ...STOCK, ...l.look }, light); let n = 0; for (let i = 3; i < out.front.length; i += 4) if (out.front[i]) n++; fits++; if (n < src.w * src.h * 0.45) bad.push(`${id}: ${l.name} saiu quase vazio`); }
 }
 
 /* rivais */
 globalThis.localStorage = { getItem: () => null, setItem() {} }; const { Sim, RACE } = await import('../js/street/traffic.js').catch((e) => { bad.push(`traffic.js nao abre fora do navegador: ${e.message}`); return {}; }); const times = [];
-if (Sim) for (const p of ENGINE_PROFILES) for (let n = 0; n < 4; n++) {
+if (Sim && on('rivais')) for (const p of ENGINE_PROFILES) for (let n = 0; n < 4; n++) {
   const look = outfit(p.id, n > 1), { setup, profile } = tuneUp(p); if (!look.paint || (look.vinyl !== null && look.stripe)) bad.push(`${p.id}: rival com vinil e faixa juntos`); const s = new Sim(profile); s.v = 60 / 3.6; s.gear = s.fit(true); let x = 0, t = 0; while (x < RACE && t < 120) { s.step(1 / 60, 0, true); x += s.v / 60; t += 1 / 60; } times.push([t, p.id, s.v * 3.6]); const lim = kindOf(p.id) === 'pesado' ? 90 : 40; if (!(t > 11 && t < lim)) bad.push(`${p.id} ${JSON.stringify(setup)}: ${RACE} m em ${t.toFixed(1)} s`);
 }
 /* transito: um jogador que nao faz besteira (mantem distancia, as vezes troca de faixa ou freia) nao pode ser atingido */
-if (Sim) {
+if (Sim && on('transito')) {
   const { Traffic } = await import('../js/street/traffic.js'), tally = { atras: 0, lado: 0, frente: 0 }, MIN = 12; let near = 0, passed = 0, steps = 0;
   for (const [name, speed] of [['passeio', 24], ['rapido', 50], ['parando', 30]]) {
     const me = { x: 0, y: 2, lane: 2, v: speed, len: 4.5, profile: () => ENGINE_PROFILES[(Math.random() * 46) | 0], nudge() {} }, audio = { ready: false, blip() {} }, T = new Traffic({ shop: null, engines: ENGINE_PROFILES, audio, me, say() {}, build: async () => ({ kit: { car: { len: 216 } }, sets: [{ r: 17 }], wear() {} }) });
@@ -59,5 +71,16 @@ if (Sim) {
   }
   console.log(`transito: ${MIN * 3} minutos, batidas por tras ${tally.atras}, de lado ${tally.lado}, na frente ${tally.frente}; ${passed} ultrapassagens, ${(near / steps).toFixed(2)} carros a menos de 20 m`); if (passed < 60) bad.push('o teste de transito nao encontrou transito'); if (tally.atras + tally.lado + tally.frente > 2) bad.push('os rivais ainda batem no jogador');
 }
+/* racha: so com os dois emparelhados, e com uma chegada so */
+if (Sim && on('racha')) {
+  const { Traffic } = await import('../js/street/traffic.js'), P = ENGINE_PROFILES.find((p) => p.id === '2jz-gte'), W = ENGINE_PROFILES.find((p) => p.id === 'gm-vectra-8v'), dt = 1 / 60;
+  const stage = (v, dx) => { const me = { x: 0, y: 2, lane: 2, v, len: 4.5, profile: () => P, nudge() {} }, log = [], T = new Traffic({ shop: null, engines: ENGINE_PROFILES, audio: { ready: false, blip() {} }, me, say: (t, n) => log.push(`${t}: ${n}`), build: async () => null }); T.waiting = true; const r = { id: 1, base: W, p: W, label: 'motor original', name: 'Teste', sim: new Sim(W), k: 0.8, s: 1, dare: true, lane: 1, y: 1, x: dx, turn: 0, a: 0, angle: 0, think: 999, hit: 0, len: 4.5, ride: { sets: [{ r: 17 }] } }; r.sim.v = 30; r.sim.gear = r.sim.fit(false); T.list = [r]; T.silence(); return { me, T, r, log, t: 0, run(s, f) { for (let n = 0; n < s * 60 && !(f && f()); n++) { this.t += dt; me.x += me.v * dt; T.step(dt, this.t); } } }; };
+  let a = stage(42, 25); a.run(6); if (a.T.race) bad.push('racha: comecou so de passar perto'); if (a.T.call) bad.push('racha: o convite nao acabou depois de passar');
+  a = stage(30, 9); a.run(6, () => a.T.race); if (a.T.race) bad.push('racha: comecou com o outro 9 m a frente');
+  a = stage(30, 1); a.run(4, () => a.T.race); if (!a.T.race) bad.push('racha: nao comecou com os dois emparelhados'); else {
+    a.run(4, () => a.T.race && a.T.race.state === 'valendo'); const q = a.T.race; if (!q || q.state !== 'valendo') bad.push('racha: nao largou'); else { const from = Math.max(a.me.x, a.r.x), g0 = q.gap; a.me.v = 42; a.run(3); if (Math.abs((q.mine - q.his) * 1000 - (a.me.x - a.r.x)) > 0.5) bad.push('racha: o placar nao bate com a distancia real'); if (q.gap < g0 + 5) bad.push('racha: a diferenca nao cresceu'); a.run(60, () => !a.T.race); const end = a.log.at(-1); if (!/^Você venceu/.test(end)) bad.push(`racha: quem estava na frente perdeu (${end})`); if (a.me.x - from < 300) bad.push('racha: acabou cedo demais'); console.log(`racha: ${a.log.join(' / ')}`); }
+  }
+  a = stage(30, 1); a.run(4, () => a.T.race); a.me.v = 48; a.run(3, () => !a.T.race || a.T.race.state === 'valendo'); if (a.T.race) bad.push('racha: largou com o jogador ja disparado');
+}
 times.sort((a, b) => a[0] - b[0]); if (times.length) console.log(`rivais: o mais rapido ${times[0][1]} em ${times[0][0].toFixed(1)} s a ${times[0][2].toFixed(0)} km/h, o mais lento ${times.at(-1)[1]} em ${times.at(-1)[0].toFixed(1)} s`);
-if (bad.length) { console.log(bad.slice(0, 40).join('\n')); console.log(`${bad.length} problemas`); process.exit(1); } console.log(`tudo certo: ${fits} montagens em ${Object.keys(BODIES).length} carros, ${times.length} rivais`);
+if (bad.length) { console.log(bad.slice(0, 40).join('\n')); console.log(`${bad.length} problemas`); process.exit(1); } console.log(`certo${on('pecas') ? `: ${fits} montagens` : on('rivais') ? `: ${times.length} rivais` : ''}`);

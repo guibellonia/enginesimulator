@@ -194,8 +194,9 @@ mudam o valor, `X` volta a categoria ao original e `Y` sorteia.
   com ele, e no máximo uma coisa chamativa. O motor é montado com peças da Oficina, e quem chega
   perto é ouvido: um segundo sintetizador inteiro toca o motor dele. Andam um pouco abaixo da
   média do jogador e dirigem de verdade: guardam distância (modelo IDM), olham quem vem atrás, dão
-  seta, só mudam de faixa se couber e desistem se alguém entrar. Alguns chamam para um racha de
-  1000 m, em que aceleram pela própria ficha. Quem vem de fora da tela acende um triângulo na
+  seta, só mudam de faixa se couber e desistem se alguém entrar. Alguns piscam o farol querendo
+  racha: só começa se o jogador emparelhar na mesma velocidade. São 1000 m até uma chegada só para
+  os dois, e cada um acelera pela própria ficha. Quem vem de fora da tela acende um triângulo na
   faixa dele. `tools/street-test.mjs` simula 36 minutos de trânsito e reprova se eles baterem.
 - **Lugares** (`scene.js`). Cada camada do fundo anda numa fração da velocidade. De tempos em tempos
   há um túnel, com eco de concreto no som.

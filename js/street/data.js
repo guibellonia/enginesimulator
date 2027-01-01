@@ -66,8 +66,9 @@ export const WINGS = ['Lip discreto', 'Ducktail', 'Ducktail alto', 'De fábrica 
 export const WING_KIND = ['deitada', 'deitada', 'deitada', 'topo', 'topo', 'topo', 'cor', 'cor', 'cor', 'cor', 'cor', 'cor', 'cor', 'deitada', 'topo', 'topo', 'topo', 'barbatana', 'topo', 'deitada', 'cor', 'cor', 'topo', 'cor'];
 /** quanto a lataria incha em cada para-lama; 0 e peca por cima, sem mexer na chapa */
 export const FLARE_PUFF = [0.03, 0.06, 0.10, 0.09, 0.08, 0, 0.09, 0.08, 0.08, 0.09, 0.07, 0, 0, 0.11, 0.09, 0];
-/** asas que vieram desenhadas com a frente para a esquerda */
-export const BACKWARD = [0, 1, 2, 5, 6, 9, 10, 11, 12, 14, 17, 20, 23];
+/** pecas que vieram desenhadas com a frente para a esquerda, por folha. Em `aero` as saias comecam no 6: viram
+    a alta esculpida, a da falsa entrada, a de aleta e a de grelhas. Nos escapes, o side pipe e os zoomies */
+export const BACKWARD = { asas: [0, 1, 2, 5, 6, 9, 10, 11, 12, 14, 17, 20, 23], aero: [7, 8, 9, 13], escapes: [13, 15] };
 export const FLARES = ['Friso fino', 'De rua', 'Largo', 'Parafusado', 'Quadrado', 'Plástico preto', 'Rebitado', 'Duplo', 'Com guelras', 'Com grelhas', 'Com saia', 'Off-road', 'Off-road parafusado', 'Bolha anos 70', 'Anguloso', 'Feito em casa'];
 export const LIPS = ['Fino', 'Fundo', 'Splitter com hastes', 'Duas peças', 'Ponta alta', 'Canards'];
 export const SKIRTS = ['Lâmina', 'Alta esculpida', 'Com falsa entrada', 'De pista com aleta', 'Em degrau', 'Com estribo', 'Tábua de carbono', 'Com grelhas'];

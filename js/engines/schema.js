@@ -203,6 +203,11 @@ export const DEFAULT_PROFILE = {
     // mistura queima mal e cada ciclo sai diferente. E disso que vem o
     // "prap prap prap" - o motor engasgando ritmicamente parado.
     faces: null,            // rotativo: forca de cada face, [[a, b, c], [a, b, c]] por rotor
+    /* rotativo com janela brava: a conta de queimas que se repete na lenta.
+       fires: forca de cada queima do ciclo (0 = falhou); hold: bombeamento
+       que sobra nas que falham; snap: quanto a primeira e mais seca; slip:
+       chance de errar a conta; fade: rpm acima da lenta ate o motor limpar */
+    brap: null,
     lopeVariance: 0.0,      // variacao extra de forca na lenta
     lopeMisfire: 0.0        // probabilidade de ciclo quase falhado na lenta
   },

@@ -546,6 +546,9 @@ O que as gravações ensinaram sobre cada arquitetura:
 - **Rotativo**: cada face do rotor só queima a cada três voltas do eixo, e as três nunca
   são iguais (`combustion.faces`). O motor se repete a cada 1080 graus, e em giro alto a
   ordem 2/3 é a mais forte de todas.
+- **Brap do rotativo** (`combustion.brap`): não é falha sorteada, é um ciclo. Medido em dois RX-7, o motor
+  queima umas 6 ou 7 vezes, gira mudo outras 6 e recomeça, sempre na mesma conta: 4,3 batidas por segundo
+  no bridge port e 5,3 no FD. Some com o pé no acelerador. `tools/brap-test.mjs` confere ritmo e silêncio.
 
 ### Calibração por gravação
 
@@ -642,6 +645,7 @@ node tools/looks-test.mjs                       # marcas, acabamentos e caras de
 node tools/track-test.mjs --ver                 # dinamômetro e tempos de todos os motores, contra os reais
 node tools/shift-test.mjs --ver                 # troca de marcha: giro não dispara e a embreagem acopla logo
 node tools/burn-test.mjs                        # do neutro no corte para a primeira: pneu cantando e giro alto
+node tools/brap-test.mjs                        # o brap dos rotativos: ritmo, silêncio entre as batidas e partida
 node tools/stututu.mjs vf-skyline-r34           # o stututu contra o da gravação de referência
 node tools/street-test.mjs                      # street view: todas as peças em todos os carros, e os rivais
 ```

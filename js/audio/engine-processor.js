@@ -1758,6 +1758,13 @@ class EngineSynth {
        a cada 360: e dai que vem a ordem 2/3, a mais forte em giro alto. */
     this.faces = profile.combustion.faces || null;
     this.face = new Uint8Array(N);
+    /* BRAP. Com a janela aberta cedo demais, o gas queimado volta e suja a
+       mistura ate ela nao pegar mais. O rotor entao gira sem queimar, se
+       lava, e volta a pegar de estalo. Nao e sorteio: medido em dois RX-7, o
+       ciclo se repete igual, com a mesma conta de queimas. Ver `brap`. */
+    this.brap = profile.combustion.brap || null;
+    this.slot = 0; this.brapOn = 0; this.brapV = 0;
+    this.lit = new Float32Array(N).fill(1);
     this.tickEnv = new Float32Array(N);
     this.pulse = new Float32Array(N);
     this.fwCache = new Float32Array(N);
@@ -2042,6 +2049,10 @@ class EngineSynth {
     const lope = comb.lopeVariance > 0
       ? clamp(1 - (phys.rpm - p.engine.idleRpm) / 1600, 0, 1) * (1 - clamp(phys.airCharge, 0, 1)) * (phys.fuelOn ? 1 : 0)
       : 0;
+    const brap = this.brap, beat = brap && phys.fuelOn && rot
+      ? clamp(1 - (phys.rpm - p.engine.idleRpm * 1.12) / brap.fade, 0, 1) * clamp(1 - (phys.pedal - 0.10) / 0.16, 0, 1) : 0;
+    this.brapOn += (beat - this.brapOn) * (1 - Math.exp(-count * INV_SR / 0.06));
+    const beatNow = this.brapOn, hold = brap ? brap.hold : 0;
     const variance = comb.variance + comb.lopeVariance * lope;
     const misfire = comb.lopeMisfire * lope;
     // rotativo: janela em vez de valvula, cada queima sai igual a outra
@@ -2142,7 +2153,8 @@ class EngineSynth {
       this.flowLevel += (flowTarget - this.flowLevel) * smooth;
 
       /* ---------- 1. virabrequim ---------- */
-      this.crankDeg += degPerSample;
+      // quem queima empurra, quem nao queima arrasta: o giro respira com a batida
+      this.crankDeg += beatNow > 0.01 ? degPerSample * (1 + 0.016 * beatNow * this.brapV) : degPerSample;
       let wrapped = false;
       if (this.crankDeg >= cycleDeg) {
         wrapped = true;
@@ -2186,6 +2198,19 @@ class EngineSynth {
           this.fireGain[i] = g * this.own[i];
           this.motorGain[i] = 1 + 0.30 * this.rng.bi();
           this.stretch[i] = 1 + 0.10 * ragged * this.rng.bi();   // queima mais curta ou mais longa
+          this.lit[i] = 1;
+          if (beatNow > 0.01) {
+            const beatOf = brap.fires;
+            if (++this.slot >= beatOf.length) this.slot = this.rng.next() < brap.slip ? 1 : 0;   // de vez em quando perde a conta
+            const f = beatOf[this.slot], own = this.own[i] * (1 + 0.07 * this.rng.bi());
+            this.fireGain[i] += (f * own - this.fireGain[i]) * beatNow;
+            this.lit[i] += (Math.min(1, f) - 1) * beatNow;
+            // sem queima fica o bombeamento: grave e redondo
+            if (f < 0.3) this.motorGain[i] += (hold - 1) * beatNow;
+            // a primeira pega de estalo, mais curta e mais seca que as outras
+            this.stretch[i] *= 1 + (brap.bite + (this.slot === 0 ? brap.snap : 0)) * (f < 0.3 ? 0 : beatNow);
+            this.brapV += ((f > 0.3 ? 1 : -1) - this.brapV) * 0.35;
+          }
           // so atraso (0..jitterDeg): o pulso sempre comeca do zero
           this.jitter[i] = this.rng.next() * comb.jitterDeg;
           this.tickEnv[i] = 0.5 + 0.9 * this.rng.next();
@@ -2212,7 +2237,7 @@ class EngineSynth {
           // Modulacao forte demais transforma o motor em chiado (ver turbDepth).
           pulse = amp * (1 + turbDepth * turb);
           blockExcite += fire + Math.abs(motor) * 0.7;
-          exGate += shape;
+          exGate += shape * this.lit[i];
         }
         this.pulse[i] = pulse;
 

@@ -20,7 +20,7 @@ export function traits(base) {
     vee: base.cylinders.some((c) => c.bank === 1),
     merged: base.cylinders.some((c) => c.bank === 1) && base.exhaust.banks === 1,   // V com as bancadas num cano so
     turbo, blower,
-    bridge: base.engine.cycleDeg === 360 && base.combustion.lopeVariance > 0.5,
+    brap: base.engine.cycleDeg === 360 ? base.combustion.brap : null,
     per: base.cylinders.some((c) => c.bank === 1) ? Math.min(...[0, 1].map((k) => base.cylinders.filter((c) => (c.bank || 0) === k).length)) : base.cylinders.length,   // cilindros em cada coletor
     loud: base.exhaust.muffler.amount < 0.22,   // ja sai da caixa com o escape quase livre
     noCat: base.noCat,      // ja sai da caixa sem catalisador
@@ -86,6 +86,9 @@ const duct = (p, len, inch, k, min) => { const i = p.intake; i.plenumHz = 345 / 
 const bare = (setup, what) => (setup && setup.ponteira === 'zoomies' ? `Com zoomies não há ${what}.` : null);
 
 /** rotativo: quanto as faces do rotor diferem entre si */
+/* contas de queima da lenta do rotativo: ver `brap` no schema */
+const BRIDGE = { name: 'Bridge port', fires: [1.60, 0.12, 1.30, 1.50, 1.28, 1.28, 0.15, 1.55, 0, 0, 0, 0, 0, 0], hold: 2, bite: 0, snap: 0.30, slip: 0.07, fade: 1500 };
+const PERIPHERAL = { name: 'Peripheral port', fires: [1.9, 0, 1.5, 1.6, 0, 1.8, 0, 0, 0, 0, 0, 0], hold: 2, bite: 0.1, snap: 0.45, slip: 0.14, fade: 1900 };
 const faces = (p, k) => { if (p.combustion.faces) p.combustion.faces = p.combustion.faces.map((f) => f.map((v) => clamp(1 + (v - 1) * k, 0.3, 1.9))); };
 
 function setTurbo(p, base, o) {
@@ -211,12 +214,11 @@ export const PARTS = [
       });
       if (t.rotary) {
         return [
-          { id: 'original', name: t.bridge ? 'Bridge port' : 'Janelas de rua', note: t.bridge ? 'O "brap brap" clássico na lenta.' : 'Como saiu da Mazda: lenta quase lisa.' },
-          t.bridge
-            ? { id: 'rua', name: 'Janelas de rua', note: 'Lenta lisa e mais força embaixo.', apply(p) { Object.assign(p.combustion, { lopeVariance: 0, lopeMisfire: 0 }); p.engine.idleHunt = 0.02; p.engine.idleRpm = 850; faces(p, 0.55); bend(p, 1.10, 0.92); } }
-            : { id: 'bridge', name: 'Bridge port', note: 'O "brap brap" na lenta e mais fôlego em cima.', apply(p) { Object.assign(p.combustion, { lopeVariance: 0.95, lopeMisfire: 0.34 }); p.engine.idleHunt = 0.16; p.engine.idleRpm = 1150; p.combustion.exhaustOpenDeg += 11; faces(p, 1.2); bend(p, 0.90, 1.08); } },
-          { id: 'bravo', name: 'Peripheral port', note: 'De pista: quase não tem lenta, e grita em cima.', apply(p) { Object.assign(p.combustion, { lopeVariance: 1.0, lopeMisfire: 0.45 }); p.engine.idleHunt = 0.2; p.engine.idleRpm = 1450; p.combustion.exhaustOpenDeg += 18; faces(p, 1.35); bend(p, 0.80, 1.12); } }
-        ];
+          { id: 'original', name: t.brap ? t.brap.name : 'Janelas de rua', note: t.brap ? 'Como veio: brap brap brap na lenta.' : 'Como saiu da Mazda: lenta quase lisa.' },
+          t.brap ? { id: 'rua', name: 'Janelas de rua', note: 'Como sai da Mazda: lenta lisa e mais força embaixo.', apply(p) { p.combustion.brap = null; p.engine.idleHunt = 0.02; p.engine.idleRpm = 850; faces(p, 0.55); bend(p, 1.10, 0.92); } } : null,
+          t.brap && t.brap.fires.length === 14 ? null : { id: 'bridge', name: 'Bridge port', note: 'Brap mais lento e mais rasgado, e mais fôlego em cima.', apply(p) { p.combustion.brap = BRIDGE; p.engine.idleHunt = 0.05; p.engine.idleRpm = 1800; p.combustion.exhaustOpenDeg += 11; faces(p, 1.2); bend(p, 0.90, 1.08); } },
+          { id: 'bravo', name: 'Peripheral port', note: 'De pista: quase não tem lenta, e grita em cima.', apply(p) { p.combustion.brap = PERIPHERAL; p.engine.idleHunt = 0.08; p.engine.idleRpm = 2100; p.combustion.exhaustOpenDeg += 18; faces(p, 1.35); bend(p, 0.80, 1.12); } }
+        ].filter(Boolean);
       }
       const o = [{ id: 'original', name: 'Original', note: 'Como veio neste motor.' }];
       if (t.diesel) {

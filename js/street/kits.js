@@ -6,7 +6,7 @@
 import { CODE, PART } from './stack.js';
 import { hex } from './paint.js';
 import { write, width } from './type.js';
-import { BODIES, TINTED, WING_KIND, ARCHES, BACKWARD } from './data.js';
+import { BODIES, TINTED, WING_KIND, ARCHES, TARPS, BACKWARD } from './data.js';
 
 const isPaint = (r, g, b) => g - Math.max(r, b) > 14, LUM = (r, g, b) => r * 0.3 + g * 0.59 + b * 0.11;
 const ML = 18, MR = 14, MT = 52;   // folga para asa, blower, lip e ponteira
@@ -188,7 +188,7 @@ export function compose(src, id, look, parts, tip) {
   /* luzes, para o brilho de noite e o do freio */
   const spot = (code, a, b) => { let n = 0, sx = 0, sz = 0; for (let x = a | 0; x < b; x++) for (let z = 0; z < src.h; z++) if (d[at(x, z) + 3] === code) { n++; sx += x; sz += z; } return n > 2 ? { x: sx / n, z: sz / n } : null; };
   const lamps = { tail: spot(CODE.lamp, tail, tail + src.w * 0.2) || { x: tail + 4, z: src.h * 0.52 }, head: spot(CODE.lamp, tail + src.w * 0.8, end + 1) || { x: end - 7, z: src.h * 0.44 } };
-  return { art: { w: W, h: H, d, p, b }, car: { wheels, wide: meta.wide, ox: tail, len: src.w, high: src.h, boxy: !!meta.boxy, stripe, poke: F ? 1 : 0, front: meta.front, back: meta.back, hatch: meta.hatch, up: pipe.part === 'up', cabin: !!cop }, lamps, pipe, bar, clear: Math.min(rear, side, nose) };
+  return { art: { w: W, h: H, d, p, b }, car: { wheels, wide: meta.wide, ox: tail, len: src.w, high: src.h, boxy: !!meta.boxy, stripe, poke: F ? 1 : 0, front: meta.front, back: meta.back, hatch: meta.hatch, up: pipe.part === 'up', cabin: !!cop, bed: meta.bed ? { a: tail + meta.bed.from, b: tail + meta.bed.to, floor: meta.bed.floor, wall: meta.bed.wall, skin: meta.bed.skin, bows: meta.bed.bows, tarp: (TARPS.find((t) => t.id === look.bed) || {}).c || null } : null }, lamps, pipe, bar, clear: Math.min(rear, side, nose) };
 }
 
 /** a roda de fabrica, recortada do proprio desenho. O centro e o do aro, medido pela borda clara dele:

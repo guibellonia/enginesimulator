@@ -5,7 +5,8 @@
  */
 /* back: false, sem vigia (capota de lona, caminhao); 'grelha', tampa de motor. front: false, sem para-brisa a vista de cima.
    wide: largura em pixels (48 por metro). cut: a asa de fabrica, [x0, x1, linha em x0, linha em x1]
-   contada do alto; acima dela tudo sai quando entra outra asa. mid: motor atras. hatch: a asa vai no teto */
+   contada do alto; acima dela tudo sai quando entra outra asa. mid: motor atras. hatch: a asa vai no teto.
+   bed: cacamba, em pixels a partir da traseira; floor e a altura do fundo, wall onde comeca a parede */
 const B = (name, wide, more) => ({ name, wide, ...more });
 export const BODIES = {
   'nissan-skyline-r34': B('Skyline GT-R R34', 86, { cut: [0, 26, 18, 18] }), 'toyota-supra-mk4': B('Supra', 87, { cut: [0, 28, 21, 18] }), 'dodge-charger-1970': B('Charger R/T', 93),
@@ -17,8 +18,8 @@ export const BODIES = {
   'bmw-m5-f90': B('M5 F90', 91), 'bmw-m3-g80': B('M3 G80', 91), 'porsche-boxster-986': B('Boxster S', 85, { mid: true, back: false }), 'porsche-930': B('911 Turbo', 85, { cut: [0, 27, 26, 20], mid: true, solid: true }),
   'porsche-992-gt3-rs': B('911 GT3 RS', 91, { cut: [0, 30, 21, 17], mid: true }), 'porsche-991-gt2-rs': B('911 GT2 RS', 90, { cut: [0, 30, 24, 17], mid: true }), 'porsche-carrera-gt': B('Carrera GT', 92, { cut: [0, 28, 18, 15], mid: true, back: 'grelha' }),
   'porsche-918': B('918 Spyder', 93, { cut: [0, 18, 20, 17], mid: true, back: 'grelha' }), 'nissan-gtr-r35': B('GT-R R35', 91, { cut: [0, 26, 19, 18] }), 'ford-mustang-2018': B('Mustang GT', 92), 'lamborghini-murcielago': B('Murciélago', 99, { mid: true, back: 'grelha' }),
-  'mclaren-f1': B('McLaren F1', 87, { mid: true, back: 'grelha' }), 'ferrari-599': B('599 GTB', 94), 'vw-golf-mk7': B('Golf TDI', 86, { hatch: 26 }), 'dodge-ram-1994': B('Ram 2500', 97, { boxy: true, back: false }),
-  'mercedes-1113': B('Mercedes 1113', 113, { boxy: true, truck: true, back: false }), 'scania-v8': B('Scania V8', 125, { boxy: true, truck: true, back: false, front: false, head: [0.12, 0.25] })
+  'mclaren-f1': B('McLaren F1', 87, { mid: true, back: 'grelha' }), 'ferrari-599': B('599 GTB', 94), 'vw-golf-mk7': B('Golf TDI', 86, { hatch: 26 }), 'dodge-ram-1994': B('Ram 2500', 97, { boxy: true, back: false, bed: { from: 5, to: 128, floor: 58, wall: 0.77, skin: 'liner', bows: 4 } }),
+  'mercedes-1113': B('Mercedes 1113', 113, { boxy: true, truck: true, back: false, bed: { from: 4, to: 199, floor: 80, wall: 0.80, skin: 'madeira', bows: 6 } }), 'scania-v8': B('Scania V8', 125, { boxy: true, truck: true, back: false, front: false, head: [0.12, 0.25] })
 };
 
 /* motor -> [carroceria, como sai de fabrica] */
@@ -46,8 +47,10 @@ export const STOCK = {
   vinyl: null, vinylColor: '#f2f4f8', vinylY: 0, vinylSize: 1, stripe: null, stripeColor: '#f2f4f8',
   rim: null, rimColor: '#c9ccd3', size: 1, tire: 0.74, caliper: '#c8171d',
   wing: 'original', flare: null, lip: null, skirt: null, diff: null, hood: null, tip: null,
-  ride: 0, rake: 0, camber: 0, track: 0
+  ride: 0, rake: 0, camber: 0, track: 0, bed: null
 };
+/* lona da cacamba; sem nada, ela anda aberta */
+export const TARPS = [{ id: null, name: 'Aberta' }, { id: 'preta', name: 'Lona preta', c: [44, 45, 52] }, { id: 'verde', name: 'Lona verde', c: [66, 84, 58] }, { id: 'bege', name: 'Lona bege', c: [168, 148, 112] }, { id: 'laranja', name: 'Lona laranja', c: [196, 98, 38] }];
 const KEYS = Object.keys(STOCK);
 export const factory = (engine) => ({ ...STOCK, ...(CAR_OF[engine] || CAR_OF['generic-i4'])[1] });
 /** so o que existe, com a cara de fabrica daquele motor no que faltar */

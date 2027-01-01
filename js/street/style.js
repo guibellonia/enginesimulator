@@ -37,7 +37,7 @@ const WINGS = { jdm: [[1, 3, 9], [9, 10, 11]], euro: [[0, 1], [1, 10]], luxo: [[
 const LOUD = { 8: [K, '#f0720e', '#3a3f47'], 9: ['#c9ced6', W], 10: [W, '#c9ced6'], 11: [K, W], 12: [W, K], 13: [K], 14: [K, '#3a3f47'], 15: [K, '#c9ced6'] };
 
 export function outfit(id, night) {
-  const kind = kindOf(id), base = factory(id); if (kind === 'pesado') return { ...base, paint: any(COLORS.pesado)[0], finish: 'solida' };
+  const kind = kindOf(id), base = factory(id); if (kind === 'pesado') return { ...base, paint: any(COLORS.pesado)[0], finish: 'solida', bed: maybe(0.5) ? any(['verde', 'bege', 'laranja', 'preta']) : null };
   if (maybe(0.16)) return base;   // alguns andam como sairam da fabrica
   const [paint, finish, rims, accent] = any(COLORS[kind]), look = { ...STOCK, paint, finish, second: accent, caliper: any(['#c8171d', '#c8171d', '#f4c20d', GUN]), glass: maybe(0.4) ? 'fume' : 'original' }, r = Math.random(), level = id === 'cummins-6bt' ? 0 : r < 0.36 ? 0 : r < 0.80 ? 1 : 2, stockWing = !!BODIES[CAR_OF[id][0]].cut;
   Object.assign(look, { rim: maybe(0.82) ? any(RIMS[kind]) : null, rimColor: any(rims), size: Number(span(0.99, 1.05).toFixed(2)), tire: Number(span(kind === 'muscle' ? 0.62 : 0.72, kind === 'muscle' ? 0.72 : 0.82).toFixed(2)), ride: id === 'cummins-6bt' ? Math.round(span(0, 9)) : -Math.round(span(1, 2 + level * 2)) });
@@ -46,6 +46,7 @@ export function outfit(id, night) {
     if (level === 2 && kind !== 'luxo') { look.flare = any(kind === 'muscle' ? [2] : [1, 2, 3, 6]); look.track = Math.round(span(1, 3)); look.camber = Math.round(span(0, 3)); }
     if (kind === 'jdm' && maybe(0.25)) look.hood = 'grelhas';
   }
+  if (id === 'cummins-6bt' && maybe(0.35)) look.bed = any(['preta', 'preta', 'bege']);
   if (kind === 'muscle') { const h = Math.random(); look.hood = h < 0.10 && id !== 'cummins-6bt' ? 'blower' : h < 0.34 ? 'cowl' : h < 0.5 ? 'tomada' : null; if (maybe(0.5)) { look.stripe = any(['dupla', 'dupla', 'larga', 'lateral']); look.stripeColor = accent; } return look; }
   /* uma coisa chamativa, no maximo */
   const loud = Object.keys(LOUD).filter((v) => LOUD[v].includes(paint)), g = Math.random();

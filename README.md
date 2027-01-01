@@ -180,6 +180,9 @@ mudam o valor, `X` volta a categoria ao original e `Y` sorteia.
 - **Carro em camadas** (`stack.js`). Só existe o desenho de lado. Dele sai um volume: o perfil dá a
   altura, e a largura vem de uma receita. Cada altura é uma camada, um pixel acima da anterior, e
   por isso o carro vira de verdade ao trocar de faixa. Nove ângulos ficam prontos por carro.
+- **Minhas montagens** (`garage.js`, `street.js`). O visual de cada carro se guarda sozinho; na aba Montagens
+  dá para salvar quantas quiser com nome, visual e peças do motor juntos. Ficam no navegador
+  (`rua-montagens`), e escolher uma de outro carro troca de carro.
 - **Caçamba** (`bed` em `BODIES`). Na Ram e no 1113 ela é oca de verdade, com fundo, parede de dentro e caixa
   de roda. Na garagem dá para cobrir com lona.
 - **Para-lamas** (`kits.js`, tabela `ARCHES` em `data.js`). O alargado não muda a forma do carro: é uma aba

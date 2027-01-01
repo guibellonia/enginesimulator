@@ -8,7 +8,7 @@ import { Scene, PLACES, LANE, VERGE, ROAD, PAVE, M } from './scene.js';
 import { Traffic } from './traffic.js';
 import { PoliceAudio } from '../audio/police-audio.js';
 import { Garage } from './garage.js';
-import { tidyStreet, slim, CAR_OF, TIPS, tipOf } from './data.js';
+import { tidyStreet, slim, CAR_OF, BODIES, TIPS, tipOf } from './data.js';
 import { label, width, write } from './type.js';
 import { dragPlan, speedAt } from '../track/plan.js';
 import { PARTS, optionsOf, chosen } from '../setup/parts.js';
@@ -24,6 +24,7 @@ export class Street {
   /** app: { audio, boot, start, tele, base, setup, profile, key, engines, setGear, gear, install, cluster, rumble, closeOthers } */
   constructor(app) {
     this.app = app; this.open = false; this.shop = new Shop(); this.place = recall('rua-lugar') || 'deserto'; this.auto = recall('rua-auto') !== 'nao'; this.looks = {}; try { this.looks = JSON.parse(recall('rua-carros')) || {}; } catch (_) { /* estragado */ }
+    this.builds = []; try { this.builds = JSON.parse(recall('rua-montagens')) || []; } catch (_) { /* estragado */ }
     this.v = 0; this.x = 0; this.angle = 0; this.bits = []; this.says = []; this.shake = 0; this.zoom = 0; this.pops = 0; this.shiftAt = 0;
     const root = this.root = el('section', 'street'); root.id = 'street'; root.hidden = true; root.setAttribute('aria-label', 'Street view');
     this.cv = el('canvas'); this.cv.setAttribute('role', 'img'); this.cv.setAttribute('aria-label', 'Seu carro na estrada, visto de lado'); this.out = this.cv.getContext('2d', { alpha: false }); this.inner = document.createElement('canvas'); this.g = this.inner.getContext('2d', { alpha: false });
@@ -36,7 +37,7 @@ export class Street {
     this.traffic = new Traffic({ shop: this.shop, engines: app.engines, audio: app.audio, me: this.me, say: (t, n, s) => this.say(t, n, s) });
     this.radio = new PoliceAudio(app.audio);
     this.garage = new Garage({ host: root, shop: this.shop, engine: () => app.base().id, body: () => CAR_OF[app.base().id][0], look: () => ({ ...this.look }), set: (l) => this.wear(l), tip: () => chosen(TIP, app.base(), app.setup()).id, setTip: (id) => app.install({ ...app.setup(), ponteira: id }),
-      tips: () => optionsOf(TIP, app.base(), app.setup()).filter((o) => !o.off).map((o) => ({ id: o.id, name: o.name, note: o.note, art: TIPS[o.id] ?? null })), thumb: (l, c) => this.thumb(l, c), opened: (on) => { root.classList.toggle('tuning', on); this.hints.hidden = on; } });
+      tips: () => optionsOf(TIP, app.base(), app.setup()).filter((o) => !o.off).map((o) => ({ id: o.id, name: o.name, note: o.note, art: TIPS[o.id] ?? null })), thumb: (l, c, m) => this.thumb(l, c, m), saves: () => this.builds, save: () => this.saveBuild(), update: (id) => this.saveBuild(id), rename: (id, n) => this.editBuild(id, { name: n }), remove: (id) => { this.builds = this.builds.filter((m) => m.id !== id); this.keepBuilds(); }, restore: (id) => this.restore(id), opened: (on) => { root.classList.toggle('tuning', on); this.hints.hidden = on; } });
     this.cv.addEventListener('pointerdown', (e) => { if (this.garage.open) return; const r = this.cv.getBoundingClientRect(), y = (e.clientY - r.top) / r.height * this.BH, lane = Math.floor((y - this.roadY) / LANE); if (lane >= 0 && lane < 4) this.steer(Math.sign(lane - this.me.lane)); });   // toque na faixa de cima ou de baixo
     window.addEventListener('resize', () => this.open && this.size()); this.setAuto(this.auto);
   }
@@ -63,7 +64,26 @@ export class Street {
   tipOf() { return tipOf(this.app.setup()); }
   dressMe() { this.ride.wear(this.look, this.tipOf(), this.scene ? this.scene.light : undefined); this.me.len = this.ride.kit.car.len / M; }
   wear(l) { this.look = l; const k = this.engine, s = slim(this.app.base().id, l); if (Object.keys(s).length) this.looks[k] = s; else delete this.looks[k]; keep('rua-carros', JSON.stringify(this.looks)); this.dressMe(); }
-  thumb(look, c) { const r = new Ride(this.shop, this.app.base().id); r.src = this.ride.src; r.wear(look, this.tipOf()); const t = document.createElement('canvas'), g = t.getContext('2d'), k = Math.min(1, (c.width - 6) / (r.kit.car.len + 26)); t.width = Math.ceil(c.width / k); t.height = Math.ceil(c.height / k); r.draw(g, { x: t.width / 2, y: t.height - 18, turn: 0, angle: 0.3, omega: 0 }); const o = c.getContext('2d'); o.imageSmoothingEnabled = k < 1; o.clearRect(0, 0, c.width, c.height); o.drawImage(t, 0, 0, c.width, c.height); }
+  /* ---------------- minhas montagens ----------------
+     O visual de cada carro ja se guarda sozinho. Aqui ficam as que ganharam nome: visual e pecas do motor
+     juntos, quantas quiser por carro. Escolher uma de outro carro troca de carro. */
+  keepBuilds() { keep('rua-montagens', JSON.stringify(this.builds)); }
+  editBuild(id, more) { const m = this.builds.find((b) => b.id === id); if (m) { Object.assign(m, more); this.keepBuilds(); } return m; }
+  saveBuild(id) {
+    const engine = this.app.base().id, what = { engine, setup: { ...this.app.setup() }, look: slim(engine, this.look) }; if (id) return this.editBuild(id, what);
+    const car = BODIES[CAR_OF[engine][0]].name; let n = 1; while (this.builds.some((m) => m.name === `${car} ${n}`)) n++; const m = { id: Date.now().toString(36) + (Math.random() * 1e3 | 0), name: `${car} ${n}`, ...what }; this.builds.unshift(m); this.keepBuilds(); return m;
+  }
+  restore(id) {
+    const m = this.builds.find((b) => b.id === id), A = this.app; if (!m || !A.engines.some((p) => p.id === m.engine)) return;
+    if (A.base().id !== m.engine) { this.looks[m.engine] = m.look; keep('rua-carros', JSON.stringify(this.looks)); A.pick(m.engine); A.install({ ...m.setup }); return; }   // o desenho do outro carro chega por changed()
+    if (JSON.stringify(A.setup()) !== JSON.stringify(m.setup)) A.install({ ...m.setup }); this.wear(tidyStreet(m.engine, m.look));
+  }
+  /** miniatura. m: montagem salva, que pode ser de outro carro, e ai o desenho dele ainda vai chegar */
+  thumb(look, c, m) {
+    const engine = m ? m.engine : this.app.base().id, body = CAR_OF[engine][0]; if (body !== this.ride.id) { this.shop.body(body).then((src) => this.stamp(tidyStreet(engine, look), c, engine, src, tipOf(m.setup))).catch(() => {}); return; }
+    this.stamp(m ? tidyStreet(engine, look) : look, c, engine, this.ride.src, m ? tipOf(m.setup) : this.tipOf());
+  }
+  stamp(look, c, engine, src, tip) { const r = new Ride(this.shop, engine); r.src = src; r.wear(look, tip); const t = document.createElement('canvas'), g = t.getContext('2d'), k = Math.min(1, (c.width - 6) / (r.kit.car.len + 26)); t.width = Math.ceil(c.width / k); t.height = Math.ceil(c.height / k); r.draw(g, { x: t.width / 2, y: t.height - 18, turn: 0, angle: 0.3, omega: 0 }); const o = c.getContext('2d'); o.imageSmoothingEnabled = k < 1; o.clearRect(0, 0, c.width, c.height); o.drawImage(t, 0, 0, c.width, c.height); }
 
   size() {
     const r = this.root.getBoundingClientRect(), d = devicePixelRatio || 1, W = Math.round(r.width * d), H = Math.round(r.height * d); if (!W || !H) return; let k = Math.max(1, Math.round(H / 530)); if (H / k > 610 || H / k < 490) k = H / 530; if (W / k < 400) k = W / 400;

@@ -658,7 +658,7 @@ track = new Track({
 street = new Street({
   audio, boot, cluster, engines: ENGINE_PROFILES,
   base: () => base, setup: () => setup, profile: () => profile, key: () => (saved ? 'my:' + saved.id : base.id), tele: () => telemetry,
-  gear: () => ctl.gear, setGear, install: installParts, catalog: () => catalog.show(), rumble: (a, b, ms) => pad.rumble(a, b, ms),
+  gear: () => ctl.gear, setGear, install: installParts, pick: chooseEngine, catalog: () => catalog.show(), rumble: (a, b, ms) => pad.rumble(a, b, ms),
   start: () => { setIgnition(true); setStarter(true); starterAutoUntil = performance.now() + 4000; },
   closeOthers: () => { track.close(); tablet.toggle(false); }, left: () => onResize()
 });

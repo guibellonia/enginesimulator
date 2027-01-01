@@ -46,4 +46,6 @@
 
 @media (max-width: 900px) { .st-hints { display: none; } .st-btn { padding: 0 10px; } .sg-head { flex-wrap: wrap; } .sg-row.range { grid-template-columns: minmax(0, 1fr); } .st-garage { height: 52vh; } .st-left { width: 56vw; } .street .pedal { width: 60px; } .st-gear { display: none; } }
 @media (prefers-reduced-motion: reduce) { .st-hints { animation: none; } }
+.sg-card.cur, .sg-chip.cur { outline: 2px solid var(--accent); outline-offset: 1px; }
+.sg-text { width: min(320px, 100%); min-height: 36px; margin: 8px 3px 2px; padding: 0 12px; border: 2px solid var(--accent); border-radius: 6px; background: #ffffff14; color: var(--si); font: inherit; font-size: 14px; } .sg-text:focus { outline: none; }
 .sg-none { margin: 16px 10px; color: var(--sm); font-size: 14px; }

@@ -180,6 +180,8 @@ mudam o valor, `X` volta a categoria ao original e `Y` sorteia.
 - **Carro em camadas** (`stack.js`). Só existe o desenho de lado. Dele sai um volume: o perfil dá a
   altura, e a largura vem de uma receita. Cada altura é uma camada, um pixel acima da anterior, e
   por isso o carro vira de verdade ao trocar de faixa. Nove ângulos ficam prontos por carro.
+- **Para-lamas** (`kits.js`, tabela `ARCHES` em `data.js`). O alargado não muda a forma do carro: é uma aba
+  que acompanha a roda, com a claridade da lataria vizinha e no máximo metade da chapa que existe ali.
 - **Peças** (`kits.js`). Lâmina e suporte da asa são peças separadas, com vão entre eles, e o que é
   pintado (para-lama, lip, saia, difusor) se funde na lataria em vez de ficar por cima. Nada tem posição fixa: asa, lip, saia, difusor, para-lama e escape se medem
   pelas rodas, pela saia, pela tampa e pelo capô de cada carroceria. A ponteira é a da Oficina:

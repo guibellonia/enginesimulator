@@ -64,8 +64,13 @@ export const WINGS = ['Lip discreto', 'Ducktail', 'Ducktail alto', 'De fábrica 
 /* como cada asa se parte: 'cor' (lamina pintada, suporte de outra cor), 'topo' (tudo da mesma cor: a
    lamina sao as linhas de cima), 'deitada' (ducktail e lip, macicos) e 'barbatana' (fina, no meio) */
 export const WING_KIND = ['deitada', 'deitada', 'deitada', 'topo', 'topo', 'topo', 'cor', 'cor', 'cor', 'cor', 'cor', 'cor', 'cor', 'deitada', 'topo', 'topo', 'topo', 'barbatana', 'topo', 'deitada', 'cor', 'cor', 'topo', 'cor'];
-/** quanto a lataria incha em cada para-lama; 0 e peca por cima, sem mexer na chapa */
-export const FLARE_PUFF = [0.03, 0.06, 0.10, 0.09, 0.08, 0, 0.09, 0.08, 0.08, 0.09, 0.07, 0, 0, 0.11, 0.09, 0];
+/* para-lamas alargados, na ordem de FLARES. t: espessura em pixels numa roda comum; seam: emenda marcada na
+   lataria (sem ela, o para-lama se dissolve na chapa); box: cantos retos; bolts: [quantos, tamanho];
+   raw: 'plastico' ou 'chapa', sem pintura; slots: [angulo inicial, final, quantos] dos rasgos */
+export const ARCHES = [
+  { t: 2.4 }, { t: 4 }, { t: 5.6 }, { t: 4.8, seam: 1, bolts: [7, 1] }, { t: 4.8, seam: 1, box: 0.55 }, { t: 4.4, raw: 'plastico', bolts: [6, 1] }, { t: 4.8, seam: 1, bolts: [11, 1] }, { t: 6, seam: 1, twin: 1 },
+  { t: 5, slots: [146, 176, 3] }, { t: 5.4, slots: [68, 112, 5] }, { t: 4.2, seam: 1, foot: 1 }, { t: 5.6, raw: 'plastico', blocks: 1 }, { t: 5.2, raw: 'plastico', bolts: [6, 2] }, { t: 6.4, bubble: 1 }, { t: 5.4, seam: 1, box: 0.85 }, { t: 4.8, raw: 'chapa', bolts: [5, 2] }
+];
 /** pecas que vieram desenhadas com a frente para a esquerda, por folha. Em `aero` as saias comecam no 6: viram
     a alta esculpida, a da falsa entrada, a de aleta e a de grelhas. Nos escapes, o side pipe e os zoomies */
 export const BACKWARD = { asas: [0, 1, 2, 5, 6, 9, 10, 11, 12, 14, 17, 20, 23], aero: [7, 8, 9, 13], escapes: [13, 15] };

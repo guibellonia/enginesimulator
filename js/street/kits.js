@@ -6,7 +6,7 @@
 import { CODE, PART } from './stack.js';
 import { hex } from './paint.js';
 import { write, width } from './type.js';
-import { BODIES, TINTED, WING_KIND, FLARE_PUFF, BACKWARD } from './data.js';
+import { BODIES, TINTED, WING_KIND, ARCHES, BACKWARD } from './data.js';
 
 const isPaint = (r, g, b) => g - Math.max(r, b) > 14, LUM = (r, g, b) => r * 0.3 + g * 0.59 + b * 0.11;
 const ML = 18, MR = 14, MT = 52;   // folga para asa, blower, lip e ponteira
@@ -42,12 +42,6 @@ export function resize(im, w, h) {
   return o;
 }
 
-/** abertura do arco de um para-lama: raio de dentro e a linha do centro, no tamanho original */
-function archOf(im) {
-  const on = (x, y) => im.d[(y * im.w + x) * 4 + 3] > 127, y = Math.round(im.h * 0.86), c = im.w >> 1; let a = c, b = c;
-  while (a > 0 && !on(a, y)) a--; while (b < im.w - 1 && !on(b, y)) b++; const r = (b - a - 1) / 2, cx = (a + b) / 2; let top = 0, hit = false; for (let v = 0; v < im.h; v++) { if (on(Math.round(cx), v)) hit = true; else if (hit) { top = v; break; } }
-  return { r, cx, cy: top + r };
-}
 
 /** vira para a direita as pecas que vieram com a frente para a esquerda */
 export function face(parts) {
@@ -126,24 +120,35 @@ export function compose(src, id, look, parts, tip) {
   if (look.lip !== null && A[look.lip]) { const im0 = A[look.lip], w = Math.max(20, end - (fx + fr) + 3), im = resize(im0, w, Math.min(im0.h * 0.46, im0.h * w / im0.w * 1.1)); fuse(im, fx + fr + 2, Math.max(1, nose - 2), PART.under); }
   if (look.skirt !== null && A[6 + look.skirt]) { const im0 = A[6 + look.skirt], w = (fx - fr) - (bx + br) - 5, im = resize(im0, w, im0.h * 0.46); fuse(im, bx + br + 3, Math.max(1, side - 2), PART.skirt); }
   if (look.diff !== null && A[14 + look.diff]) { const im0 = A[14 + look.diff], w = Math.max(18, (bx - br) - tail - 1), im = resize(im0, w, im0.h * 0.40); fuse(im, tail, Math.max(1, rear - 1), PART.under, 4); }
-  /* ---- para-lamas ---- */
-  /* Pintado, ele nao e uma peca por cima: e a propria lataria que muda de claridade, forte na
-     beira da roda e sumindo para fora. So parafuso, plastico e chapa crua ficam como peca. */
-  const puff = look.flare === null ? 0 : FLARE_PUFF[look.flare];
-  if (look.flare !== null && parts.arcos[look.flare]) {
-    const im0 = parts.arcos[look.flare], a = archOf(im0), ease = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
-    for (const [x, r] of wheels) {
-      const k = (r + 2) / a.r, im = resize(im0, im0.w * k, im0.h * k), x0 = Math.round(x - a.cx * k), z0 = Math.round(r - (im0.h - a.cy) * k), rim = r + 1.4, thick = Math.max(4, im.w / 2 - r - 2), lid = []; for (let u = 0; u < im.w; u++) lid.push(top(x0 + u));
-      /* primeiro o volume, numa faixa mais larga que o desenho */
-      for (let z = 4; z < r * 2 + 16; z++) for (let X = Math.floor(x - r - 16); X <= x + r + 16; X++) { const i = at(X, z), dx = X + 0.5 - x, dz = z + 0.5 - r, q = (Math.hypot(dx, dz) - rim) / (thick + 5); if (q < 0 || q > 1 || d[i + 3] !== CODE.paint || p[i >> 2]) continue; const up = dz / Math.hypot(dx, dz), f = 1 + (0.50 * Math.exp(-Math.pow((q - 0.36) / 0.19, 2)) * Math.max(0, up) - 0.30 * Math.exp(-Math.pow((q - 0.72) / 0.22, 2)) * Math.max(0, up) - 0.12 * (1 - ease(q * 1.6)) * (1 - Math.max(0, up))) * Math.min(1, puff / 0.07); const v = Math.min(205, d[i] * 0.45 * (1 - ease(q)) + 96 * 0.45 * (1 - ease(q)) + d[i] * (1 - 0.90 * (1 - ease(q)))); d.fill(v * f, i, i + 3); }
-      /* depois o desenho dele, na claridade que aquele pedaco da lataria ja tinha */
-      for (let u = 0; u < im.w; u++) for (let v = 0; v < im.h; v++) {
-        const s = (v * im.w + u) * 4; if (!im.d[s + 3]) continue; const X = x0 + u, z = z0 + im.h - 1 - v; if (X < 0 || X >= W || z < 1 || z > lid[u]) continue; const i = at(X, z), q = (Math.hypot(X + 0.5 - x, z + 0.5 - r) - rim) / thick, l = im.d[s + 3] === CODE.paint ? im.d[s] : LUM(im.d[s], im.d[s + 1], im.d[s + 2]), body = d[i + 3] === CODE.paint && !p[i >> 2];
-        if (im.d[s + 3] === CODE.paint) { if (!d[i + 3]) { if (z >= side - 1) { d.set([l * 0.8, l * 0.8, l * 0.8, CODE.paint], i); p[i >> 2] = PART.flare; } } else if (body) { const w = (1 - ease((q - 0.25) / 0.75)) * 0.72; if (l < 58 && q > 0.45) continue; d.fill(d[i] * (1 - w) + l * (0.45 + 0.55 * Math.min(1.15, d[i] / 96)) * w, i, i + 3); } else if (q < 0.5) { d.set([l, l, l, CODE.paint], i); } continue; }
-        if (l < 46 && q > 0.72) { if (body) d.fill(d[i] * 0.70, i, i + 3); continue; }   // contorno de fora: vira so uma sombra de contato
-        if (!d[i + 3] && z < side - 1) continue; if (d[i + 3] && !p[i >> 2]) b[i >> 2] = 1; d[i] = im.d[s]; d[i + 1] = im.d[s + 1]; d[i + 2] = im.d[s + 2]; d[i + 3] = 255; if (puff < 0.02 || !body) p[i >> 2] = PART.flare;
-      }
+  /* ---- para-lamas ----
+     O alargado nao muda a forma do carro: e uma aba que acompanha a roda. A espessura sai do estilo, mas
+     nunca passa de metade da chapa que existe ali, e por isso o carro baixo ganha uma aba fina. A claridade
+     e a da lataria vizinha, entao ela cabe em qualquer pintura, e o arco de fabrica some debaixo. Nada fora
+     dela e tocado: farol, entrada de ar e linha de porta continuam onde estavam. */
+  const F = look.flare === null ? null : ARCHES[look.flare];
+  if (F) for (const [x, r] of wheels) {
+    const N = 48, deg = (k) => -40 + 260 * k / (N - 1), plain = (i) => d[i + 3] === CODE.paint && !p[i >> 2], sheet = (i) => (d[i + 3] === CODE.paint || d[i + 3] === 255) && !p[i >> 2], want = F.t * Math.max(0.85, Math.min(1.7, r / 17)), R0 = r + 0.9;
+    /* distancia ate a borda da roda. Do eixo para baixo a aba desce reta, como numa caixa de roda de verdade */
+    const rho = (dx, dz) => (dz >= 0 ? Math.hypot(dx, dz) : Math.abs(dx)) - R0, along = (k, q) => { const g = deg(k) * Math.PI / 180, c = Math.cos(g), s = Math.sin(g); return s >= 0 ? at(Math.floor(x + c * (R0 + q)), Math.floor(r + s * (R0 + q))) : at(Math.floor(x + Math.sign(c) * (R0 + q)), Math.floor(r + s * r)); };
+    let T = [], base = []; for (let k = 0; k < N; k++) { let q = 1; while (q < 22 && sheet(along(k, q))) q++; const g = deg(k) * Math.PI / 180, box = F.box && g > 0 && g < Math.PI ? 1 + F.box * Math.pow(Math.sin(2 * g), 2) : 1; T.push(Math.max(1.6, Math.min(want * box, q * 0.5))); }
+    const soft = (l, n) => l.map((_, k) => { let s = 0, c = 0; for (let j = -n; j <= n; j++) if (l[k + j] !== undefined) { s += l[k + j]; c++; } return s / c; }); T = soft(T, 2);
+    for (let k = 0; k < N; k++) { const l = []; for (let q = T[k] + 2; q < T[k] + 7; q++) { const i = along(k, q); if (plain(i) && d[i] > 50) l.push(d[i]); } l.sort((a, b) => a - b); base.push(l.length ? l[l.length >> 1] : 0); } const known = base.filter((v) => v), mean = known.length ? known.reduce((a, b) => a + b) / known.length : 92; base = soft(base.map((v) => v || mean), 3);
+    const pick = (l, g) => { const f = Math.max(0, Math.min(N - 1.001, (g + 40) / 260 * (N - 1))), k = f | 0; return l[k] + (l[k + 1] - l[k]) * (f - k); }, grain = (X, z) => { const v = Math.sin(X * 12.9898 + z * 78.233) * 43758.5; return v - Math.floor(v); };
+    for (let z = 0; z < r * 2 + want * 2 + 6; z++) for (let X = Math.floor(x - r - want * 2 - 6); X <= x + r + want * 2 + 6; X++) {
+      const i = at(X, z); if (X < 0 || X >= W || !sheet(i)) continue; const dx = X + 0.5 - x, dz = z + 0.5 - r, q = rho(dx, dz); if (q < 0) continue; let g = Math.atan2(dz, dx) * 180 / Math.PI; if (g < -90) g += 360;
+      const low = Math.max(0, -dz / r); if (d[i + 3] !== CODE.paint && !F.raw && z < side + 4) continue;   // a soleira preta continua preta
+      const t = pick(T, g) * (1 - 0.50 * low), L = pick(base, g) * (1 - 0.26 * low), up = Math.max(0, dz / Math.hypot(dx, dz)); if (q > t + 3) continue;
+      if (q > t) { const near = q - t; if (F.seam && near < 1) { d.fill(L * 0.58, i, i + 3); d[i + 3] = CODE.paint; continue; } const w = 0.85 * (1 - near / 3); if (d[i + 3] === CODE.paint) d.fill(d[i] * (1 - w) + L * w, i, i + 3); else if (near < 2 && d[i] + d[i + 1] + d[i + 2] < 190) { d.fill(L, i, i + 3); d[i + 3] = CODE.paint; } continue; }   // o arco de fabrica some
+      const v = Math.max(0, Math.min(1, (q - 0.9) / Math.max(1, t - 0.9))); let f = q < 0.9 ? 0.46 : F.bubble ? 0.80 + 0.62 * Math.exp(-Math.pow((v - 0.60) / 0.30, 2)) * (0.25 + 0.75 * up) : 0.80 + 0.17 * v + 0.46 * Math.exp(-Math.pow((v - (F.seam ? 0.80 : 0.62)) / 0.24, 2)) * (0.15 + 0.85 * up);
+      if (!F.seam && !F.raw && v > 0.72) f = f + (1 - f) * (v - 0.72) / 0.28;   // se dissolve na chapa
+      if (F.twin && Math.abs(v - 0.48) < 0.5 / Math.max(1, t - 0.9)) f = 0.60; else if (F.twin && v < 0.48) f *= 0.94 + 0.24 * up * v;
+      if (F.slots && q > 1.4 && q < t - 0.4) { const [g0, g1, n] = F.slots, s = (g - g0) / (g1 - g0) * n; if (s > 0 && s < n && s % 1 > 0.30 && s % 1 < 0.72) { d[i] = 22; d[i + 1] = 21; d[i + 2] = 27; d[i + 3] = 255; continue; } }
+      if (F.raw === 'plastico') { const b = F.blocks && v > 0.5 && Math.floor((g + 400) / 17) % 2 ? 0.72 : 1, l = (q < 0.9 ? 20 : 44 + 34 * Math.exp(-Math.pow((v - 0.66) / 0.24, 2)) * (0.2 + 0.8 * up)) * b + grain(X, z) * 5; d[i] = l; d[i + 1] = l; d[i + 2] = l + 4; d[i + 3] = 255; continue; }
+      if (F.raw === 'chapa') { const n = Math.floor((g + 400) / 41), e = ((g + 400) / 41) % 1 < 0.07, l = e ? 58 : (q < 0.9 ? 52 : 104 + 46 * v * (0.3 + 0.7 * up)) + (n % 3) * 9 + grain(X, z) * 16, o = grain(X >> 1, z >> 1) > 0.86 ? 1 : 0; d[i] = l + o * 46; d[i + 1] = l - o * 8; d[i + 2] = l - 2 - o * 40; d[i + 3] = 255; continue; }
+      d.fill(Math.max(18, Math.min(215, L * f)), i, i + 3); d[i + 3] = CODE.paint;
     }
+    if (F.bolts) { const [n, big] = F.bolts; for (let k = 0; k < n; k++) { const g = (14 + 152 * k / (n - 1)) * Math.PI / 180, t = pick(T, g * 180 / Math.PI), q = R0 + 0.9 + (t - 0.9) * 0.55, X = Math.floor(x + Math.cos(g) * q), z = Math.floor(r + Math.sin(g) * q); if (t < 2.6) continue; for (let j = 0; j < big; j++) for (let h = 0; h < big; h++) { const i = at(X + j, z + h); if (sheet(i)) { const l = h === big - 1 ? 208 : 168; d[i] = l; d[i + 1] = l + 2; d[i + 2] = l + 8; d[i + 3] = 255; } } const i = at(X, z - 1); if (sheet(i)) { const l = d[i] * 0.55; d.fill(l, i, i + 3); } } }
+    if (F.foot) { const dir = x < (bx + fx) / 2 ? 1 : -1, e = R0 + pick(T, dir > 0 ? 0 : 180); for (let k = 0; k < 11; k++) for (let h = 0; h < 3; h++) { const X = Math.floor(x + dir * (e + k)), i = at(X, side + 2 + h); if (sheet(i) && k < 11 - h * 2) { d.fill(mean * [0.58, 0.95, 1.22][h], i, i + 3); d[i + 3] = CODE.paint; } } }
   }
 
   /* ---- escape lateral: por fora de tudo, na soleira ---- */
@@ -183,7 +188,7 @@ export function compose(src, id, look, parts, tip) {
   /* luzes, para o brilho de noite e o do freio */
   const spot = (code, a, b) => { let n = 0, sx = 0, sz = 0; for (let x = a | 0; x < b; x++) for (let z = 0; z < src.h; z++) if (d[at(x, z) + 3] === code) { n++; sx += x; sz += z; } return n > 2 ? { x: sx / n, z: sz / n } : null; };
   const lamps = { tail: spot(CODE.lamp, tail, tail + src.w * 0.2) || { x: tail + 4, z: src.h * 0.52 }, head: spot(CODE.lamp, tail + src.w * 0.8, end + 1) || { x: end - 7, z: src.h * 0.44 } };
-  return { art: { w: W, h: H, d, p, b }, car: { wheels, wide: meta.wide, ox: tail, len: src.w, high: src.h, boxy: !!meta.boxy, stripe, puff, front: meta.front, back: meta.back, hatch: meta.hatch, up: pipe.part === 'up', cabin: !!cop }, lamps, pipe, bar, clear: Math.min(rear, side, nose) };
+  return { art: { w: W, h: H, d, p, b }, car: { wheels, wide: meta.wide, ox: tail, len: src.w, high: src.h, boxy: !!meta.boxy, stripe, poke: F ? 1 : 0, front: meta.front, back: meta.back, hatch: meta.hatch, up: pipe.part === 'up', cabin: !!cop }, lamps, pipe, bar, clear: Math.min(rear, side, nose) };
 }
 
 /** a roda de fabrica, recortada do proprio desenho. O centro e o do aro, medido pela borda clara dele:

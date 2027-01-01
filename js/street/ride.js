@@ -82,7 +82,7 @@ export class Ride {
     if (!s.laid) this.ground(g, s);
 
     /* rodas do lado de la, escuras, so aparecem por baixo */
-    const wheels = car.wheels.map(([x, r], i) => { const set = this.sets[i], R = set.r, out = L.track + 2, near = f.put(x + 0.5 - f.co * 0, half / PITCH - 5 + out); return { set, R, x: near.x + x0, y: near.y + y0 - R, back: f.put(x, -(half / PITCH) + 9) }; });
+    const wheels = car.wheels.map(([x, r], i) => { const set = this.sets[i], R = set.r, out = L.track + 2 + car.poke, near = f.put(x + 0.5 - f.co * 0, half / PITCH - 5 + out); return { set, R, x: near.x + x0, y: near.y + y0 - R, back: f.put(x, -(half / PITCH) + 9) }; });
     const turn = (i) => (s.push && (s.push.axle === 'integral' || (s.push.axle === 'dianteira') === (i === 1)) ? s.push : s);   // so a roda que empurra patina
     g.globalAlpha = 1; for (const [i, w] of wheels.entries()) { const c = w.set.frame(turn(i).angle, turn(i).omega); g.filter = 'none'; g.drawImage(c, Math.round(w.back.x + x0 - w.R), Math.round(w.back.y + y0 - 2 * w.R)); g.globalAlpha = 0.72; g.fillStyle = '#0c0a12'; g.beginPath(); g.arc(w.back.x + x0, w.back.y + y0 - w.R, w.R, 0, 7); g.fill(); g.globalAlpha = 1; }
 

@@ -6,6 +6,7 @@
 import { Shop, Ride } from './ride.js';
 import { Scene, PLACES, LANE, VERGE, ROAD, PAVE, M } from './scene.js';
 import { Traffic } from './traffic.js';
+import { PoliceAudio } from '../audio/police-audio.js';
 import { Garage } from './garage.js';
 import { tidyStreet, slim, CAR_OF, TIPS, tipOf } from './data.js';
 import { label, width, write } from './type.js';
@@ -33,6 +34,7 @@ export class Street {
     root.append(this.cv, bar, this.left, this.right, this.hints, this.wait); document.body.append(root);
     this.me = { x: 0, y: 2, lane: 2, v: 0, len: 4.5, profile: app.profile, nudge: (d) => { this.me.lane = clamp(Math.round(this.me.y) + d, 0, 3); } };
     this.traffic = new Traffic({ shop: this.shop, engines: app.engines, audio: app.audio, me: this.me, say: (t, n, s) => this.say(t, n, s) });
+    this.radio = new PoliceAudio(app.audio);
     this.garage = new Garage({ host: root, shop: this.shop, engine: () => app.base().id, body: () => CAR_OF[app.base().id][0], look: () => ({ ...this.look }), set: (l) => this.wear(l), tip: () => chosen(TIP, app.base(), app.setup()).id, setTip: (id) => app.install({ ...app.setup(), ponteira: id }),
       tips: () => optionsOf(TIP, app.base(), app.setup()).filter((o) => !o.off).map((o) => ({ id: o.id, name: o.name, note: o.note, art: TIPS[o.id] ?? null })), thumb: (l, c) => this.thumb(l, c), opened: (on) => { root.classList.toggle('tuning', on); this.hints.hidden = on; } });
     this.cv.addEventListener('pointerdown', (e) => { if (this.garage.open) return; const r = this.cv.getBoundingClientRect(), y = (e.clientY - r.top) / r.height * this.BH, lane = Math.floor((y - this.roadY) / LANE); if (lane >= 0 && lane < 4) this.steer(Math.sign(lane - this.me.lane)); });   // toque na faixa de cima ou de baixo
@@ -47,11 +49,11 @@ export class Street {
     /* os relogios e os pedais sao os mesmos do painel: mudam de lugar e voltam depois */
     const c = document.querySelector('#cluster'), p = document.querySelector('.pedals'); this.homes = [[c, c.parentNode, c.nextSibling], [p, p.parentNode, p.nextSibling]]; this.left.append(c); this.right.append(this.cog, p); A.cluster.resize(); this.size();
     this.wait.hidden = false; this.ready = false; A.audio.setPace(true);
-    try { await this.shop.open(); await this.changed(); await this.travel(this.place); this.wait.hidden = true; this.ready = true; if (!A.tele().running) A.start(); } catch (e) { console.error(e); this.wait.textContent = 'Não consegui carregar a arte da estrada. Recarregue a página.'; }
+    try { await this.shop.open(); await this.changed(); await this.travel(this.place); this.wait.hidden = true; this.ready = true; if (!A.tele().running) A.start(); this.radio.load(); } catch (e) { console.error(e); this.wait.textContent = 'Não consegui carregar a arte da estrada. Recarregue a página.'; }
   }
-  leave() { this.garage.show(false); this.open = false; this.root.hidden = true; document.documentElement.classList.remove('on-street'); for (const [n, parent, next] of this.homes) parent.insertBefore(n, next); this.app.cluster.resize(); this.traffic.silence(); this.app.audio.setTunnel(0); this.app.audio.setPace(false); this.app.left(); }
+  leave() { this.garage.show(false); this.open = false; this.root.hidden = true; document.documentElement.classList.remove('on-street'); for (const [n, parent, next] of this.homes) parent.insertBefore(n, next); this.app.cluster.resize(); this.traffic.silence(); this.radio.stop(); this.app.audio.setTunnel(0); this.app.audio.setPace(false); this.app.left(); }
 
-  async travel(id) { this.place = PLACES.some((p) => p.id === id) ? id : 'deserto'; keep('rua-lugar', this.place); [...this.places.children].forEach((b) => b.setAttribute('aria-pressed', b.dataset.id === this.place)); this.scenes = this.scenes || {}; const s = this.scenes[this.place] = this.scenes[this.place] || await new Scene(this.shop, this.place).load(); if (s.id !== this.place) return; this.scene = s; if (this.ride) this.dressMe(); this.traffic.relight(s.light); this.say(s.name, '', 2.2); }
+  async travel(id) { if (this.traffic.police.chase) { this.say('Despiste a polícia antes', '', 1.8); return; } this.place = PLACES.some((p) => p.id === id) ? id : 'deserto'; keep('rua-lugar', this.place); [...this.places.children].forEach((b) => b.setAttribute('aria-pressed', b.dataset.id === this.place)); this.scenes = this.scenes || {}; const s = this.scenes[this.place] = this.scenes[this.place] || await new Scene(this.shop, this.place).load(); if (s.id !== this.place) return; this.scene = s; if (this.ride) this.dressMe(); this.traffic.relight(s.light, s.id); this.traffic.police.prep().catch(() => {}); this.say(s.name, '', 2.2); }
 
   /** outro motor, ou pecas novas nele: outro carro, outra ponteira */
   async changed() {
@@ -70,7 +72,7 @@ export class Street {
   say(title, note = '', s = 3) { this.says = [{ title, note, s, all: s }]; }
 
   /* ---------------- comandos ---------------- */
-  tune() { if (this.ready || this.garage.open) this.garage.show(); }
+  tune() { if (this.traffic.police.chase && !this.garage.open) { this.say('Despiste a polícia antes', '', 1.8); return; } if (this.ready || this.garage.open) this.garage.show(); }
   steer(d) { const to = clamp(this.me.lane + d, 0, 3); if (to !== this.me.lane) { this.me.lane = to; } }
   next(d) { const i = PLACES.findIndex((p) => p.id === this.place), n = PLACES.length; this.travel(PLACES[(i + d + n) % n].id); }
   /** teclas que sao daqui; devolve true quando usou */
@@ -98,14 +100,16 @@ export class Street {
     if (!this.open) return; if (!this.ready || !this.scene || !this.ride) return; const A = this.app, me = this.me; this.gearbox(t, now); const S = A.cluster.skin; if (S !== this.skin) { this.skin = S; this.left.classList.toggle('plate', !!S.screen && !S.over); A.cluster.resize(); } this.cog.textContent = t.gear < 0 ? 'N' : t.gear + 1;
     const v0 = this.v; this.v += (t.speed / 3.6 - this.v) * (1 - Math.exp(-dt * 16)); if (this.v < 0.03) this.v = 0; const a = dt ? (this.v - v0) / dt : 0; this.acc = (this.acc || 0) + (a - (this.acc || 0)) * Math.min(1, dt * 7); me.v = this.v; me.x += this.v * dt; this.x = me.x * M; const R = this.ride.sets[0].r / M; this.angle += this.v / R * dt; this.push = (this.push || 0) + (t.burn > 0 ? t.wheel : this.v) / R * dt;
     const dy = me.lane - me.y, move = clamp(dy * 3.2, -1, 1) * 2.5 * Math.min(1, this.v / 7) * dt; me.y += Math.abs(move) > Math.abs(dy) ? dy : move; this.turn = (this.turn || 0) + (clamp(dy * 1.7, -1, 1) * Math.min(1, this.v / 7) - (this.turn || 0)) * Math.min(1, dt * 8); if (Math.abs(this.turn) < 0.02) this.turn = 0;
-    this.traffic.step(dt, now / 1000); for (const e of this.traffic.events) this.event(e);
+    this.traffic.step(dt, now / 1000); for (const e of this.traffic.events) this.event(e); this.radio.tick(this.traffic.police.sirens(), !!this.traffic.police.chase, dt);
     const inside = this.scene.inTunnel(this.x + START); if (inside !== this.inside) { this.inside = inside; A.audio.setTunnel(inside); }
     this.garage.frame(); this.sparks(dt, t); this.shake *= Math.exp(-dt * 7); this.zoom += ((this.garage.open ? 1 : 0) - this.zoom) * (1 - Math.exp(-dt * 7)); for (const s of this.says) s.s -= dt; this.says = this.says.filter((s) => s.s > 0);
     if (!this.ride.warm()) { const r = this.traffic.list.find((q) => q.ride && !q.ready); if (r && !r.ride.warm()) r.ready = true; }   // um quadro de giro por vez, sem travar
     this.draw(t, now);
   }
   event(e) {
-    const A = this.app, k = e.force; if (e.kind === 'bateu' || e.kind === 'lado') { if (e.keep < 1) A.audio.bump(e.keep); A.audio.thud(0.4 + k * 0.7); A.rumble(0.5 + k * 0.5, 0.7, 130 + k * 200); this.shake = 3 + k * 7; for (let i = 0; i < 16 + k * 20; i++) this.bits.push({ kind: 'faisca', x: this.x + (Math.sign(e.r.x - this.me.x) || 1) * this.me.len * M / 2, y: -10 - Math.random() * 14, lane: this.me.y, vx: (Math.random() - 0.4) * 260, vy: -60 - Math.random() * 130, s: 0.3 + Math.random() * 0.4, all: 0.7 }); }
+    const A = this.app, k = e.force; if (e.kind === 'pit') { this.turn = Math.random() < 0.5 ? -1 : 1; for (let i = 0; i < 14; i++) this.bits.push({ kind: 'branca', x: this.x - this.me.len * M * 0.32 + Math.random() * 10, y: -2, lane: this.me.y, vx: this.v * M * 0.4, vy: -14 - Math.random() * 16, r: 3, grow: 24, s: 0.8, all: 0.9 }); }
+    if (e.kind === 'preso' || e.kind === 'sirene') A.rumble(0.7, 0.8, 320); if (e.kind === 'preso') A.audio.bump(0.1);
+    if (e.kind === 'bateu' || e.kind === 'lado' || e.kind === 'pit') { if (e.keep < 1) A.audio.bump(e.keep); A.audio.thud(0.4 + k * 0.7); A.rumble(0.5 + k * 0.5, 0.7, 130 + k * 200); this.shake = 3 + k * 7; for (let i = 0; i < 16 + k * 20; i++) this.bits.push({ kind: 'faisca', x: this.x + (Math.sign(e.r.x - this.me.x) || 1) * this.me.len * M / 2, y: -10 - Math.random() * 14, lane: this.me.y, vx: (Math.random() - 0.4) * 260, vy: -60 - Math.random() * 130, s: 0.3 + Math.random() * 0.4, all: 0.7 }); }
   }
 
   /** fogo do escape, fumaca, poeira e faisca */
@@ -133,7 +137,7 @@ export class Street {
     /* de la para ca. Na mesma faixa o jogador vai antes, para o fogo dele nao cair por cima de quem vem colado */
     const deep = (c) => (c.me ? c.y - 0.5 : c.y), cars = [{ me: true, y: me.y }, ...this.traffic.list.filter((r) => r.ride && Math.abs(r.x - me.x) * M < BW + 260)].sort((a, b) => deep(a) - deep(b));
     const mine = { x: this.seat, y: this.ly(me.y), turn: this.turn, pitch: clamp(this.acc * 0.34, -3.2, 3), bounce: Math.round(rough), angle: this.angle, omega: this.v / (this.ride.sets[0].r / M), push: t.burn > 0 ? { angle: this.push, omega: t.wheel / (this.ride.sets[0].r / M), axle: this.app.profile().drivetrain.drive } : null, brake: t.brake, night, shade: S.shade, laid: true };
-    const pose = (c) => (c.me ? mine : { x: this.sx(c.x * M), y: this.ly(c.y), turn: c.turn, pitch: clamp(c.a * 0.3, -3, 3), bounce: Math.round(Math.sin(now * 0.039 + c.s) * Math.sin(now * 0.015 + c.s) * Math.min(1, c.sim.v / 30)), angle: c.angle, omega: c.sim.v / (c.ride.sets[0].r / M), brake: c.a < -1.5 ? 1 : 0, night, flash: c.flash > 0 && (c.flash * 8 | 0) % 2 === 0, blink: (c.going || Math.abs(c.lane - c.y) > 0.25) && (now / 190 | 0) % 2 === 0, shade: S.shade, laid: true });
+    const pose = (c) => (c.me ? mine : { x: this.sx(c.x * M), y: this.ly(c.y), turn: c.turn, pitch: clamp(c.a * 0.3, -3, 3), bounce: Math.round(Math.sin(now * 0.039 + c.s) * Math.sin(now * 0.015 + c.s) * Math.min(1, c.sim.v / 30)), angle: c.angle, omega: c.sim.v / (c.ride.sets[0].r / M), brake: c.a < -1.5 ? 1 : 0, night, flash: c.flash > 0 && (c.flash * 8 | 0) % 2 === 0, blink: (c.going || Math.abs(c.lane - c.y) > 0.25) && (now / 190 | 0) % 2 === 0, siren: c.cop && (c.cop.on || c.cop.done === 'escolta') ? 1 + ((now / 85 + c.s) | 0) % 6 : 0, shade: S.shade, laid: true });
     const seen = cars.map((c) => [c, pose(c)]).filter(([, s]) => s.x > -460 && s.x < BW + 260);   // folga atras: o facho entra na tela antes do carro
     for (const [c, s] of seen) (c.me ? this.ride : c.ride).ground(g, s);
     for (const [c, s] of seen) {
@@ -144,7 +148,7 @@ export class Street {
     }
     for (const b of this.bits) if (b.kind === 'faisca') this.drawBit(g, b);
     if (this.inside && !S.night) { g.fillStyle = 'rgb(10 8 20 / .30)'; g.fillRect(0, this.roadY - VERGE, BW, ROAD + PAVE + VERGE * 2); }
-    S.front(g, BW, BH, X, near); if (!this.garage.open) { this.warnings(g, now); this.board(g); } this.talk(g);
+    S.front(g, BW, BH, X, near); if (!this.garage.open) { this.warnings(g, now); this.radar(g, now); this.board(g); this.heat(g, now); } this.talk(g);
     this.present();
   }
 
@@ -156,6 +160,19 @@ export class Street {
       if (a.r.warned === undefined || (hot && now > a.r.warned)) { a.r.warned = now + 420; if (hot) { this.app.audio.blip(980, 60, 0.05); this.app.rumble(0.1, 0.3, 60); } } if ((now / (hot ? 110 : 300) | 0) % 2) continue;
       for (let i = -1; i < 15; i++) { const w = i < 0 ? 0 : i / 13 * 7.5; g.fillStyle = '#120c1a'; g.fillRect(Math.round(x - w - 2), y + i, Math.round(w * 2 + 4), 1); } for (let i = 1; i < 13; i++) { const w = i / 13 * 7; g.fillStyle = hot ? '#ff3b2e' : '#ffc21a'; g.fillRect(Math.round(x - w), y + i, Math.round(w * 2), 1); } g.fillStyle = hot ? '#fff6e8' : '#120c1a'; g.fillRect(x - 1, y + 4, 2, 5); g.fillRect(x - 1, y + 10, 2, 1);
     }
+  }
+  /** viatura fora da tela: um giroflex pequeno na faixa dela, com a distancia. Apagado na patrulha, piscando na caca */
+  radar(g, now) {
+    const used = new Set(); for (const a of this.traffic.police.radar(this.seat / M, (this.BW - this.seat) / M)) {
+      const lane = clamp(Math.round(a.r.y), 0, 3), key = lane + (a.ahead ? 'f' : 't'); if (used.has(key)) continue; used.add(key); const x = a.ahead ? this.BW - 22 : 22, y = Math.round(this.roadY + LANE * (lane + 0.5)) - 9, p = (now / 130 | 0) % 2, d = `${Math.round(a.dist / 10) * 10} M`;
+      g.fillStyle = '#120c1a'; g.fillRect(x - 10, y + 1, 20, 11); g.fillRect(x - 8, y - 1, 16, 2); g.fillStyle = a.hot && p ? '#ff5a4a' : a.hot ? '#8f1a20' : '#a04038'; g.fillRect(x - 7, y + 1, 7, 7); g.fillRect(x - 5, y, 5, 1); g.fillStyle = a.hot && !p ? '#6aa8ff' : a.hot ? '#1a3a9a' : '#4060a8'; g.fillRect(x, y + 1, 7, 7); g.fillRect(x, y, 5, 1); g.fillStyle = '#c9ced6'; g.fillRect(x - 8, y + 9, 16, 2); g.fillStyle = '#fff6e8'; if (a.hot) g.fillRect(p ? x - 5 : x + 2, y + 2, 2, 2);
+      if (a.hot && p) { g.fillStyle = '#ff5a4a'; g.fillRect(x - 13, y + 3, 2, 1); } if (a.hot && !p) { g.fillStyle = '#6aa8ff'; g.fillRect(x + 11, y + 3, 2, 1); } label(g, d, clamp(x - width(d) / 2, 2, this.BW - width(d) - 2), y + 15, '#dfe3ee');
+    }
+  }
+  /** perseguicao: quanto falta para despistar e para ser preso */
+  heat(g, now) {
+    const C = this.traffic.police.chase; if (!C) return; const { BW } = this, y = this.traffic.race && this.traffic.race.state === 'valendo' ? 100 : 48, p = (now / 220 | 0) % 2, t = 'PERSEGUIÇÃO'; label(g, t, BW / 2 - width(t, 2) / 2, y, p ? '#ff6a5a' : '#7ab0ff', 2);
+    const W = 92, row = (x, v, c, n) => { g.fillStyle = '#120c1a'; g.fillRect(x - 2, y + 16, W + 4, 8); g.fillStyle = '#3a3c4a'; g.fillRect(x, y + 18, W, 4); g.fillStyle = c; g.fillRect(x, y + 18, Math.round(W * v), 4); label(g, n, x + W / 2 - width(n) / 2, y + 28, c); }; row(Math.round(BW / 2 - W - 6), C.lose, '#7dff8a', 'FUGA'); row(Math.round(BW / 2 + 6), C.bust, '#ff6a4a', 'PRISÃO');
   }
   /** placar do racha */
   board(g) {

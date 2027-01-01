@@ -5,6 +5,7 @@
  */
 import { CODE, PART } from './stack.js';
 import { hex } from './paint.js';
+import { write, width } from './type.js';
 import { BODIES, TINTED, WING_KIND, FLARE_PUFF, BACKWARD } from './data.js';
 
 const isPaint = (r, g, b) => g - Math.max(r, b) > 14, LUM = (r, g, b) => r * 0.3 + g * 0.59 + b * 0.11;
@@ -170,10 +171,19 @@ export function compose(src, id, look, parts, tip) {
       tinge(i, c);
     }
   }
+  /* ---- viatura: porta clara, faixa do lugar, a palavra e a barra de luz no teto ---- */
+  const cop = /^(viatura|panda|patrulha):(.*)$/.exec(kind || ''); let bar = null;
+  if (cop) {
+    const a = bx + br + 5, z1 = fx - fr - 4, word = cop[2], mid = (side + belt) / 2, band = { viatura: (x, z) => x >= a && x <= z1 && z > side + 1, panda: (x, z) => z < mid - 3, patrulha: (x, z) => z > side + 3 && z < side + 10 }[cop[1]];
+    for (let z = 0; z <= belt + 4; z++) for (let x = tail; x <= end; x++) { const i = at(x, z); if (d[i + 3] === CODE.paint && band(x, z)) tinge(i, SC); }
+    const k = width(word, 2) < z1 - a - 8 ? 2 : 1, ink = hex(cop[1] === 'patrulha' ? look.stripeColor : '#17181d'), y0 = H - 1 - Math.round(cop[1] === 'viatura' ? mid + 4 : mid + (belt - mid) * 0.5 + 3), pen = { fillStyle: '', fillRect(x, y, w, h) { for (let j = y; j < y + h; j++) for (let q = x; q < x + w; q++) { const i = at(q, H - 1 - j), lit = 0.75 + d[i] / 900; if (d[i + 3] && d[i + 3] !== CODE.glass) { d[i] = ink[0] * lit; d[i + 1] = ink[1] * lit; d[i + 2] = ink[2] * lit; d[i + 3] = 255; } } } };
+    write(pen, word, Math.round((a + z1) / 2 - width(word, k) / 2), y0, '', k);
+    let peak = 0, sum = 0, n = 0; for (let x = tail; x < end; x++) peak = Math.max(peak, top(x)); for (let x = tail; x < end; x++) if (top(x) >= peak - 1) { sum += x; n++; } bar = { x: sum / n, z: peak }; if (cop[1] === 'viatura') { const lid = new Set(); for (let x = tail; x < end; x++) if (top(x) >= peak - 6) lid.add(x); stripe = (t, x) => (lid.has(x) ? SC : null); }
+  }
   /* luzes, para o brilho de noite e o do freio */
   const spot = (code, a, b) => { let n = 0, sx = 0, sz = 0; for (let x = a | 0; x < b; x++) for (let z = 0; z < src.h; z++) if (d[at(x, z) + 3] === code) { n++; sx += x; sz += z; } return n > 2 ? { x: sx / n, z: sz / n } : null; };
   const lamps = { tail: spot(CODE.lamp, tail, tail + src.w * 0.2) || { x: tail + 4, z: src.h * 0.52 }, head: spot(CODE.lamp, tail + src.w * 0.8, end + 1) || { x: end - 7, z: src.h * 0.44 } };
-  return { art: { w: W, h: H, d, p, b }, car: { wheels, wide: meta.wide, ox: tail, len: src.w, high: src.h, boxy: !!meta.boxy, stripe, puff, front: meta.front, back: meta.back, hatch: meta.hatch, up: pipe.part === 'up' }, lamps, pipe, clear: Math.min(rear, side, nose) };
+  return { art: { w: W, h: H, d, p, b }, car: { wheels, wide: meta.wide, ox: tail, len: src.w, high: src.h, boxy: !!meta.boxy, stripe, puff, front: meta.front, back: meta.back, hatch: meta.hatch, up: pipe.part === 'up', cabin: !!cop }, lamps, pipe, bar, clear: Math.min(rear, side, nose) };
 }
 
 /** a roda de fabrica, recortada do proprio desenho. O centro e o do aro, medido pela borda clara dele:

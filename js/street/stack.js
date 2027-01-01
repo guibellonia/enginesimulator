@@ -55,7 +55,7 @@ export function buildStack(art, car) {
     const c = tone[x]; if (own[x] || (car.boxy && c && c[3] !== CODE.paint && !glass[x])) { const f = 1.06 - 0.16 * t * t; T.set([c[0] * f, c[1] * f, c[2] * f, 255], i); continue; }
     let f = 1.06 - 0.20 * t * t; if (!cab && x > x0 + car.len * 0.6) { const edge = Math.abs(t - 0.60 + (x1 - x) / car.len * 0.3); if (edge < 0.035) f = 1.34; else if (edge < 0.07) f = 0.86; }   // vincos do capo
     if (cab && t > side - 0.10 && t < side - 0.04) f = 0.80;   // borracha do teto
-    const s = car.stripe && car.stripe(t, x); if (s) { T.set([s[0] * f, s[1] * f, s[2] * f, 255], i); continue; }
+    const s = car.stripe && (!car.cabin || cab) && car.stripe(t, x); if (s) { T.set([s[0] * f, s[1] * f, s[2] * f, 255], i); continue; }
     const v = P * f; T.set([v, v, v, CODE.paint], i);
   }
 

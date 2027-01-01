@@ -198,6 +198,15 @@ mudam o valor, `X` volta a categoria ao original e `Y` sorteia.
   racha: só começa se o jogador emparelhar na mesma velocidade. São 1000 m até uma chegada só para
   os dois, e cada um acelera pela própria ficha. Quem vem de fora da tela acende um triângulo na
   faixa dele. `tools/street-test.mjs` simula 36 minutos de trânsito e reprova se eles baterem.
+- **Rachas pegados** (`traffic.js`, `style.js`). Cada rival é preparado pelo tempo no quilômetro, e não pela
+  potência: 60% andam junto com o carro que o jogador tem agora, 19% são piores, 13% melhores e 8%
+  absurdos. Mexeu no motor, o próximo convite já vem acertado. Correndo, ninguém guarda distância de
+  passeio: todos costuram, e só freiam para não bater. `tools/chase-test.mjs` corre 120 rachas.
+- **Polícia** (`police.js`). Mustang, Corvette e G35 patrulham, com a farda de cada lugar. Se uma viatura vê
+  o racha, começa a perseguição: no mínimo três carros até o fim, um fechando na frente, um de lado e um
+  empurrando, e quem for avistado no caminho entra também. O trânsito cai de 5 para 3 carros. Parou, é
+  preso; 95 m de todas por uns segundos, despistou. O outro corredor também pode ser preso.
+- **Sirene e rádio** (`js/audio/police-audio.js`, `sons/`). Gravações CC0; créditos em `sons/LEIA.md`.
 - **Lugares** (`scene.js`). Cada camada do fundo anda numa fração da velocidade. De tempos em tempos
   há um túnel, com eco de concreto no som.
 
@@ -648,6 +657,7 @@ node tools/burn-test.mjs                        # do neutro no corte para a prim
 node tools/brap-test.mjs                        # o brap dos rotativos: ritmo, silêncio entre as batidas e partida
 node tools/stututu.mjs vf-skyline-r34           # o stututu contra o da gravação de referência
 node tools/street-test.mjs                      # street view: todas as peças em todos os carros, e os rivais
+node tools/chase-test.mjs                       # rachas equilibrados e perseguição, com motoristas de mentira
 ```
 
 `hnr.mjs` é o mais útil: ele trava a rotação, faz média síncrona sobre dezenas de

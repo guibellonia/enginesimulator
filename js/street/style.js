@@ -57,6 +57,10 @@ export function outfit(id, night) {
 /* ---------------- motor ---------------- */
 const RECIPES = { jdm: ['drift', 'drift', 'rua', 'arrancada'], euro: ['europeu', 'europeu', 'rua', 'discreto'], luxo: ['europeu', 'lemans', 'rua'], muscle: ['muscle', 'muscle', 'arrancada', 'rua'], rua: ['rua', 'rua', 'drift', 'discreto', 'arrancada'], pesado: ['rua', 'discreto'] };
 const TIPS = { jdm: ['canhao', 'pista', 'discreta', 'titanio', 'abafada'], euro: ['titanio', 'quadrupla', 'discreta', 'tripla'], luxo: ['titanio', 'tripla', 'quadrupla', 'megafone'], muscle: ['boomtube', 'sidepipe', 'quadrupla'], rua: ['discreta', 'pista', 'canhao', 'flauta'], pesado: ['chamine'] };
+const built = (base, setup, label) => { setup = tidy(base, setup); const profile = Object.keys(setup).length ? buildProfile(base, setup) : base; if (setup.remap) profile.ecu = { ...profile.ecu, backfireMode: 'overrun' }; return { setup, profile, label: Object.keys(setup).length ? label : 'motor original' }; };
+/* o que da forca, da peca mais comum para a mais extrema. `level` 0..1 diz ate onde ele foi */
+const POWER = [['combustivel', 'premium', 0.04], ['admissao', 'filtro', 0.08], ['catalisador', 'esportivo', 0.12], ['remap', 'pops', 0.18], ['comando', 'esportivo', 0.26], ['coletor', 'curto', 0.34], ['abafador', 'direto', 0.42], ['combustivel', 'etanol', 0.48], ['admissao', 'grosso', 0.54], ['turbo', 'grande', 0.62], ['pistoes', 'forjado', 0.68], ['catalisador', 'sem', 0.72], ['comando', 'bravo', 0.78], ['cambio', 'retos', 0.84], ['combustivel', 'corrida', 0.90], ['pistoes', 'giro', 0.95]];
+export function tuneTo(base, level) { const setup = {}; for (const [part, id, at] of POWER) if (level >= at) setup[part] = id; if (level > 0.1) setup.ponteira = any(TIPS[kindOf(base.id)]); return built(base, setup, level < 0.3 ? 'preparo leve' : level < 0.6 ? 'preparo de rua' : level < 0.88 ? 'preparo pesado' : 'preparo de pista'); }
 /** devolve { setup, profile, label } */
 export function tuneUp(base) {
   const kind = kindOf(base.id), r = Math.random(); let setup = {}, label = 'motor original';
@@ -64,5 +68,5 @@ export function tuneUp(base) {
   else if (r >= 0.64) {
     setup = { ponteira: any(TIPS[kind]), catalisador: any(['esportivo', 'esportivo', 'sem']), abafador: any(kind === 'muscle' ? ['camaras', 'glasspack', 'direto'] : ['esportivo', 'esportivo', 'valvula', 'direto']) }; if (maybe(0.6)) setup.admissao = any(['filtro', 'curta', 'frio', 'carbono']); if (maybe(0.45)) setup.remap = any(['pops', 'borbulha', 'borbulha']); if (maybe(0.35)) setup.comando = 'esportivo'; if (maybe(0.3)) setup.escape = any(['x', 'h', 'duplo']); if (maybe(0.25)) setup.volante = 'leve'; label = 'escape e admissão';
   }
-  setup = tidy(base, setup); const profile = Object.keys(setup).length ? buildProfile(base, setup) : base; if (setup.remap) profile.ecu = { ...profile.ecu, backfireMode: 'overrun' }; if (!Object.keys(setup).length) label = 'motor original'; return { setup, profile, label };
+  return built(base, setup, label);
 }

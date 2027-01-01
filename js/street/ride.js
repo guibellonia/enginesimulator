@@ -66,6 +66,7 @@ export class Ride {
     const L = this.look, f = this.frame(Math.max(-TURN, Math.min(TURN, Math.round(-s.turn * TURN)))), { car, lamps } = this.kit, half = car.wide / 2 * PITCH, len = car.len / 2, hy = half + 3; g.fillStyle = s.shade || 'rgb(12 8 18 / .5)';
     for (let j = -Math.round(hy); j <= hy + 1; j++) { const e = Math.sqrt(Math.max(0, 1 - j * j / (hy * hy + 8))) * (len - 1) | 0; g.fillRect(Math.round(s.x - e - 3), Math.round(s.y + j), e * 2 + 3, 1); }
     if (L.neon) this.glow(g, s, hex(L.neon), len, hy);
+    if (s.siren) { const on = s.siren % 6 < 3; this.glow(g, { x: s.x + (on ? -len * 0.35 : len * 0.35), y: s.y }, on ? [s.night ? 190 : 70, 20, 30] : [20, 50, s.night ? 220 : 90], len * 0.75, hy + 5); }   // giroflex no asfalto
     if (s.night) this.beam(g, f.put(lamps.head.x, half / PITCH, lamps.head.z).x + Math.round(s.x - f.ox) + 4, s.y);
   }
 
@@ -91,6 +92,8 @@ export class Ride {
     for (const [i, w] of wheels.entries()) { const D = w.set.D; g.drawImage(w.set.frame(turn(i).angle, turn(i).omega), Math.round(w.x - D / 2), Math.round(w.y - D / 2)); }
     slices(f.front);
 
+    if (this.kit.bar) this.bar(g, s, (y) => { const q = this.kit.bar, o = f.put(q.x, y, q.z); return [Math.round(o.x + x0), Math.round(o.y + y0 + off(n / 2 | 0))]; });
+
     /* luzes */
     const { lamps, pipe } = this.kit, at = (q, y = half / PITCH) => { const o = f.put(q.x, y, q.z), i = Math.max(0, Math.min(n - 1, o.x / sw | 0)); return { x: o.x + x0, y: o.y + y0 + off(i) }; };
     if (s.brake > 0.05 || s.night) this.flare(g, at(lamps.tail), s.brake > 0.05 ? 17 : 9, s.brake > 0.05 ? '#ff3a2a' : '#a01420', '#5a0c18');
@@ -104,6 +107,12 @@ export class Ride {
   light_(g, key, x, y, w, h, f) { let c = GLOWS.get(key); if (!c) { const d = new Uint8ClampedArray(w * h * 4); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const q = f(i - w / 2 + 0.5, j - h / 2 + 0.5, BAY[(j & 3) * 4 + (i & 3)], i); if (q) { const k = (j * w + i) * 4; d[k] = q[0]; d[k + 1] = q[1]; d[k + 2] = q[2]; d[k + 3] = 255; } } c = paintCv(d, w, h); GLOWS.set(key, c); } g.globalCompositeOperation = 'lighter'; g.drawImage(c, Math.round(x - w / 2), Math.round(y - h / 2)); g.globalCompositeOperation = 'source-over'; }
   flare(g, p, r, hot, warm) { const H = hex(hot), W = hex(warm); this.light_(g, `f${r}${hot}`, p.x, p.y, r * 2 + 1, r * 2 + 1, (i, j, b) => { const v = 1 - Math.hypot(i, j) / r; return v > b + 0.08 ? (v > 0.72 ? H : W) : null; }); }
   glow(g, s, c, len, hy) { const b = Math.round(hy + 9), a = Math.round(len + 12), C = c.map((v) => v * 0.62); this.light_(g, `n${c}${a}${b}`, s.x, s.y + 2, a * 2 + 1, b * 2 + 1, (i, j, t) => (1 - Math.pow(Math.abs(i) / a, 4) - Math.pow(Math.abs(j) / b, 2) > t ? C : null)); }
+  /** a barra atravessa o teto: vermelho do lado de la, azul do de ca, e cada metade pisca em dois tempos */
+  bar(g, s, at) {
+    const R = Math.round(this.kit.car.wide * 0.34), p = s.siren ? s.siren % 6 : -1, red = p === 0 || p === 2, blue = p === 3 || p === 5, [nx, ny] = at(R), [fx, fy] = at(-R); let last = null;
+    for (let y = -R; y <= R; y++) { const [x, yy] = at(y); if (yy === last) continue; last = yy; g.fillStyle = '#15161b'; g.fillRect(x - 7, yy - 2, 14, 3); const mid = Math.abs(y) < 4; g.fillStyle = mid ? '#c9ced6' : y < 0 ? (red ? '#ff6a5a' : '#8f1a20') : blue ? '#6aa8ff' : '#1a3a9a'; g.fillRect(x - 6, yy - 5, 12, 3); }
+    g.fillStyle = blue ? '#e6f0ff' : '#2f5bd0'; g.fillRect(nx - 6, ny - 5, 12, 1); g.fillStyle = '#15161b'; g.fillRect(nx - 7, ny - 5, 1, 4); g.fillRect(nx + 6, ny - 5, 1, 4); if (red) this.flare(g, { x: fx, y: fy - 4 }, s.night ? 26 : 15, '#ff8a7a', s.night ? '#a01420' : '#5a1018'); if (blue) this.flare(g, { x: nx, y: ny - 4 }, s.night ? 28 : 16, '#a8c8ff', s.night ? '#1a3ab0' : '#12205a');
+  }
   /** os dois farois na pista: cada um com o seu facho, que se abrem e se juntam la na frente */
   beam(g, x0, ground) {
     const half = this.kit.car.wide / 2 * PITCH, n = 190, h = 54, C = [[96, 84, 56], [62, 54, 38]];

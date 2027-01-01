@@ -14,14 +14,14 @@ const LEVELS = [0, 0.10, 0.22, 0.42, 0.75, 1.3, Math.PI * 2], PHASES = [24, 24, 
 const hex = (s) => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16));
 
 /** rim: { w, h, d } (aro visto de frente) ou a roda de fabrica recortada do carro (stock: true) */
-export function wheelSet({ rim, stock, color, r, ratio, caliper, light }) {
-  const RB = 40, pol = new Float32Array(RB * ANG * 4), disc = new Float32Array(RB * ANG * 3), R0 = rim.w / 2, tint = color && !stock ? hex(color) : null;
+export function wheelSet({ rim, stock, color, r, ratio, caliper, light, camber = 0 }) {
+  const RB = 40, pol = new Float32Array(RB * ANG * 4), disc = new Float32Array(RB * ANG * 3), R0 = rim.r || rim.w / 2, CX = rim.cx ?? rim.w / 2, CY = rim.cy ?? rim.h / 2, tint = color && !stock ? hex(color) : null;
   const edge = stock ? 1 : ratio;                 // o que o desenho do aro ocupa do raio
   /* ---- em coordenadas polares: raio por linha, angulo por coluna ---- */
   for (let i = 0; i < RB; i++) for (let a = 0; a < ANG; a++) {
     const rad = (i + 0.5) / RB, th = a / ANG * Math.PI * 2, o = (i * ANG + a) * 4, q = (i * ANG + a) * 3; let c = [20, 19, 24], al = 1;
     if (rad <= edge) {
-      const x = Math.floor(R0 + Math.cos(th) * rad / edge * R0 * 0.985), y = Math.floor(R0 + Math.sin(th) * rad / edge * R0 * 0.985), k = (Math.min(rim.h - 1, Math.max(0, y)) * rim.w + Math.min(rim.w - 1, Math.max(0, x))) * 4;
+      const x = Math.floor(CX + Math.cos(th) * rad / edge * R0 * 0.985), y = Math.floor(CY + Math.sin(th) * rad / edge * R0 * 0.985), k = (Math.min(rim.h - 1, Math.max(0, y)) * rim.w + Math.min(rim.w - 1, Math.max(0, x))) * 4;
       al = rim.d[k + 3] > 0 ? 1 : 0; c = [rim.d[k], rim.d[k + 1], rim.d[k + 2]];
       if (stock && c[0] - c[2] > 34 && rad > 0.2 && rad < 0.66) c = [70, 70, 76];   // a pinca pintada no aro sai: ela vai parada, atras
       if (tint) { const v = (c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11) / 255, gold = c[0] - c[2] > 40; if (!gold) c = v < 0.72 ? tint.map((t) => t * (v / 0.72) * 1.02) : tint.map((t) => t + (255 - t) * (v - 0.72) / 0.28 * 0.85); }
@@ -46,7 +46,9 @@ export function wheelSet({ rim, stock, color, r, ratio, caliper, light }) {
     for (let y = 0; y < D; y++) for (let x = 0; x < D; x++) {
       let R = 0, G = 0, B = 0, n = 0;
       for (let s = 0; s < 9; s++) {
-        const X = x + 0.17 + (s % 3) * 0.33 - C, Y = y + 0.17 + (s / 3 | 0) * 0.33 - C, rad = Math.hypot(X, Y) / r; if (rad > 1) continue; n++;
+        /* cambagem negativa: o topo entra para dentro do carro. Mais longe, ele fica mais estreito; o pe,
+           mais perto, mais largo */
+        const Y = y + 0.17 + (s / 3 | 0) * 0.33 - C, lean = camber ? 1 - camber * 0.028 * (0.5 - Y / r / 2) + camber * 0.006 * (0.5 + Y / r / 2) : 1, X = (x + 0.17 + (s % 3) * 0.33 - C) / lean, rad = Math.hypot(X, Y) / r; if (rad > 1) continue; n++;
         const th = Math.atan2(Y, X); at(soft[lv], 4, rad, th - turn, p); let [cr, cg, cb, ca] = p;
         if (full) { at(soft[2], 4, rad, th - turn * 0.25, ghost); cr += (ghost[0] - cr) * 0.16; cg += (ghost[1] - cg) * 0.16; cb += (ghost[2] - cb) * 0.16; ca += (ghost[3] - ca) * 0.16; }
         if (ca < 0.999) {   // pelo vao dos raios: disco girando, pinca parada
@@ -55,7 +57,7 @@ export function wheelSet({ rim, stock, color, r, ratio, caliper, light }) {
         }
         /* brilho parado no ar: metal torneado girando reflete em dois leques opostos */
         if (rad < edge * 0.97 && rad > 0.12) { const fan = Math.pow(Math.abs(Math.cos(th + 1.05)), 5), k = blur * (fan * 0.55 - 0.10) * (stock ? 0.8 : 1); cr *= 1 + k; cg *= 1 + k; cb *= 1 + k; }
-        const top = 1 - Math.max(0, -Y / r - 0.35) * 0.5; R += cr * top; G += cg * top; B += cb * top;
+        const top = (1 - Math.max(0, -Y / r - 0.35) * 0.5) * (1 - camber * 0.040 * (0.5 - Y / r / 2)); R += cr * top; G += cg * top; B += cb * top;
       }
       if (n < 4) continue; const k = (y * D + x) * 4; o[k] = R / n * lr; o[k + 1] = G / n * lg; o[k + 2] = B / n * lb; o[k + 3] = 255;
     }

@@ -9,7 +9,7 @@ import { ART } from './ride.js';
 import { hex } from './paint.js';
 import { write, width } from './type.js';
 
-export const LANE = 31, LANES = 4, ROAD = LANE * LANES, VERGE = 8, M = 48;
+export const LANE = 31, LANES = 4, ROAD = LANE * LANES, VERGE = 8, M = 48, PAVE = 17;   // PAVE: acostamento asfaltado do lado de ca, para o carro da ultima faixa nao pisar fora
 const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 export const rnd = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 const mix = (a, b, t) => a + (b - a) * t, BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16), dith = (x, y) => BAY[(y & 3) * 4 + (x & 3)];
@@ -88,9 +88,9 @@ export class Scene {
       if (this.water) { const w = ring(x, W, (y >> 1) * 5, 26 - k * 14), s = rnd((x / (3 + k * 6) | 0) + y * 41); return pick(P, 0.18 + k * 0.30 + (w - 0.5) * 0.55 + (s > 0.975 ? 0.6 : 0), x, y); }
       const s = rnd((x / (1 + k * 2) | 0) * 1.37 + y * 53.1); return pick(P, 0.34 + k * 0.28 + (ring(x, W, y * 3.1, 34 - k * 20) - 0.5) * 0.6 + (s > 0.97 ? 0.35 : s < 0.05 ? -0.28 : 0), x, y);
     });
-    const A = this.asphalt, V = this.verge, H = ROAD + VERGE * 2, WA = 1200;
+    const A = this.asphalt, V = this.verge, H = ROAD + PAVE + VERGE * 2, WA = 1200;
     this.roadCv = px(WA, H, (x, j) => {
-      const y = j - VERGE; if (y < 0 || y >= ROAD) { if (this.mosaic && y < 0) { const w = Math.sin(x / WA * Math.PI * 2 * 40) * 2.2 + j; return (w / 3.1 | 0) % 2 ? [226, 224, 216] : [44, 46, 54]; } return pick(V, 0.5 + (rnd(x * 1.9 + j * 77) - 0.5) * 0.9, x, j); }
+      const y = j - VERGE; if (y < 0 || y >= ROAD + PAVE) { if (this.mosaic && y < 0) { const w = Math.sin(x / WA * Math.PI * 2 * 40) * 2.2 + j; return (w / 3.1 | 0) % 2 ? [226, 224, 216] : [44, 46, 54]; } return pick(V, 0.5 + (rnd(x * 1.9 + j * 77) - 0.5) * 0.9, x, j); }
       const inl = (y % LANE) / LANE, rut = Math.exp(-Math.pow((inl - 0.30) * 9, 2)) + Math.exp(-Math.pow((inl - 0.72) * 9, 2)), s = rnd(x * 1.91 + j * 77.7); let t = 0.50 + (ring(x, WA, (y / 3 | 0) * 7, 18) - 0.5) * 0.30 - rut * 0.20 + (s - 0.5) * 0.34;
       for (const [c, q] of [[40, 3], [92, 9]]) { const d = Math.abs(y - c - Math.sin(x / WA * Math.PI * 2 * 3 + q) * 15 - (ring(x, WA, q, 90) - 0.5) * 9); if (d < 0.6 && ring(x, WA, q + 2, 8) > 0.52) t = -0.2; }
       if (id === 'rio') { const b = Math.floor(x / 150), h = rnd(b * 7 + (y / LANE | 0)); if (h > 0.80 && inl > 0.16 && inl < 0.86 && x % 150 > 20 && x % 150 < 20 + h * 110) t -= 0.26; }   // remendos
@@ -128,10 +128,10 @@ export class Scene {
       for (const b of this.bands) this.band(g, BW, x, roadY, b);
     }
     /* asfalto: as linhas de ca andam um pouco mais que as de la */
-    const far = (j) => mix(0.965, 1.035, j / (ROAD + VERGE * 2)); for (let j = 0; j < this.roadCv.height; j += 4) rows(this.roadCv, j, 4, x * far(j), roadY - VERGE + j);
+    const far = (j) => mix(0.965, 1.035, j / (ROAD + PAVE + VERGE * 2)); for (let j = 0; j < this.roadCv.height; j += 4) rows(this.roadCv, j, 4, x * far(j), roadY - VERGE + j);
     if (!hid) tile(this.railCv, x * 0.955, roadY - VERGE - this.railCv.height + 3);
     for (const [a, b] of spans) if (b > -60 && a < BW + 60) this.mouth(g, BW, roadY, x, a, b);
-    g.fillStyle = this.line; g.fillRect(0, roadY + 2, BW, 2); g.fillStyle = this.edge; g.fillRect(0, roadY + ROAD - 5, BW, 2); if (this.edge !== this.line) g.fillRect(0, roadY + ROAD - 2, BW, 1);
+    g.fillStyle = this.line; g.fillRect(0, roadY + 2, BW, 2); g.fillStyle = this.edge; g.fillRect(0, roadY + ROAD - 1, BW, 2); if (this.edge !== this.line) g.fillRect(0, roadY + ROAD + 2, BW, 1);
     g.fillStyle = this.line; for (let l = 1; l < LANES; l++) { const s = x * far(VERGE + l * LANE), p = 288; for (let X = -(s % p); X < BW; X += p) g.fillRect(Math.round(X), roadY + l * LANE - 1, 104, 2); }
     if (this.wet && !hid) this.gleam(g, BW, x, roadY);
   }
@@ -163,7 +163,7 @@ export class Scene {
   gleam(g, BW, x, roadY) { g.globalCompositeOperation = 'lighter'; const C = ['#3a1230', '#0e2c3a', '#3a260c', '#141c40']; for (let k = Math.floor((x - 100) / 150); k * 150 < x + BW; k++) { const X = Math.round(k * 150 + rnd(k) * 90 - x), w = 8 + rnd(k * 3) * 18 | 0; g.fillStyle = C[((k % 4) + 4) % 4]; for (let j = 0; j < ROAD * 0.8; j += 1) { const s = 1 - j / (ROAD * 0.8), e = Math.round(Math.sin(j * 0.5 + k) * 2); if (s > dith(X, j + 1)) g.fillRect(X + e, roadY + j, w, 1); } } g.globalCompositeOperation = 'source-over'; }
   /** o que passa na frente de tudo */
   front(g, BW, BH, x, near) {
-    const y = this.roadY + ROAD + VERGE, N = this.nearCv, w = N.width, o = x * 1.05; for (let X = -((o % w + w) % w); X < BW; X += w) g.drawImage(N, Math.round(X), y);
+    const y = this.roadY + ROAD + PAVE + VERGE, N = this.nearCv, w = N.width, o = x * 1.05; for (let X = -((o % w + w) % w); X < BW; X += w) g.drawImage(N, Math.round(X), y);
     const sp = 1.34, O = x * sp, gap = 520; for (let k = Math.floor((O - 200) / gap); k * gap < O + BW; k++) { const n = this.fore[Math.floor(rnd(k * 3.3) * this.fore.length)], b = this.box[n]; if (!b) continue; const X = Math.round(k * gap + rnd(k) * 300 - O); g.drawImage(this.atlas, b[0], b[1], b[2], b[3], X, BH - b[3] + 10, b[2], b[3]); }
   }
 }

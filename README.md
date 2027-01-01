@@ -180,7 +180,8 @@ mudam o valor, `X` volta a categoria ao original e `Y` sorteia.
 - **Carro em camadas** (`stack.js`). Só existe o desenho de lado. Dele sai um volume: o perfil dá a
   altura, e a largura vem de uma receita. Cada altura é uma camada, um pixel acima da anterior, e
   por isso o carro vira de verdade ao trocar de faixa. Nove ângulos ficam prontos por carro.
-- **Peças** (`kits.js`). Nada tem posição fixa: asa, lip, saia, difusor, para-lama e escape se medem
+- **Peças** (`kits.js`). Lâmina e suporte da asa são peças separadas, com vão entre eles, e o que é
+  pintado (para-lama, lip, saia, difusor) se funde na lataria em vez de ficar por cima. Nada tem posição fixa: asa, lip, saia, difusor, para-lama e escape se medem
   pelas rodas, pela saia, pela tampa e pelo capô de cada carroceria. A ponteira é a da Oficina:
   trocar na garagem muda o som, e trocar na Oficina muda o desenho.
 - **Pintura** (`paint.js`). O pixel de lataria não guarda cor, só claridade. Cada acabamento é uma
@@ -192,8 +193,10 @@ mudam o valor, `X` volta a categoria ao original e `Y` sorteia.
 - **Rivais** (`traffic.js`, `style.js`). Cada tipo de carro tem as cores, rodas e peças que combinam
   com ele, e no máximo uma coisa chamativa. O motor é montado com peças da Oficina, e quem chega
   perto é ouvido: um segundo sintetizador inteiro toca o motor dele. Andam um pouco abaixo da
-  média do jogador; alguns chamam para um racha de 1000 m, em que aceleram pela própria ficha.
-  Quem vem de fora da tela acende um triângulo na faixa dele.
+  média do jogador e dirigem de verdade: guardam distância (modelo IDM), olham quem vem atrás, dão
+  seta, só mudam de faixa se couber e desistem se alguém entrar. Alguns chamam para um racha de
+  1000 m, em que aceleram pela própria ficha. Quem vem de fora da tela acende um triângulo na
+  faixa dele. `tools/street-test.mjs` simula 36 minutos de trânsito e reprova se eles baterem.
 - **Lugares** (`scene.js`). Cada camada do fundo anda numa fração da velocidade. De tempos em tempos
   há um túnel, com eco de concreto no som.
 

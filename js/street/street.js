@@ -4,7 +4,7 @@
  * no AudioWorklet; aqui a velocidade dela vira estrada passando.
  */
 import { Shop, Ride } from './ride.js';
-import { Scene, PLACES, LANE, VERGE, ROAD, M } from './scene.js';
+import { Scene, PLACES, LANE, VERGE, ROAD, PAVE, M } from './scene.js';
 import { Traffic, RACE } from './traffic.js';
 import { Garage } from './garage.js';
 import { tidyStreet, slim, CAR_OF, TIPS, tipOf } from './data.js';
@@ -15,7 +15,7 @@ import { PARTS, optionsOf, chosen } from '../setup/parts.js';
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16);
 const START = 4000;   // a estrada ja existe atras do carro na largada
-const NEAR = 74, SEAT = 0.34;   // faixa livre embaixo, para os relogios; e onde o jogador fica na tela
+const NEAR = 80, SEAT = 0.40;   // faixa livre embaixo, para os relogios; e onde o jogador fica na tela
 const TIP = PARTS.find((p) => p.id === 'ponteira');
 const keep = (k, v) => { try { localStorage.setItem(k, v); } catch (_) { /* sem armazenamento */ } }, recall = (k) => { try { return localStorage.getItem(k); } catch (_) { return null; } };
 
@@ -109,12 +109,13 @@ export class Street {
 
   /** fogo do escape, fumaca, poeira e faisca */
   sparks(dt, t) {
+    /* primeiro anda o que ja existe: o que nasce agora nasce no escape, e nao um quadro adiante dele */
+    for (const b of this.bits) { b.s -= dt; b.x += b.vx * dt; b.y += b.vy * dt; if (b.kind === 'faisca') b.vy += 520 * dt; if (b.grow) b.r += b.grow * dt; } this.bits = this.bits.filter((b) => b.s > 0);
     const tip = this.tipNow, me = this.me, push = (b) => { if (this.bits.length < 260) this.bits.push(b); }; if (tip) {
       if ((t.pops || 0) > this.pops) for (let i = 0; i < 9; i++) push({ kind: 'fogo', x: this.x + tip.x, y: tip.y, lane: me.y, vx: this.v * M + (tip.up ? 0 : -130 - Math.random() * 150), vy: tip.up ? -120 - Math.random() * 120 : (Math.random() - 0.5) * 34, r: 2.5 + Math.random() * 4.5, s: 0.10 + Math.random() * 0.12, all: 0.2 });
       const diesel = this.app.profile().engine.fuel === 'diesel', puff = diesel ? t.throttle * (t.load > 0.2 || t.throttle > 0.5 ? 26 : 6) : t.running && this.v < 3 ? 2.5 : 0; if (Math.random() < puff * dt) push({ kind: diesel ? 'preta' : 'branca', x: this.x + tip.x, y: tip.y, lane: me.y, vx: this.v * M * 0.55, vy: tip.up ? -46 : -9, r: 2, grow: diesel ? 15 : 8, s: diesel ? 0.9 : 0.7, all: 0.9 });
     } this.pops = t.pops || 0;
     if (t.slipping && t.throttle > 0.6 && this.v < 14 && t.gear >= 0 && Math.random() < 40 * dt) push({ kind: 'branca', x: this.x - me.len * M * 0.32, y: -2, lane: me.y, vx: this.v * M * 0.4 - 30, vy: -14, r: 3, grow: 22, s: 0.9, all: 0.9 });
-    for (const b of this.bits) { b.s -= dt; b.x += b.vx * dt; b.y += b.vy * dt; if (b.kind === 'faisca') b.vy += 520 * dt; if (b.grow) b.r += b.grow * dt; } this.bits = this.bits.filter((b) => b.s > 0);
   }
   drawBit(g, b) {
     const X = this.sx(b.x), Y = this.ly(b.lane) + b.y, u = b.s / b.all, r = b.r || 1; if (b.kind === 'faisca') { g.fillStyle = u > 0.5 ? '#fff2b0' : '#ff9a2e'; g.fillRect(Math.round(X), Math.round(Math.min(Y, this.ly(b.lane))), 2, 1); return; }
@@ -122,18 +123,18 @@ export class Street {
   }
 
   sx(wx) { return this.seat + (wx - this.x); }
-  ly(y) { return this.roadY + LANE * (y + 0.64); }
+  ly(y) { return this.roadY + LANE * (y + 0.56); }
   draw(t, now) {
     const g = this.g, { BW, BH, scene: S, me } = this, near = NEAR; this.seat = Math.round(BW * SEAT); const X = this.x - this.seat + START;
     S.draw(g, BW, BH, X, near); this.roadY = S.roadY; const night = S.night || !!this.inside, rough = this.v > 2 ? Math.sin(now * 0.043) * Math.sin(now * 0.0171) * Math.min(1, this.v / 30) : t.running ? Math.sin(now * 0.07) * 0.34 : 0;
     const cars = [{ me: true, y: me.y }, ...this.traffic.list.filter((r) => r.ride && Math.abs(r.x - me.x) * M < BW + 260)].sort((a, b) => a.y - b.y);
     for (const c of cars) {
       if (c.me) { const px = this.seat, py = this.ly(me.y); this.ride.draw(g, { x: px, y: py, turn: this.turn, pitch: clamp(this.acc * 0.34, -3.2, 3), bounce: Math.round(rough), angle: this.angle, omega: this.v / (this.ride.sets[0].r / M), brake: t.brake, night, shade: S.shade }); const q = this.ride.pipeAt; this.tipNow = { x: q.x - px, y: q.y - py, up: this.ride.kit.pipe.up }; continue; }
-      const x = this.sx(c.x * M), y = this.ly(c.y); if (x < -260 || x > BW + 260) continue; c.ride.draw(g, { x, y, turn: c.turn, pitch: clamp(c.a * 0.3, -3, 3), bounce: Math.round(Math.sin(now * 0.039 + c.s) * Math.sin(now * 0.015 + c.s) * Math.min(1, c.sim.v / 30)), angle: c.angle, omega: c.sim.v / (c.ride.sets[0].r / M), brake: c.a < -1.5 ? 1 : 0, night, flash: c.flash > 0 && (c.flash * 8 | 0) % 2 === 0, shade: S.shade });
+      const x = this.sx(c.x * M), y = this.ly(c.y); if (x < -260 || x > BW + 260) continue; c.ride.draw(g, { x, y, turn: c.turn, pitch: clamp(c.a * 0.3, -3, 3), bounce: Math.round(Math.sin(now * 0.039 + c.s) * Math.sin(now * 0.015 + c.s) * Math.min(1, c.sim.v / 30)), angle: c.angle, omega: c.sim.v / (c.ride.sets[0].r / M), brake: c.a < -1.5 ? 1 : 0, night, flash: c.flash > 0 && (c.flash * 8 | 0) % 2 === 0, blink: (c.going || Math.abs(c.lane - c.y) > 0.25) && (now / 190 | 0) % 2 === 0, shade: S.shade });
       if (this.traffic.race && this.traffic.race.r === c) { const w = width(c.name); label(g, c.name, x - w / 2, y - c.ride.kit.car.high - 22, '#ffe08a'); }
     }
     for (const b of this.bits) this.drawBit(g, b);
-    if (this.inside && !S.night) { g.fillStyle = 'rgb(10 8 20 / .30)'; g.fillRect(0, this.roadY - VERGE, BW, ROAD + VERGE * 2); }
+    if (this.inside && !S.night) { g.fillStyle = 'rgb(10 8 20 / .30)'; g.fillRect(0, this.roadY - VERGE, BW, ROAD + PAVE + VERGE * 2); }
     S.front(g, BW, BH, X, near); if (!this.garage.open) { this.warnings(g, now); this.board(g); } this.talk(g);
     this.present();
   }

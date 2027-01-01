@@ -5,7 +5,7 @@
  */
 import { CODE, PART } from './stack.js';
 import { hex } from './paint.js';
-import { BODIES, TINTED } from './data.js';
+import { BODIES, TINTED, WING_KIND, FLARE_PUFF } from './data.js';
 
 const isPaint = (r, g, b) => g - Math.max(r, b) > 14, LUM = (r, g, b) => r * 0.3 + g * 0.59 + b * 0.11;
 const ML = 18, MR = 14, MT = 52;   // folga para asa, blower, lip e ponteira
@@ -73,38 +73,71 @@ export function compose(src, id, look, parts, tip) {
   /* x0: coluna da esquerda; z0: altura da base. under: so onde nao ha nada */
   const put = (im, x0, z0, part, under = false) => { x0 = Math.round(x0); z0 = Math.round(z0); for (let y = 0; y < im.h; y++) for (let x = 0; x < im.w; x++) { const s = (y * im.w + x) * 4; if (!im.d[s + 3]) continue; const X = x0 + x, z = z0 + im.h - 1 - y; if (X < 0 || X >= W || z < 0 || z >= H || (under && has(X, z))) continue; const i = at(X, z); if (d[i + 3] && !p[i >> 2]) b[i >> 2] = 1; d[i] = im.d[s]; d[i + 1] = im.d[s + 1]; d[i + 2] = im.d[s + 2]; d[i + 3] = im.d[s + 3]; p[i >> 2] = part; } };
 
-  /* peca baixa deita na lataria: a base segue a reta entre as duas pontas dela, e cada coluna
-     ainda sobe se a chapa no meio for mais alta */
-  const lay = (im, x0, part) => { x0 = Math.round(x0); const a = Math.max(0, top(x0 + 1), top(x0 + 3)), b = Math.max(0, top(x0 + im.w - 2), top(x0 + im.w - 4)), one = { w: 1, h: im.h, d: null }, zs = []; for (let x = 0; x < im.w; x++) zs.push(Math.max(a + (b - a) * x / (im.w - 1), Math.min(top(x0 + x), a + (b - a) * x / (im.w - 1) + 3))); for (let x = 0; x < im.w; x++) { const d = new Uint8ClampedArray(im.h * 4); for (let y = 0; y < im.h; y++) d.set(im.d.subarray((y * im.w + x) * 4, (y * im.w + x) * 4 + 4), y * 4); one.d = d; put(one, x0 + x, zs[x], part, true); } };
+  /* peca baixa deita na lataria: a base segue a reta entre as duas pontas dela */
+  const lay = (im, x0, part) => { x0 = Math.round(x0); const a = Math.max(0, top(x0 + 1), top(x0 + 3)), b = Math.max(0, top(x0 + im.w - 2), top(x0 + im.w - 4)), one = { w: 1, h: im.h, d: null }, zs = []; for (let x = 0; x < im.w; x++) zs.push(a + (b - a) * x / (im.w - 1) - (part === PART.hood ? 0 : 1)); for (let x = 0; x < im.w; x++) { const d = new Uint8ClampedArray(im.h * 4); for (let y = 0; y < im.h; y++) d.set(im.d.subarray((y * im.w + x) * 4, (y * im.w + x) * 4 + 4), y * 4); one.d = d; put(one, x0 + x, zs[x], part, true); } };
 
   /* ---- escape ---- */
-  const E = tip !== null && tip !== undefined && parts.escapes[tip]; let pipe = { x: tail - 1, z: rear + 4, part: 'rear' };
+  const E = tip !== null && tip !== undefined && parts.escapes[tip]; let pipe = { x: tail - 1, z: rear + 4, part: 'stock' };
+  /* a boca do escape de fabrica: o metal claro la embaixo, na ponta de tras */
+  { let n = 0, sz = 0, left = 999; for (let x = tail; x < tail + 13; x++) for (let z = 2; z < src.h * 0.32; z++) { const i = at(x, z); if (d[i + 3] === 255 && d[i] + d[i + 1] + d[i + 2] > 230 && Math.abs(d[i] - d[i + 2]) < 50) { n++; sz += z; left = Math.min(left, x); } } if (n > 5) pipe = { x: left, z: sz / n, part: 'stock' }; }
   if (E) {
     const sideways = tip >= 11 && tip <= 15, up = tip === 16 || tip === 17 || tip === 18;
     if (!sideways) for (let z = 2; z < src.h * 0.32; z++) { let first = -1; for (let x = tail; x < tail + 26; x++) if (has(x, z) && d[at(x, z) + 3] === CODE.paint) { first = x; break; } for (let x = tail; x < tail + 13; x++) { const i = at(x, z); if (d[i + 3] === 255 && d[i] + d[i + 1] + d[i + 2] > 190 && Math.abs(d[i] - d[i + 2]) < 40 && (first < 0 || x < first)) d[i + 3] = 0; } }   // a ponteira de fabrica sai
-    if (tip === 13 || tip === 14) { const w = (fx - fr) - (bx + br) - 6, im = resize(E, w, E.h * 0.42); put(im, bx + br + 3, Math.max(1, side - 3), PART.side); pipe = { x: bx + br + 3, z: side, part: 'side' }; }
-    else if (sideways) { const k = tip === 15 ? 0.56 : 0.44, im = resize(E, E.w * k, E.h * k), x = tip === 15 ? fx - fr - im.w - 3 : bx + br + 5; put(im, x, Math.max(1, side - (tip === 15 ? 0 : 3)), PART.side); pipe = { x, z: side + (tip === 15 ? im.h : 2), part: 'side', up: tip === 15 }; }
-    else if (up) { const k = meta.truck ? 1.05 : tip === 16 ? 0.44 : 0.60, im = resize(E, E.w * k, E.h * k), x = meta.truck ? tail + src.w * (id === 'scania-v8' ? 0.50 : 0.56) : tip === 16 ? tail + src.w * (meta.mid ? 0.22 : 0.10) : tail + src.w * 0.70, z = Math.max(4, Math.min(top(Math.round(x + 2)), top(Math.round(x + im.w - 2))) - 3); put(im, x, z, PART.tip, true); pipe = { x: x + 3, z: z + im.h, part: 'up', up: true }; }
-    else { const k = tip === 19 ? 0.46 : 0.40, im = resize(E, E.w * k, E.h * k), x = tail - Math.min(9, im.w * 0.42), z = Math.max(1, rear + 1 - (im.h > 15 ? 2 : 0)); put(im, x, z, PART.tip, true); pipe = { x, z: z + im.h * (tip === 19 ? 0.85 : 0.5), part: 'rear' }; }
+    if (tip === 13 || tip === 14) { const w = (fx - fr) - (bx + br) - 6, im = resize(E, w, E.h * 0.32); put(im, bx + br + 3, Math.max(1, side - 3), PART.side); pipe = { x: bx + br + 3, z: side, part: 'side' }; }
+    else if (sideways) { const k = tip === 15 ? 0.44 : 0.34, im = resize(E, E.w * k, E.h * k), x = tip === 15 ? fx - fr - im.w - 3 : bx + br + 5; put(im, x, Math.max(1, side - (tip === 15 ? 0 : 3)), PART.side); pipe = { x, z: side + (tip === 15 ? im.h : 2), part: 'side', up: tip === 15 }; }
+    else if (up) { const k = meta.truck ? 0.95 : tip === 16 ? 0.34 : 0.46, im = resize(E, E.w * k, E.h * k), x = meta.truck ? tail + src.w * (id === 'scania-v8' ? 0.50 : 0.56) : tip === 16 ? tail + src.w * (meta.mid ? 0.22 : 0.10) : tail + src.w * 0.70, z = Math.max(4, Math.min(top(Math.round(x + 2)), top(Math.round(x + im.w - 2))) - 3); put(im, x, z, PART.tip, true); pipe = { x: x + 3, z: z + im.h, part: 'up', up: true }; }
+    else { const k = tip === 19 ? 0.36 : 0.30, im = resize(E, E.w * k, E.h * k), x = tail - Math.min(6, im.w * 0.40), z = Math.max(1, rear + 2); put(im, x, z, PART.tip, true); pipe = { x, z: z + im.h * (tip === 19 ? 0.85 : 0.5), part: 'rear' }; }
   }
 
   /* ---- asa ---- */
+  /* lamina e suporte sao pecas separadas: a lamina atravessa o carro, o suporte so existe do lado de ca,
+     e o vao entre eles deixa ver a tampa. `rows` e a espessura da lamina quando tudo tem a mesma cor */
+  const split = (im, kind, rows, x0, z0) => { const P1 = { w: im.w, h: im.h, d: new Uint8ClampedArray(im.d.length) }, P2 = { ...P1, d: new Uint8ClampedArray(im.d.length) }; for (let x = 0; x < im.w; x++) { let n = 0, off = false; for (let y = 0; y < im.h; y++) { const i = (y * im.w + x) * 4, c = im.d[i + 3]; if (!c) { off = n > 0; continue; } n++; const blade = kind === 'cor' ? c === CODE.paint : !off && n <= rows; (blade ? P1 : P2).d.set(im.d.subarray(i, i + 4), i); } } put(P2, x0, z0, PART.post, true); put(P1, x0, z0, PART.blade, true); };
   if (typeof look.wing === 'number' && parts.asas[look.wing]) {
-    const A = parts.asas[look.wing], k = 0.5 * (meta.truck ? 1.3 : 1), im = resize(A, A.w * k, A.h * k), c = meta.hatch ? tail + meta.hatch + im.w * 0.36 : meta.truck ? fx : tail + 15 + (meta.cut ? 1 : 0), x0 = Math.max(0, Math.round(c - im.w / 2)); let base = 999;
-    if ([0, 1, 2, 3, 15, 17, 19].includes(look.wing)) lay(im, x0, PART.wing);
-    else { for (let x = x0 + 3; x < x0 + im.w - 3; x++) { const t = top(x); if (t > 20) base = Math.min(base, t); } if (base < 999) put(im, x0, base - 1, PART.wing, true); }
+    const A = parts.asas[look.wing], kind = WING_KIND[look.wing] || 'topo', big = meta.truck ? 1.3 : 1, flat = kind === 'deitada' || kind === 'barbatana', im = resize(A, A.w * (flat ? 0.36 : 0.34) * big, A.h * (flat ? 0.34 : 0.46) * big), c = meta.hatch ? tail + meta.hatch + im.w * 0.36 : meta.truck ? fx : tail + 2 + im.w / 2, x0 = Math.max(0, Math.round(c - im.w / 2)); let base = 999;
+    if (flat) for (let i = 0; i < im.d.length; i += 4) if (im.d[i + 3] === CODE.paint && im.d[i] < 72) im.d.fill(90, i, i + 3); else if (im.d[i + 3] === 255 && im.d[i] + im.d[i + 1] + im.d[i + 2] < 130) { im.d.fill(90, i, i + 3); im.d[i + 3] = CODE.paint; }   // sem o contorno de dentro: a rampa ficava pontilhada
+    if (flat) lay(im, x0, kind === 'barbatana' ? PART.fin : PART.tail); else { const hs = []; for (let x = x0 + im.w * 0.25 | 0; x < x0 + im.w * 0.9; x++) if (top(x) > 20) hs.push(top(x)); hs.sort((a, b) => a - b); if (hs.length) { base = hs[hs.length >> 1]; split(im, kind, 4, x0, base - 1); } }   // apoia na altura da tampa, e nao na lanterna
+  } else if (look.wing === 'original' && meta.cut) {   // a de fabrica ja esta no desenho: so se separa
+    const [x0, x1, a, c] = meta.cut, edge = (x) => a + (c - a) * (x - x0) / (x1 - x0); for (let x = x0; x <= Math.min(x1, src.w - 1); x++) { let n = 0, off = false; for (let y = 0; y < edge(x); y++) { const i = at(x + ML, src.h - 1 - y); if (!d[i + 3]) { off = n > 0; continue; } n++; p[i >> 2] = meta.solid ? PART.blade : !off && n <= 4 ? PART.blade : PART.post; } }
   }
   /* ---- capo, ou a tampa do motor de quem o tem atras ---- */
   const hood = look.hood && HOOD[look.hood] && (hoods[look.hood] = hoods[look.hood] || grow(sketch(HOOD[look.hood]), GROW[look.hood]));
   if (hood && !meta.truck) { const c = tail + src.w * (meta.mid ? 0.235 : 0.765); lay(hood, c - hood.w / 2, PART.hood); }
 
-  /* ---- por baixo: lip, saia e difusor ---- */
-  const A = parts.aero;
-  if (look.lip !== null && A[look.lip]) { const im0 = A[look.lip], w = Math.max(20, end - (fx + fr) + 3), im = resize(im0, w, Math.min(im0.h * 0.5, im0.h * w / im0.w * 1.15)); put(im, fx + fr + 2, Math.max(1, nose - 2), PART.under); }
-  if (look.skirt !== null && A[6 + look.skirt]) { const im0 = A[6 + look.skirt], w = (fx - fr) - (bx + br) - 5, im = resize(im0, w, im0.h * 0.5); put(im, bx + br + 3, Math.max(1, side - 2), PART.skirt); }
-  if (look.diff !== null && A[14 + look.diff]) { const im0 = A[14 + look.diff], w = Math.max(18, (bx - br) - tail), im = resize(im0, w, im0.h * 0.5); put(im, tail - 1, Math.max(1, rear - 2), PART.under); }
+  /* ---- por baixo: lip, saia e difusor ----
+     A parte pintada se funde no para-choque: em cima vale a claridade da lataria, embaixo a da peca, sem
+     contorno no meio. `rise` e quanto a base sobe na ponta de tras, como em todo difusor */
+  const A = parts.aero, fuse = (im, x0, z0, part, rise = 0) => {
+    x0 = Math.round(x0); z0 = Math.round(z0); for (let u = 0; u < im.w; u++) { const lift = rise ? Math.round(rise * Math.pow(Math.max(0, 1 - u / (im.w * 0.8)), 1.3)) : 0; for (let v = 0; v < im.h; v++) {
+      const s = (v * im.w + u) * 4; if (!im.d[s + 3]) continue; const X = x0 + u, z = z0 + im.h - 1 - v; if (X < 0 || X >= W || z < 0 || z >= H) continue; const i = at(X, z), body = d[i + 3] === CODE.paint && !p[i >> 2], paint = im.d[s + 3] === CODE.paint, l = paint ? im.d[s] : LUM(im.d[s], im.d[s + 1], im.d[s + 2]), down = v / Math.max(1, im.h - 1);
+      if (z - z0 < lift) { if (!body && !p[i >> 2]) d[i + 3] = 0; continue; }   // a rampa: o que estava embaixo dela sai
+      if (paint && body) { if (l < 60) { if (down > 0.5) d.fill(d[i] * 0.62, i, i + 3); continue; } const w = Math.min(0.75, Math.max(0, (down - 0.12) * 1.3)); d.fill(d[i] * (1 - w) + l * w, i, i + 3); continue; }
+      if (!paint && l < 42 && down < 0.30 && body) continue;   // contorno de cima
+      if (d[i + 3] && !p[i >> 2]) b[i >> 2] = 1; const k = !paint && part === PART.under && rise ? 0.80 + 0.35 * down : 1; d[i] = im.d[s] * k; d[i + 1] = im.d[s + 1] * k; d[i + 2] = im.d[s + 2] * k; d[i + 3] = im.d[s + 3]; p[i >> 2] = part;
+    } }
+  };
+  if (look.lip !== null && A[look.lip]) { const im0 = A[look.lip], w = Math.max(20, end - (fx + fr) + 3), im = resize(im0, w, Math.min(im0.h * 0.46, im0.h * w / im0.w * 1.1)); fuse(im, fx + fr + 2, Math.max(1, nose - 2), PART.under); }
+  if (look.skirt !== null && A[6 + look.skirt]) { const im0 = A[6 + look.skirt], w = (fx - fr) - (bx + br) - 5, im = resize(im0, w, im0.h * 0.46); fuse(im, bx + br + 3, Math.max(1, side - 2), PART.skirt); }
+  if (look.diff !== null && A[14 + look.diff]) { const im0 = A[14 + look.diff], w = Math.max(18, (bx - br) - tail - 1), im = resize(im0, w, im0.h * 0.40); fuse(im, tail, Math.max(1, rear - 1), PART.under, 4); }
   /* ---- para-lamas ---- */
-  if (look.flare !== null && parts.arcos[look.flare]) { const im0 = parts.arcos[look.flare], a = archOf(im0); for (const [x, r] of wheels) { const k = (r + 2) / a.r, im = resize(im0, im0.w * k, im0.h * k), x0 = Math.round(x - a.cx * k), z0 = Math.round(r - (im0.h - a.cy) * k); for (let u = 0; u < im.w; u++) { const lid = top(x0 + u) + 1; for (let v = 0; v < im.h; v++) if (z0 + im.h - 1 - v > lid) im.d[(v * im.w + u) * 4 + 3] = 0; } put(im, x0, z0, PART.flare); } }   // nao passa da linha do capo
+  /* Pintado, ele nao e uma peca por cima: e a propria lataria que muda de claridade, forte na
+     beira da roda e sumindo para fora. So parafuso, plastico e chapa crua ficam como peca. */
+  const puff = look.flare === null ? 0 : FLARE_PUFF[look.flare];
+  if (look.flare !== null && parts.arcos[look.flare]) {
+    const im0 = parts.arcos[look.flare], a = archOf(im0), ease = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
+    for (const [x, r] of wheels) {
+      const k = (r + 2) / a.r, im = resize(im0, im0.w * k, im0.h * k), x0 = Math.round(x - a.cx * k), z0 = Math.round(r - (im0.h - a.cy) * k), rim = r + 1.4, thick = Math.max(4, im.w / 2 - r - 2), lid = []; for (let u = 0; u < im.w; u++) lid.push(top(x0 + u));
+      /* primeiro o volume, numa faixa mais larga que o desenho */
+      for (let z = 4; z < r * 2 + 16; z++) for (let X = Math.floor(x - r - 16); X <= x + r + 16; X++) { const i = at(X, z), dx = X + 0.5 - x, dz = z + 0.5 - r, q = (Math.hypot(dx, dz) - rim) / (thick + 5); if (q < 0 || q > 1 || d[i + 3] !== CODE.paint || p[i >> 2]) continue; const up = dz / Math.hypot(dx, dz), f = 1 + (0.50 * Math.exp(-Math.pow((q - 0.36) / 0.19, 2)) * Math.max(0, up) - 0.30 * Math.exp(-Math.pow((q - 0.72) / 0.22, 2)) * Math.max(0, up) - 0.12 * (1 - ease(q * 1.6)) * (1 - Math.max(0, up))) * Math.min(1, puff / 0.07); const v = Math.min(205, d[i] * 0.45 * (1 - ease(q)) + 96 * 0.45 * (1 - ease(q)) + d[i] * (1 - 0.90 * (1 - ease(q)))); d.fill(v * f, i, i + 3); }
+      /* depois o desenho dele, na claridade que aquele pedaco da lataria ja tinha */
+      for (let u = 0; u < im.w; u++) for (let v = 0; v < im.h; v++) {
+        const s = (v * im.w + u) * 4; if (!im.d[s + 3]) continue; const X = x0 + u, z = z0 + im.h - 1 - v; if (X < 0 || X >= W || z < 1 || z > lid[u]) continue; const i = at(X, z), q = (Math.hypot(X + 0.5 - x, z + 0.5 - r) - rim) / thick, l = im.d[s + 3] === CODE.paint ? im.d[s] : LUM(im.d[s], im.d[s + 1], im.d[s + 2]), body = d[i + 3] === CODE.paint && !p[i >> 2];
+        if (im.d[s + 3] === CODE.paint) { if (!d[i + 3]) { if (z >= side - 1) { d.set([l * 0.8, l * 0.8, l * 0.8, CODE.paint], i); p[i >> 2] = PART.flare; } } else if (body) { const w = (1 - ease((q - 0.25) / 0.75)) * 0.72; if (l < 58 && q > 0.45) continue; d.fill(d[i] * (1 - w) + l * (0.45 + 0.55 * Math.min(1.15, d[i] / 96)) * w, i, i + 3); } else if (q < 0.5) { d.set([l, l, l, CODE.paint], i); } continue; }
+        if (l < 46 && q > 0.72) { if (body) d.fill(d[i] * 0.70, i, i + 3); continue; }   // contorno de fora: vira so uma sombra de contato
+        if (!d[i + 3] && z < side - 1) continue; if (d[i + 3] && !p[i >> 2]) b[i >> 2] = 1; d[i] = im.d[s]; d[i + 1] = im.d[s + 1]; d[i + 2] = im.d[s + 2]; d[i + 3] = 255; if (puff < 0.02 || !body) p[i >> 2] = PART.flare;
+      }
+    }
+  }
 
   /* ---- faixas e vinil: so em cima da lataria ---- */
   const tinge = (i, c) => { const t = d[i] / 100, f = Math.min(1.3, 0.34 + 0.70 * t); d[i] = c[0] * f; d[i + 1] = c[1] * f; d[i + 2] = c[2] * f; d[i + 3] = 255; };
@@ -127,12 +160,21 @@ export function compose(src, id, look, parts, tip) {
   /* luzes, para o brilho de noite e o do freio */
   const spot = (code, a, b) => { let n = 0, sx = 0, sz = 0; for (let x = a | 0; x < b; x++) for (let z = 0; z < src.h; z++) if (d[at(x, z) + 3] === code) { n++; sx += x; sz += z; } return n > 2 ? { x: sx / n, z: sz / n } : null; };
   const lamps = { tail: spot(CODE.lamp, tail, tail + src.w * 0.2) || { x: tail + 4, z: src.h * 0.52 }, head: spot(CODE.lamp, tail + src.w * 0.8, end + 1) || { x: end - 7, z: src.h * 0.44 } };
-  return { art: { w: W, h: H, d, p, b }, car: { wheels, wide: meta.wide, ox: tail, len: src.w, high: src.h, boxy: !!meta.boxy, stripe }, lamps, pipe, clear: Math.min(rear, side, nose) };
+  return { art: { w: W, h: H, d, p, b }, car: { wheels, wide: meta.wide, ox: tail, len: src.w, high: src.h, boxy: !!meta.boxy, stripe, puff, front: meta.front, back: meta.back, hatch: meta.hatch }, lamps, pipe, clear: Math.min(rear, side, nose) };
 }
 
-/** a roda de fabrica, recortada do proprio desenho */
+/** a roda de fabrica, recortada do proprio desenho. O centro e o do aro, medido pela borda clara dele:
+    meio pixel de erro ja faz a roda girar bamba */
 export function stockRim(src) {
-  const [x, r] = src.wheels[1], D = Math.round(r * 2), d = new Uint8ClampedArray(D * D * 4);
-  for (let j = 0; j < D; j++) for (let i = 0; i < D; i++) { const X = Math.round(x - r + i), Y = Math.round(src.h - 2 * r + j), s = (Y * src.w + X) * 4, o = (j * D + i) * 4, ok = X >= 0 && X < src.w && Y >= 0 && Y < src.h && src.d[s + 3] > 127; if (ok && !isPaint(src.d[s], src.d[s + 1], src.d[s + 2])) { d[o] = src.d[s]; d[o + 1] = src.d[s + 1]; d[o + 2] = src.d[s + 2]; } else { d[o] = d[o + 1] = 20; d[o + 2] = 25; } d[o + 3] = 255; }
-  return { w: D, h: D, d };
+  const [x, r] = src.wheels[1], lit = (px, py) => { const X = Math.floor(px), Y = Math.floor(py); if (X < 0 || X >= src.w || Y < 0 || Y >= src.h) return false; const s = (Y * src.w + X) * 4, [a, b, c] = [src.d[s], src.d[s + 1], src.d[s + 2]]; return src.d[s + 3] > 127 && !isPaint(a, b, c) && LUM(a, b, c) > 80; };
+  let cx = x, cy = src.h - r; for (let pass = 0; pass < 4; pass++) {
+    const pts = []; for (let k = 0; k < 90; k++) { const th = k / 90 * Math.PI * 2, c = Math.cos(th), q = Math.sin(th); for (let d = r * 0.92; d > r * 0.45; d -= 0.2) if (lit(cx + c * d, cy + q * d) && lit(cx + c * (d - 1), cy + q * (d - 1))) { pts.push([cx + c * d, cy + q * d, d]); break; } }
+    if (pts.length < 40) break; const mid = pts.map((p) => p[2]).sort((a, b) => a - b)[pts.length >> 1], ok = pts.filter((p) => Math.abs(p[2] - mid) < (pass ? 1.3 : 2.4)); if (ok.length < 30) break;
+    /* circulo por minimos quadrados */
+    let sx = 0, sy = 0; for (const p of ok) { sx += p[0]; sy += p[1]; } sx /= ok.length; sy /= ok.length; let uu = 0, vv = 0, uv = 0, bu = 0, bv = 0; for (const p of ok) { const u = p[0] - sx, v = p[1] - sy, w = u * u + v * v; uu += u * u; vv += v * v; uv += u * v; bu += u * w; bv += v * w; } const det = (uu * vv - uv * uv) * 2; if (Math.abs(det) < 1e-6) break;
+    const nx = sx + (bu * vv - bv * uv) / det, ny = sy + (bv * uu - bu * uv) / det; if (Math.hypot(nx - x, ny - (src.h - r)) > 3) break; cx = nx; cy = ny;
+  }
+  const D = Math.round(r * 2) + 4, ox = Math.round(cx - D / 2), oy = Math.round(cy - D / 2), d = new Uint8ClampedArray(D * D * 4);
+  for (let j = 0; j < D; j++) for (let i = 0; i < D; i++) { const X = ox + i, Y = oy + j, s = (Y * src.w + X) * 4, o = (j * D + i) * 4, near = Math.hypot(X + 0.5 - cx, Y + 0.5 - cy) < r * 0.90, ok = near && X >= 0 && X < src.w && Y >= 0 && Y < src.h && src.d[s + 3] > 127 && !isPaint(src.d[s], src.d[s + 1], src.d[s + 2]); if (ok) { d[o] = src.d[s]; d[o + 1] = src.d[s + 1]; d[o + 2] = src.d[s + 2]; } else { d[o] = d[o + 1] = 22; d[o + 2] = 27; } d[o + 3] = 255; }
+  return { w: D, h: D, d, cx: cx - ox, cy: cy - oy, r };
 }

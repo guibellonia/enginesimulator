@@ -3,21 +3,22 @@
  * fabrica e o que da para trocar nela. Para acrescentar um carro: uma linha em
  * BODIES (e o PNG em art/cars), e o motor em CAR_OF.
  */
-/* wide: largura em pixels (48 por metro). cut: a asa de fabrica, [x0, x1, linha em x0, linha em x1]
+/* back: false, sem vigia (capota de lona, caminhao); 'grelha', tampa de motor. front: false, sem para-brisa a vista de cima.
+   wide: largura em pixels (48 por metro). cut: a asa de fabrica, [x0, x1, linha em x0, linha em x1]
    contada do alto; acima dela tudo sai quando entra outra asa. mid: motor atras. hatch: a asa vai no teto */
 const B = (name, wide, more) => ({ name, wide, ...more });
 export const BODIES = {
   'nissan-skyline-r34': B('Skyline GT-R R34', 86, { cut: [0, 26, 18, 18] }), 'toyota-supra-mk4': B('Supra', 87, { cut: [0, 28, 21, 18] }), 'dodge-charger-1970': B('Charger R/T', 93),
-  'honda-s2000': B('S2000', 84), 'honda-nsx': B('NSX', 87, { cut: [0, 34, 17, 16], mid: true }), 'nissan-350z': B('350Z', 87), 'infiniti-g35-coupe': B('G35 Coupe', 87), 'bmw-m3-e46': B('M3 E46', 85),
+  'honda-s2000': B('S2000', 84, { back: false }), 'honda-nsx': B('NSX', 87, { cut: [0, 34, 17, 16], mid: true }), 'nissan-350z': B('350Z', 87), 'infiniti-g35-coupe': B('G35 Coupe', 87), 'bmw-m3-e46': B('M3 E46', 85),
   'ford-mustang-2005': B('Mustang GT 2005', 90, { cut: [0, 22, 18, 17] }), 'mitsubishi-evo-8': B('Lancer Evo VIII', 85, { cut: [0, 25, 21, 20] }), 'mazda-rx7-fd': B('RX-7', 84, { cut: [0, 27, 20, 18] }),
-  'lamborghini-gallardo': B('Gallardo', 91, { mid: true }), 'porsche-cayman-987': B('Cayman S', 86, { mid: true }), 'aston-martin-db9': B('DB9', 90), 'audi-le-mans-quattro': B('Le Mans quattro', 91, { mid: true }),
+  'lamborghini-gallardo': B('Gallardo', 91, { mid: true, back: 'grelha' }), 'porsche-cayman-987': B('Cayman S', 86, { mid: true }), 'aston-martin-db9': B('DB9', 90), 'audi-le-mans-quattro': B('Le Mans quattro', 91, { mid: true }),
   'chevrolet-corvette-c6': B('Corvette Z06', 92), 'chevrolet-chevette': B('Chevette', 75), 'chevrolet-vectra-b': B('Vectra', 82), 'vw-golf-mk3': B('Golf VR6', 81, { cut: [14, 23, 8, 1], hatch: 22 }),
   'alfa-romeo-156-gta': B('156 GTA', 85), 'toyota-chaser-jzx100': B('Chaser', 84, { cut: [0, 18, 18, 18] }), 'bmw-m3-e30': B('M3 E30', 81, { cut: [0, 24, 20, 20] }), 'bmw-m5-e60': B('M5 E60', 89),
-  'bmw-m5-f90': B('M5 F90', 91), 'bmw-m3-g80': B('M3 G80', 91), 'porsche-boxster-986': B('Boxster S', 85, { mid: true }), 'porsche-930': B('911 Turbo', 85, { cut: [0, 31, 27, 19], mid: true }),
-  'porsche-992-gt3-rs': B('911 GT3 RS', 91, { cut: [0, 30, 21, 17], mid: true }), 'porsche-991-gt2-rs': B('911 GT2 RS', 90, { cut: [0, 30, 24, 17], mid: true }), 'porsche-carrera-gt': B('Carrera GT', 92, { cut: [0, 28, 18, 15], mid: true }),
-  'porsche-918': B('918 Spyder', 93, { cut: [0, 18, 20, 17], mid: true }), 'nissan-gtr-r35': B('GT-R R35', 91, { cut: [0, 26, 19, 18] }), 'ford-mustang-2018': B('Mustang GT', 92), 'lamborghini-murcielago': B('Murciélago', 99, { mid: true }),
-  'mclaren-f1': B('McLaren F1', 87, { mid: true }), 'ferrari-599': B('599 GTB', 94), 'vw-golf-mk7': B('Golf TDI', 86, { hatch: 26 }), 'dodge-ram-1994': B('Ram 2500', 97, { boxy: true, bed: [4, 126] }),
-  'mercedes-1113': B('Mercedes 1113', 113, { boxy: true, truck: true }), 'scania-v8': B('Scania V8', 125, { boxy: true, truck: true })
+  'bmw-m5-f90': B('M5 F90', 91), 'bmw-m3-g80': B('M3 G80', 91), 'porsche-boxster-986': B('Boxster S', 85, { mid: true, back: false }), 'porsche-930': B('911 Turbo', 85, { cut: [0, 27, 26, 20], mid: true, solid: true }),
+  'porsche-992-gt3-rs': B('911 GT3 RS', 91, { cut: [0, 30, 21, 17], mid: true }), 'porsche-991-gt2-rs': B('911 GT2 RS', 90, { cut: [0, 30, 24, 17], mid: true }), 'porsche-carrera-gt': B('Carrera GT', 92, { cut: [0, 28, 18, 15], mid: true, back: 'grelha' }),
+  'porsche-918': B('918 Spyder', 93, { cut: [0, 18, 20, 17], mid: true, back: 'grelha' }), 'nissan-gtr-r35': B('GT-R R35', 91, { cut: [0, 26, 19, 18] }), 'ford-mustang-2018': B('Mustang GT', 92), 'lamborghini-murcielago': B('Murciélago', 99, { mid: true, back: 'grelha' }),
+  'mclaren-f1': B('McLaren F1', 87, { mid: true, back: 'grelha' }), 'ferrari-599': B('599 GTB', 94), 'vw-golf-mk7': B('Golf TDI', 86, { hatch: 26 }), 'dodge-ram-1994': B('Ram 2500', 97, { boxy: true, back: false }),
+  'mercedes-1113': B('Mercedes 1113', 113, { boxy: true, truck: true, back: false }), 'scania-v8': B('Scania V8', 125, { boxy: true, truck: true, back: false, front: false })
 };
 
 /* motor -> [carroceria, como sai de fabrica] */
@@ -60,6 +61,11 @@ export const tipOf = (setup) => TIPS[setup.ponteira] ?? (setup.escape === 'later
 
 /* ---------------- nomes ---------------- */
 export const WINGS = ['Lip discreto', 'Ducktail', 'Ducktail alto', 'De fábrica esportivo', 'Arco', 'Rabo de baleia', 'Bandeja', 'Alumínio de dois andares', 'Alumínio de três andares', 'GT reta', 'GT pescoço de cisne', 'GT com placas', 'Arrancada', 'Chapa de arrancada', 'Rali dupla', 'De teto', 'De teto grande', 'Barbatana', 'Asa de 1970', 'Lâmina', 'Regulável', 'Com lanternas', 'Chapa dobrada', 'Hidráulica'];
+/* como cada asa se parte: 'cor' (lamina pintada, suporte de outra cor), 'topo' (tudo da mesma cor: a
+   lamina sao as linhas de cima), 'deitada' (ducktail e lip, macicos) e 'barbatana' (fina, no meio) */
+export const WING_KIND = ['deitada', 'deitada', 'deitada', 'topo', 'topo', 'topo', 'cor', 'cor', 'cor', 'cor', 'cor', 'cor', 'cor', 'deitada', 'topo', 'topo', 'topo', 'barbatana', 'topo', 'deitada', 'cor', 'cor', 'topo', 'cor'];
+/** quanto a lataria incha em cada para-lama; 0 e peca por cima, sem mexer na chapa */
+export const FLARE_PUFF = [0.03, 0.06, 0.10, 0.09, 0.08, 0, 0.09, 0.08, 0.08, 0.09, 0.07, 0, 0, 0.11, 0.09, 0];
 /** asas que vieram desenhadas com a frente para a esquerda */
 export const BACKWARD = [0, 1, 2, 5, 6, 9, 10, 11, 12, 14, 17, 20, 23];
 export const FLARES = ['Friso fino', 'De rua', 'Largo', 'Parafusado', 'Quadrado', 'Plástico preto', 'Rebitado', 'Duplo', 'Com guelras', 'Com grelhas', 'Com saia', 'Off-road', 'Off-road parafusado', 'Bolha anos 70', 'Anguloso', 'Feito em casa'];

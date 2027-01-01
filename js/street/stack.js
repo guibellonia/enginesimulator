@@ -11,11 +11,11 @@
  */
 export const PITCH = 0.27;          // quanto do topo aparece: 0 e de lado puro, 1 e de cima
 export const CODE = { solid: 255, paint: 254, well: 253, glass: 252, lamp: 251 };
-/* largura de cada tipo de peca, de dentro (a) para fora (b), em fracao da meia largura */
-const SPAN = [null, [0, 0.80], [0, 0.34], [0, 1.0], [0.72, 1.10], [0.40, 0.66], [0.93, 1.07], [0.90, 1.05]];
-export const PART = { body: 0, wing: 1, hood: 2, under: 3, flare: 4, tip: 5, side: 6, skirt: 7 };
+/* onde cada tipo de peca comeca e acaba na largura: -1 e a lateral de la, 0 o meio e 1 a de ca.
+   A lamina da asa nao vai ate o lado de la: inteira, de tao de lado, ela vira um bloco em pe */
+export const PART = { body: 0, blade: 1, hood: 2, under: 3, flare: 4, tip: 5, side: 6, skirt: 7, post: 8, tail: 9, fin: 10 };
+const SPAN = [null, [0.12, 0.78], [-0.34, 0.34], [0.42, 1.0], [0.88, 1.08], [0.40, 0.66], [0.93, 1.07], [0.90, 1.05], [0.64, 0.76], [-0.80, 0.80], [-0.05, 0.05]], KINDS = SPAN.length;
 
-const isGlass = (c) => c[3] === CODE.glass;
 
 /** art: { w, h, d, p } ja com as pecas. car: { wheels, wide, ox } (rodas ja no desenho) */
 export function buildStack(art, car) {
@@ -29,53 +29,61 @@ export function buildStack(art, car) {
   const peak = Math.max(...roof);
 
   /* ---- de que e feito o topo, coluna por coluna ---- */
-  const glass = new Uint8Array(L), tone = []; let paints = [];
-  for (let x = x0; x <= x1; x++) {
-    let gl = 0, pick = null; for (let k = 1; k < 6; k++) { const i = at(x, roof[x] - k); if (roof[x] - k < 0) break; const c = [d[i], d[i + 1], d[i + 2], d[i + 3]]; if (isGlass(c)) gl++; if (!pick && k > 1 && (c[3] === CODE.paint || c[0] + c[1] + c[2] > 60)) pick = c; if (c[3] === CODE.paint && k < 5) paints.push(c[0]); }
-    glass[x] = gl > 1 && roof[x] > belt && roof[x] < peak && Math.abs(roof[Math.min(x1, x + 6)] - roof[Math.max(x0, x - 6)]) > 1 ? 1 : 0; tone[x] = pick;
-  }
-  /* frestas de borracha dentro do vidro fecham, e vidro curto demais nao e vidro */
-  const runs = (on, max, v) => { for (let x = x0; x <= x1;) { let e = x; while (e <= x1 && glass[e] === glass[x]) e++; if (glass[x] === on && e - x < max && x > x0 && e <= x1) glass.fill(v, x, e); x = e; } }; runs(0, 10, 1); runs(1, 8, 0);
-  const panes = []; for (let x = x0; x <= x1;) { let e = x; while (e <= x1 && glass[e] === glass[x]) e++; if (glass[x]) panes.push([e - x, x, e]); x = e; } panes.sort((a, b) => b[0] - a[0]); for (const [, a, b] of panes.slice(2)) glass.fill(0, a, b);   // para-brisa e vigia, mais nada
+  const glass = new Uint8Array(L), tone = []; let paints = [], gs = [0, 0, 0], gn = 0;
+  for (let x = x0; x <= x1; x++) { let pick = null; for (let k = 1; k < 6; k++) { if (roof[x] - k < 0) break; const i = at(x, roof[x] - k), c = [d[i], d[i + 1], d[i + 2], d[i + 3]]; if (!pick && k > 1 && (c[3] === CODE.paint || c[0] + c[1] + c[2] > 60)) pick = c; if (c[3] === CODE.paint && k < 5) paints.push(c[0]); } tone[x] = pick; }
+  for (let i = 0; i < d.length; i += 16) if (d[i + 3] === CODE.glass) { gs[0] += d[i]; gs[1] += d[i + 1]; gs[2] += d[i + 2]; gn++; } const pane = gn > 20 ? gs.map((v) => v / gn * 0.78) : [36, 47, 66];
+  /* os vidros saem da forma do teto, e nao da cor: grelha e farol tambem sao escuros. O para-brisa vai do fim
+     do teto ate o capo; o vigia desce ate a tampa, ou so ate a metade em quem tem a traseira caida */
+  let flat0 = x1, flat1 = x0; for (let x = x0; x <= x1; x++) if (roof[x] >= peak - 2) { flat0 = Math.min(flat0, x); flat1 = Math.max(flat1, x); }
+  if (car.front !== false) for (let x = flat1 - 1, n = 0; x <= x1 && roof[x] > belt + 1 && (n < 14 || roof[x - 6] - roof[Math.min(x1, x + 6)] > 4); x++, n++) glass[x] = 1;
+  if (car.back !== false) { let deck = x0; for (let x = flat0; x >= x0; x--) if (roof[x] <= belt + 3) { deck = x; break; } const fast = deck - x0 < car.len * 0.15, end = fast ? belt + (peak - belt) * 0.40 : belt + 2; for (let x = car.hatch ? Math.min(flat0, x0 + car.hatch + 2) : flat0 + 1; x >= x0 && roof[x] > end; x--) glass[x] = car.back === 'grelha' ? 2 : 1; }
   /* teto de lona ou de carbono: so vale em trecho comprido; farol e grade nao tingem o capo */
-  const own = new Uint8Array(L), other = (x) => !!tone[x] && tone[x][3] !== CODE.paint && !glass[x] && roof[x] > belt; for (let x = x0; x <= x1;) { let e = x; while (e <= x1 && other(e) === other(x)) e++; if (other(x) && e - x > 13) { const s = [0, 0, 0]; for (let q = x; q < e; q++) for (let c = 0; c < 3; c++) s[c] += tone[q][c] / (e - x); for (let q = x; q < e; q++) { own[q] = 1; tone[q] = s; } } x = e; }
+  const own = new Uint8Array(L), other = (x) => !!tone[x] && tone[x][3] !== CODE.paint && !glass[x] && roof[x] > belt && tone[x][0] + tone[x][1] + tone[x][2] < 270;   // escuro: farol claro nao conta, senao vira listra no capo
+  for (let x = x0; x <= x1;) { let e = x; while (e <= x1 && other(e) === other(x)) e++; if (other(x) && e - x > 13) { const s = [0, 0, 0]; for (let q = x; q < e; q++) for (let c = 0; c < 3; c++) s[c] += tone[q][c] / (e - x); for (let q = x; q < e; q++) { own[q] = 1; tone[q] = s; } } x = e; }
   paints.sort((a, b) => a - b); const P = Math.max(84, Math.min(108, paints[paints.length * 0.5 | 0] || 100));
   const T = new Uint8ClampedArray(L * W * 4), plan = new Uint8Array(L * W);
   for (let x = x0; x <= x1; x++) for (let y = 0; y < W; y++) {
     const t = Math.abs(y - mid) / hw, e = Math.pow(Math.abs(2 * (x - x0) / (car.len - 1) - 1), 7); if (t > Math.pow(Math.max(0, 1 - e), car.boxy ? 0.10 : 0.22)) continue;
-    const i = (y * L + x) * 4, cab = roof[x] > belt + 3, inner = glass[x] && t < 0.70, rim = glass[x] && !inner && t < 0.76 || inner && (!glass[x - 2] || !glass[x + 2]);
+    const i = (y * L + x) * 4, cab = roof[x] > belt + 3, side = roof[x] <= belt || car.boxy ? 0.92 : 0.86 - 0.20 * (roof[x] - belt) / Math.max(1, peak - belt), inner = glass[x] && t < side - 0.13, rim = glass[x] && !inner && t < side - 0.08 || inner && (!glass[x - 2] || !glass[x + 2]);   // o vidro acompanha a cabine, que estreita para cima
     plan[y * L + x] = 1;
     if (rim) { T.set([22, 22, 28, 255], i); continue; }
-    if (inner) { const s = Math.sin(((x - x0) * 0.9 + y * 0.55) * 0.12) > 0.72 ? 1.5 : 1; T.set([36 * s, 47 * s, 66 * s, CODE.glass], i); continue; }
+    if (inner && glass[x] === 2) { const s = (x >> 1) % 3; T.set(s ? [30, 30, 36, 255] : [62, 62, 70, 255], i); continue; }   // motor atras: tampa com grelha
+    if (inner) { const s = Math.sin(((x - x0) * 0.9 + y * 0.55) * 0.12) > 0.72 ? 1.38 : 1; T.set([pane[0] * s, pane[1] * s, pane[2] * s, CODE.glass], i); continue; }
     const c = tone[x]; if (own[x] || (car.boxy && c && c[3] !== CODE.paint && !glass[x])) { const f = 1.06 - 0.16 * t * t; T.set([c[0] * f, c[1] * f, c[2] * f, 255], i); continue; }
     let f = 1.06 - 0.20 * t * t; if (!cab && x > x0 + car.len * 0.6) { const edge = Math.abs(t - 0.60 + (x1 - x) / car.len * 0.3); if (edge < 0.035) f = 1.34; else if (edge < 0.07) f = 0.86; }   // vincos do capo
-    if (cab && t > 0.60 && t < 0.66) f = 0.80;   // borracha do teto
+    if (cab && t > side - 0.10 && t < side - 0.04) f = 0.80;   // borracha do teto
     const s = car.stripe && car.stripe(t, x); if (s) { T.set([s[0] * f, s[1] * f, s[2] * f, 255], i); continue; }
     const v = P * f; T.set([v, v, v, CODE.paint], i);
   }
 
   /* a cor de cima de cada peca, sem o contorno escuro e alisada ao longo do carro */
-  const cap = new Float32Array(L * 9 * 4); for (let q = 1; q < 9; q++) { const c = []; for (let x = 0; x < L; x++) { let hit = null; for (let z = H - 1; z >= 0; z--) { const i = at(x, z); if (d[i + 3] && p[i >> 2] === q && d[i] + d[i + 1] + d[i + 2] > 130) { hit = [d[i], d[i + 1], d[i + 2], d[i + 3]]; break; } } c.push(hit); } for (let x = 0; x < L; x++) { const near = []; for (let k = -3; k <= 3; k++) if (c[x + k]) near.push(c[x + k]); if (near.length) { near.sort((a, b) => a[0] + a[1] + a[2] - b[0] - b[1] - b[2]); cap.set(near[near.length >> 1], (q * L + x) * 4); } } }
+  const cap = new Float32Array(L * KINDS * 4); for (let q = 1; q < KINDS; q++) { const c = []; for (let x = 0; x < L; x++) { let hit = null; for (let z = H - 1; z >= 0; z--) { const i = at(x, z); if (d[i + 3] && p[i >> 2] === q && d[i] + d[i + 1] + d[i + 2] > 130) { hit = [d[i], d[i + 1], d[i + 2], d[i + 3]]; break; } } c.push(hit); } for (let x = 0; x < L; x++) { const near = []; for (let k = -3; k <= 3; k++) if (c[x + k]) near.push(c[x + k]); if (near.length) { near.sort((a, b) => a[0] + a[1] + a[2] - b[0] - b[1] - b[2]); cap.set(near[near.length >> 1], (q * L + x) * 4); } } }
+  /* a lamina tem frente e tras marcadas, e escurece o que esta embaixo dela */
+  const reach = (q) => { let a = L, e = -1; for (let i = 0; i < p.length; i++) if (p[i] === q) { a = Math.min(a, i % L); e = Math.max(e, i % L); } return e < 0 ? null : [a, e]; }, blade = reach(PART.blade), ramp = reach(PART.tail);
+  if (blade) for (let x = blade[0] - 1; x <= blade[1]; x++) for (let y = 0; y < W; y++) { const t = (y - mid) / hw, i = (y * L + x) * 4; if (t > -0.45 && t < 0.86 && T[i + 3]) { T[i] *= 0.66; T[i + 1] *= 0.66; T[i + 2] *= 0.66; } }
+  /* para-lama alargado: a lataria incha em volta da roda e volta ao normal aos poucos */
+  const puff = (x, z) => { if (!car.puff || z < 5) return 0; let m = 0; for (const [cx, r] of car.wheels) { const q = (Math.hypot(x + 0.5 - cx, z + 0.5 - r) - r - 2) / 10; m = Math.max(m, Math.exp(-q * q)); } return m * car.puff; };
   const well = (x, z) => { for (const [cx, r] of car.wheels) if (Math.hypot(x + 0.5 - cx, z + 0.5 - r) < r + (z < r ? 2.4 : 0.9)) return true; return false; };
   const DEEP = 14, occ = new Uint8Array(L * W * H), span = new Int16Array(H * 2).fill(-1);
   for (let z = 0; z < H; z++) for (let x = 0; x < L; x++) {
     if (!has(x, z)) continue; const q = p[(H - 1 - z) * L + x], shell = q === 0 || b[(H - 1 - z) * L + x] === 1, hole = shell && well(x, z); if (span[z * 2] < 0) span[z * 2] = x; span[z * 2 + 1] = x;
     const k = (z - belt) / Math.max(1, peak - belt), limit = z <= belt ? 1 : roof[x] > belt + 2 && !car.boxy ? 0.86 - 0.20 * k : 0.92;
+    const wide = shell ? 1 + puff(x, z) : 1;
     for (let y = 0; y < W; y++) {
-      const t = (y - mid) / hw, a = Math.abs(t); let on;
-      on = shell && plan[y * L + x] && a <= limit && !(hole && (t > 1 - DEEP / hw || t < DEEP / hw - 1 || z < 10));
-      if (!on && q) { const s = SPAN[q]; on = q >= 4 ? t >= s[0] && t <= s[1] : a <= s[1]; }
+      const t = (y - mid) / hw, a = Math.abs(t) / wide; let on;
+      on = shell && (plan[y * L + x] || (a > 0.94 && wide > 1.01 && plan[Math.round(mid) * L + x])) && a <= limit && !(hole && (t > 1 - DEEP / hw || t < DEEP / hw - 1 || z < 10));
+      if (!on && q) on = t >= SPAN[q][0] && t <= SPAN[q][1];
       if (on) occ[(z * W + y) * L + x] = 1;
     }
   }
-  return { L, W, H, occ, T, art, span, well, car, hw, mid, cap, roof };
+  return { L, W, H, occ, T, art, span, well, car, hw, mid, cap, roof, blade, ramp };
 }
 
 /** desenha o volume girado. `gap` separa as camadas (so para mostrar) */
 export function renderStack(m, yaw, gap = 1) {
   const { L, W, H, occ, T, art, span, car } = m, { d, p, b: shell } = art, co = Math.cos(yaw), si = Math.sin(yaw), cx = L / 2, cy = W / 2;
   const w = Math.ceil(L * co + W * Math.abs(si)) + 4, dep = Math.ceil((W * co + L * Math.abs(si)) * PITCH / 2) + 1, h = Math.ceil(H * gap) + dep * 2 + 4, ox = w / 2, oy = h - dep - 2;
-  const out = new Uint8ClampedArray(w * h * 4), on = (x, y, z) => x >= 0 && y >= 0 && x < L && y < W && occ[(z * W + y) * L + x];
+  const out = new Uint8ClampedArray(w * h * 4), who = new Uint8Array(w * h), on = (x, y, z) => x >= 0 && y >= 0 && x < L && y < W && occ[(z * W + y) * L + x];
   /* de cima para baixo: o que ja foi pintado esconde o resto */
   for (let z = H - 1; z >= 0; z--) {
     if (span[z * 2] < 0) continue; const base = Math.round(oy - z * gap), pad = Math.ceil(W / 2 * Math.abs(si)) + 2, a = Math.max(0, Math.floor((span[z * 2] - cx) * co + ox) - pad), b = Math.min(w, Math.ceil((span[z * 2 + 1] - cx) * co + ox) + pad);
@@ -86,11 +94,14 @@ export function renderStack(m, yaw, gap = 1) {
         const X = sx + 0.5 - ox, x = Math.floor(X * co - Y * si + cx), y = Math.floor(X * si + Y * co + cy); if (!on(x, y, z)) continue;
         /* anda ate a beira de ca: se ela chega logo, isto e a face lateral */
         let bx = x, by = y, edge = false; for (let k = 1; k <= 9; k++) { const yy = Y + k, nx = Math.floor(X * co - yy * si + cx), ny = Math.floor(X * si + yy * co + cy); if (!on(nx, ny, z)) { edge = true; break; } bx = nx; by = ny; }
-        const s = ((H - 1 - z) * L + bx) * 4, q0 = p[s >> 2], q = q0 >= 4 && shell[s >> 2] && (by - m.mid) / m.hw < SPAN[q0][0] ? 0 : q0;   // para dentro da peca ainda e carro
+        const s = ((H - 1 - z) * L + bx) * 4, q0 = p[s >> 2], q = q0 && shell[s >> 2] && ((by - m.mid) / m.hw < SPAN[q0][0] || (!edge && z < m.roof[bx])) ? 0 : q0; who[sy * w + sx] = q;   // para dentro da peca ainda e carro
         if (edge && q === 0 && m.well(bx, z) && by >= W - 24) { out[o] = 15; out[o + 1] = 13; out[o + 2] = 19; out[o + 3] = CODE.well; continue; }
         if (q || (edge && (!on(bx, by + 2, z) || bx > car.ox + car.len * 0.95 || bx < car.ox + car.len * 0.05))) {
-          const c = (q * L + x) * 4, K = m.cap; if (!edge && K[c + 3]) { out[o] = K[c]; out[o + 1] = K[c + 1]; out[o + 2] = K[c + 2]; out[o + 3] = K[c + 3]; continue; } const i = s;
-          const t = (by * L + bx) * 4; if (!q && d[i + 3] === CODE.paint && m.roof[bx] - z < 2 && T[t + 3] === CODE.paint) { out[o] = out[o + 1] = out[o + 2] = T[t]; out[o + 3] = CODE.paint; continue; }   // a quina do capo leva a cor de cima: sem tracejado
+          const c = (q * L + x) * 4, K = m.cap; if (!edge && q === PART.blade && K[c + 3]) {   // por cima da lamina: clareia perto, escurece longe, e as duas bordas fecham
+            const t = (y - m.mid) / m.hw, f = (0.96 + 0.22 * (x - m.blade[0]) / Math.max(1, m.blade[1] - m.blade[0])) * (0.86 + 0.20 * (t - 0.12) / 0.66), k3 = K[c + 3] === CODE.paint ? 104 / Math.max(1, K[c]) : 1; out[o] = K[c] * f * k3; out[o + 1] = K[c + 1] * f * k3; out[o + 2] = K[c + 2] * f * k3; out[o + 3] = K[c + 3]; continue; }
+          if (q === PART.tail && K[c + 3] === CODE.paint) { const u = (m.ramp[1] - x) / Math.max(1, m.ramp[1] - m.ramp[0]), v = u > 0.90 ? 150 : u < 0.06 ? 62 : 84 + 34 * u; if (!edge || d[s] < 70) { out[o] = out[o + 1] = out[o + 2] = v; out[o + 3] = CODE.paint; continue; } }   // ducktail: uma rampa so, que clareia ate a beira de tras
+          if (!edge && K[c + 3]) { out[o] = K[c]; out[o + 1] = K[c + 1]; out[o + 2] = K[c + 2]; out[o + 3] = K[c + 3]; continue; } const i = s;
+          const t = (by * L + bx) * 4; if (!q && m.roof[bx] - z < 3 && T[t + 3] === CODE.paint && d[i + 3] !== CODE.lamp) { out[o] = out[o + 1] = out[o + 2] = T[t]; out[o + 3] = CODE.paint; continue; }   // a quina do capo e da coluna leva a cor de cima: sem tracejado
           if (d[i + 3]) { out[o] = d[i]; out[o + 1] = d[i + 1]; out[o + 2] = d[i + 2]; out[o + 3] = d[i + 3]; continue; }
         }
         let r = 0, g = 0, bl = 0, n = 0, code = 0; for (let k = -1.4; k < 1.5; k += 1.4) { const yy = Y + k, nx = Math.floor(X * co - yy * si + cx), ny = Math.floor(X * si + yy * co + cy); if (!on(nx, ny, z)) continue; const i = (ny * L + nx) * 4; if (!T[i + 3] || (code && T[i + 3] !== code)) continue; code = T[i + 3]; r += T[i]; g += T[i + 1]; bl += T[i + 2]; n++; }
@@ -98,6 +109,8 @@ export function renderStack(m, yaw, gap = 1) {
       }
     }
   }
+  /* risco escuro em volta de asa e capo, para nao sumirem na lataria da mesma cor */
+  const own = (k) => who[k] === PART.blade || who[k] === PART.hood || who[k] === PART.post || who[k] === PART.fin; for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const k = y * w + x, o = k * 4; if (!out[o + 3] || own(k) || out[o + 3] === CODE.well) continue; if (own(k - 1) || own(k + 1) || own(k - w) || own(k + w)) { out[o] *= 0.50; out[o + 1] *= 0.50; out[o + 2] *= 0.50; } }
   /* onde ficam as rodas, as luzes e a ponteira neste angulo; z conta do chao */
   const put = (x, y, z = 0) => ({ x: (x - cx) * co + y * si + ox, y: oy + (-(x - cx) * si + y * co) * PITCH - z * gap });
   return { w, h, ox, oy, d: out, put, near: m.hw, co };

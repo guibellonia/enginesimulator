@@ -30,6 +30,7 @@ export class Shop {
   }
 }
 
+const GLOWS = new Map();
 export const DAY = { tint: [1, 1, 1], ink: [20, 14, 26] };
 
 export class Ride {
@@ -39,13 +40,13 @@ export class Ride {
   /** aparencia, ponteira e luz. So refaz o que mudou */
   wear(look, tip, light = this.light) {
     const shape = JSON.stringify([look.wing, look.flare, look.lip, look.skirt, look.diff, look.hood, tip, look.vinyl, look.vinylColor, look.vinylY, look.vinylSize, look.stripe, look.stripeColor]);
-    const skin = JSON.stringify([look.paint, look.finish, look.second, look.glass, light.id || 0]), rim = JSON.stringify([look.rim, look.rimColor, look.size, look.tire, look.caliper, light.id || 0]);
+    const skin = JSON.stringify([look.paint, look.finish, look.second, look.glass, light.id || 0]), rim = JSON.stringify([look.rim, look.rimColor, look.size, look.tire, look.caliper, look.camber, light.id || 0]);
     this.look = look; this.light = light;
     if (shape !== this.shape) { this.shape = shape; this.kit = compose(this.src, this.id, look, this.shop.parts, tip); this.stack = buildStack(this.kit.art, this.kit.car); this.raw = {}; this.cv = {}; }
     if (skin !== this.skin) { this.skin = skin; this.cv = {}; }
     if (rim !== this.rimKey) {
       this.rimKey = rim; const own = look.rim === null, im = own ? (this.own = this.own || stockRim(this.src)) : this.shop.parts.rodas[look.rim];
-      this.sets = this.kit.car.wheels.map(([, r]) => r * look.size).map((r, i, all) => (i && Math.abs(r - all[0]) < 0.3 ? null : wheelSet({ rim: im, stock: own, color: look.rimColor, r, ratio: look.tire, caliper: look.caliper, light }))); if (!this.sets[1]) this.sets[1] = this.sets[0];
+      this.sets = this.kit.car.wheels.map(([, r]) => r * look.size).map((r, i, all) => (i && Math.abs(r - all[0]) < 0.3 ? null : wheelSet({ rim: im, stock: own, color: look.rimColor, r, ratio: look.tire, caliper: look.caliper, light, camber: look.camber }))); if (!this.sets[1]) this.sets[1] = this.sets[0];
     }
     return this;
   }
@@ -79,19 +80,25 @@ export class Ride {
     /* caixa de roda, roda, e a carroceria por cima, em fatias: cada fatia desce o tanto da suspensao dela */
     const n = 14, sw = Math.ceil(f.w / n), off = (i) => -Math.round(rear + (front - rear) * (i + 0.5) / n), slices = (c) => { for (let i = 0; i < n; i++) { const a = i * sw, w = Math.min(sw, f.w - a); if (w > 0) g.drawImage(c, a, 0, w, f.h, x0 + a, y0 + off(i), w, f.h); } };
     if (f.back) slices(f.back);
-    for (const w of wheels) { const c = w.set.frame(s.angle, s.omega), D = w.set.D, tilt = Math.round(L.camber * 0.5), X = Math.round(w.x - D / 2), Y = Math.round(w.y - D / 2); if (tilt > 0) { g.drawImage(c, X, Y + tilt, D, D - tilt); g.fillStyle = 'rgb(10 8 16 / .35)'; g.beginPath(); g.ellipse(w.x, w.y - w.R * 0.55, w.R * 0.8, w.R * 0.42, 0, 0, 7); g.fill(); } else g.drawImage(c, X, Y); }
+    for (const w of wheels) { const D = w.set.D; g.drawImage(w.set.frame(s.angle, s.omega), Math.round(w.x - D / 2), Math.round(w.y - D / 2)); }
     slices(f.front);
 
     /* luzes */
     const { lamps, pipe } = this.kit, at = (q, y = half / PITCH) => { const o = f.put(q.x, y, q.z), i = Math.max(0, Math.min(n - 1, o.x / sw | 0)); return { x: o.x + x0, y: o.y + y0 + off(i) }; };
     if (s.brake > 0.05 || s.night) this.flare(g, at(lamps.tail), s.brake > 0.05 ? 17 : 9, s.brake > 0.05 ? '#ff3a2a' : '#a01420', '#5a0c18');
     if (s.night || s.flash) { const h = at(lamps.head); this.flare(g, h, s.flash ? 22 : 12, '#fff3cf', '#6a5a3a'); if (s.night) this.beam(g, h.x + 4, s.y, h.y); }
-    this.pipeAt = at(pipe, pipe.part === 'rear' ? half / PITCH * 0.5 : half / PITCH);
+    if (s.blink) for (const q of [lamps.tail, lamps.head]) this.flare(g, at(q), 7, '#ffb52e', '#8a4a08');   // seta
+    this.pipeAt = at(pipe, pipe.part === 'rear' ? half / PITCH * 0.53 : half / PITCH);
     return { w: f.w, rear, front };
   }
 
-  /** brilho em pontilhado: nada de degrade liso num desenho de pixels */
-  flare(g, p, r, hot, warm) { g.globalCompositeOperation = 'lighter'; for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { const v = 1 - Math.hypot(i, j) / r, x = Math.round(p.x + i), y = Math.round(p.y + j); if (v > BAY[(y & 3) * 4 + (x & 3)] + 0.08) { g.fillStyle = v > 0.72 ? hot : warm; g.fillRect(x, y, 1, 1); } } g.globalCompositeOperation = 'source-over'; }
-  glow(g, s, c, len, hy) { g.globalCompositeOperation = 'lighter'; const b = Math.round(hy + 9), a = len + 12; g.fillStyle = `rgb(${c.map((v) => v * 0.62 | 0).join(' ')})`; for (let j = -b; j <= b; j += 1) for (let i = -a | 0; i <= a; i += 1) { const v = 1 - Math.pow(Math.abs(i) / a, 4) - Math.pow(Math.abs(j) / b, 2); const x = Math.round(s.x + i), y = Math.round(s.y + j + 2); if (v > BAY[(y & 3) * 4 + (x & 3)]) g.fillRect(x, y, 1, 1); } g.globalCompositeOperation = 'source-over'; }
-  beam(g, x0, ground) { g.globalCompositeOperation = 'lighter'; g.fillStyle = '#4a4028'; for (let i = 0; i < 150; i++) { const w = 3 + i * 0.13, a = 0.85 * (1 - i / 150); for (let j = -w; j <= w; j++) { const x = Math.round(x0 + i), y = Math.round(ground + j + 1); if (a * (1 - Math.abs(j) / (w + 1)) > BAY[(y & 3) * 4 + (x & 3)]) g.fillRect(x, y, 1, 1); } } g.globalCompositeOperation = 'source-over'; }
+  /* brilho em pontilhado: nada de degrade liso num desenho de pixels. Cada um e feito uma vez e reaproveitado */
+  light_(g, key, x, y, w, h, f) { let c = GLOWS.get(key); if (!c) { const d = new Uint8ClampedArray(w * h * 4); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const q = f(i - w / 2 + 0.5, j - h / 2 + 0.5, BAY[(j & 3) * 4 + (i & 3)], i); if (q) { const k = (j * w + i) * 4; d[k] = q[0]; d[k + 1] = q[1]; d[k + 2] = q[2]; d[k + 3] = 255; } } c = paintCv(d, w, h); GLOWS.set(key, c); } g.globalCompositeOperation = 'lighter'; g.drawImage(c, Math.round(x - w / 2), Math.round(y - h / 2)); g.globalCompositeOperation = 'source-over'; }
+  flare(g, p, r, hot, warm) { const H = hex(hot), W = hex(warm); this.light_(g, `f${r}${hot}`, p.x, p.y, r * 2 + 1, r * 2 + 1, (i, j, b) => { const v = 1 - Math.hypot(i, j) / r; return v > b + 0.08 ? (v > 0.72 ? H : W) : null; }); }
+  glow(g, s, c, len, hy) { const b = Math.round(hy + 9), a = Math.round(len + 12), C = c.map((v) => v * 0.62); this.light_(g, `n${c}${a}${b}`, s.x, s.y + 2, a * 2 + 1, b * 2 + 1, (i, j, t) => (1 - Math.pow(Math.abs(i) / a, 4) - Math.pow(Math.abs(j) / b, 2) > t ? C : null)); }
+  /** os dois farois na pista: cada um com o seu facho, que se abrem e se juntam la na frente */
+  beam(g, x0, ground) {
+    const half = this.kit.car.wide / 2 * PITCH, n = 190, h = 54, C = [[96, 84, 56], [62, 54, 38]];
+    this.light_(g, `b${half | 0}`, x0 + n / 2, ground + 1, n, h, (_, j, t, i) => { const u = i / n, w = 2.6 + i * 0.062, off = half * (0.62 - u * 0.10), fade = Math.pow(1 - u, 0.9) * Math.min(1, i / 7), one = (c) => Math.exp(-Math.pow((j - c) / w, 2)), v = Math.max(one(-off), one(off)) * fade; return v * 1.08 > t + 0.04 ? (v > 0.55 ? C[0] : C[1]) : null; });
+  }
 }

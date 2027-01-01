@@ -317,7 +317,18 @@ class EnginePhysics {
     // trocar de ideia no meio nao recomeca a troca do zero
     this.shiftTimer = this.shiftTimer > 0 ? Math.max(this.shiftTimer, T * 0.6) : T;
     this.pendingGear = g;
-    this.sync = moving; this.syncT = 0;
+    this.dump = this.dumping(g);
+    this.sync = moving && !this.dump; this.syncT = 0;
+  }
+
+  /* Embreagem solta de uma vez: motor la em cima, pe embaixo e a marcha
+     entrando com o carro parado ou devagar. Quem cede e o pneu. Vale tambem
+     para a marcha seguinte, se ele ainda estiver cantando. Caminhao nao. */
+  dumping(g) {
+    const d = this.dtr; if (g < 0 || !this.running || this.rig || this.tow !== null || d.mass > 4500 || this.throttleIn < 0.5) return false;
+    if (this.burning) return g > this.gear && g < 3;
+    const side = this.speed / d.wheelRadius * d.gearRatios[g] * d.finalDrive;
+    return this.gear < 0 && g < 2 && this.rpm > this.launchRpm * 1.25 && this.omega > side * 1.5;
   }
 
   /* O pe direito durante a troca. Quem dirige nao fica com o acelerador no
@@ -412,6 +423,11 @@ class EnginePhysics {
     this.brakeT = 0;             // freio dos rolos, visto do virabrequim (Nm)
     this.spin = 0;               // quanto da forca o pneu recusou, 0..1
     this.slip = 0;
+    this.dump = false;           // a marcha vai entrar com a embreagem solta de uma vez
+    this.burning = false;        // roda patinando: gira com o motor, e nao com o carro
+    this.burnT = 0;              // s cantando
+    this.hold = 0.95;            // ate onde o pe deixa o giro ir, com o pneu cantando (fracao do corte)
+    this.rub = 0;                // o asfalto nao e igual: o atrito vagueia
     this.load = 0;
     this.lastTorque = 0;
   }
@@ -612,6 +628,10 @@ class EnginePhysics {
   /** carro, quem dirige e o que gira junto com as rodas (kg) */
   mass(d) { return (d.mass + 80) * 1.035; }
 
+  /** quanto o pneu esta cantando, 0..1, e a velocidade da roda que empurra (m/s) */
+  get burn() { return this.burning ? clamp((this.wheelSpeed - this.speed) / 7, 0, 1) : 0; }
+  get wheelSpeed() { return this.burning && this.gear >= 0 ? this.omega / (this.dtr.gearRatios[this.gear] * this.dtr.finalDrive) * this.dtr.wheelRadius : this.speed; }
+
   /** forca que segura o carro (N): vento, pneus e freio */
   resist(v, rig) {
     const d = this.dtr, brake = v > 0.02 ? this.brake * d.brakeForce : 0;
@@ -778,7 +798,31 @@ class EnginePhysics {
       const Tclutch = Math.min(Tgrip, capacity * Math.tanh(this.slip * 1.6));
       const want = Te;
 
-      if (this.clutch > 0.985 && Math.abs(this.slip) < 1.2) {
+      if (this.dump) { this.dump = false; if (this.throttleIn > 0.4 && this.slip > 0) { if (!this.burning) { this.hold = 0.95; this.burnT = 0; } this.burning = true; } }
+      if (this.burning) {
+        /* ---- pneu cantando ----
+           A embreagem ja fechou: motor e roda giram juntos la em cima, e o
+           carro so recebe o atrito do pneu arrastando, menor que o do pneu
+           agarrado. O motor briga com esse atrito; sobrando torque, o pe
+           segura o giro pouco antes do corte. Acaba quando o carro alcanca
+           a roda, ou quando o motor perde a briga e a embreagem volta a
+           patinar. */
+        this.clutch += (1 - this.clutch) * Math.min(1, dt * 60);
+        this.rub += (this.rng.bi() * 0.9 - this.rub) * Math.min(1, dt * 9);
+        const part = clamp(this.slip / Math.max(1, this.omega) / 0.3, 0, 1);
+        const Ttyre = Tgrip * (1 - 0.26 * part) * (1 + 0.5 * this.rub);
+        const J = e.inertia + (d.drive === 'integral' ? 5.2 : 2.6) / (ratio * ratio);
+        // quem tem motor sobrando segura perto do corte; quem tem pouco cede. E todo pe vai dosando, ate agarrar
+        this.burnT += dt; this.hold += (clamp(0.22 + 0.50 * want / Math.max(1, Ttyre), 0.78, 0.95) - 0.08 * Math.max(0, this.burnT - 0.9) - this.hold) * Math.min(1, dt * 1.6);
+        const top = Math.min(e.limiterRpm * this.hold * (1 + 0.55 * this.rub), this.activeLimit()) * Math.PI / 30;
+        if (this.omega > top * 0.94) Te = Math.min(Te, Ttyre + J * (top - this.omega) * 12);
+        this.omega = Math.max(0, this.omega + (Te - Ttyre) / J * dt);
+        const omegaV = Math.max(0, omegaClutchSide + (Ttyre - Tload) / Jv * dt);
+        this.speed = (omegaV / ratio) * d.wheelRadius;
+        this.slip = this.omega - omegaV;
+        if (this.slip <= omegaV * 0.01) { this.omega = omegaV; this.slip = 0; this.clutch = 1; this.burning = false; }
+        else if (this.omega < launch * Math.PI / 30) this.burning = false;
+      } else if (this.clutch > 0.985 && Math.abs(this.slip) < 1.2) {
         // acoplada: inercia unica
         const Jtot = e.inertia + Jv;
         Te = Math.min(Te, (Tgrip * Jtot - e.inertia * Tload) / Jv);
@@ -814,7 +858,7 @@ class EnginePhysics {
       this.clutch += (0 - this.clutch) * Math.min(1, dt * 12);
       this.omega += Te / e.inertia * dt;
       if (this.omega < 0) this.omega = 0;
-      this.slip = 0; this.spin = 0; this.brakeT = 0;
+      this.slip = 0; this.spin = 0; this.brakeT = 0; this.burning = false;
       this.load = 0;
       const v = this.speed;
       this.speed = v > 0.02 ? Math.max(0, v - this.resist(v, rig) / (rolls ? rig.mass : this.mass(d)) * dt) : 0;
@@ -2594,7 +2638,8 @@ class EngineProcessor extends AudioWorkletProcessor {
         limiter: p.limiterCut > 0 || (p.diesel && p.running && p.govern < 0.6),
         limitRpm: p.activeLimit(),
         clutch: p.clutch,
-        slipping: Math.abs(p.slip) > 1.2 && p.gear >= 0,
+        slipping: Math.abs(p.slip) > 1.2 && p.gear >= 0 && !p.burning,
+        burn: p.burn, wheel: p.wheelSpeed,
         shifting: p.shiftTimer > 0,
         throttle: p.throttle,
         brake: p.brake,

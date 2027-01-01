@@ -5,6 +5,8 @@
 
 import { buildImpulseResponse } from './impulse.js';
 
+const TYRES = 0.125;   // volume do pneu cantando
+
 export class EngineAudio {
   constructor() {
     this.ctx = null;
@@ -206,6 +208,24 @@ export class EngineAudio {
   }
   tow(m) { this.post({ type: 'tow', ...m }); }
   bump(keep) { this.post({ type: 'bump', keep }); }
+
+  /* ---- pneu cantando ----
+     Borracha presa e solta centenas de vezes por segundo: um gemido com poucas notas, que vagueia, e nao um
+     chiado. Ruido passando por ressonancias estreitas; `k` (0..1) e quanto a roda escorrega */
+  tyres(k) {
+    if (!this.ready || (!this.rubber && k < 0.02)) return; const c = this.ctx, t = c.currentTime;
+    if (!this.rubber) {
+      const n = c.sampleRate * 3 | 0, b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+      const src = c.createBufferSource(), mix = c.createGain(), shape = c.createWaveShaper(), soft = c.createBiquadFilter(), env = c.createGain(), hop = c.createOscillator(), hopG = c.createGain(), pitch = c.createConstantSource(); src.buffer = b; src.loop = true;
+      for (const [hz, cents] of [[3.1, 55], [7.7, 32], [17, 16]]) { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = hz; g.gain.value = cents; o.connect(g); g.connect(pitch.offset); o.start(); }
+      for (const [hz, q, v] of [[655, 34, 1], [985, 38, 0.95], [1330, 34, 0.5], [1975, 30, 0.22]]) { const f = c.createBiquadFilter(), g = c.createGain(); f.type = 'bandpass'; f.frequency.value = hz; f.Q.value = q; g.gain.value = v * Math.sqrt(q) * 1.5; pitch.connect(f.detune); src.connect(f).connect(g).connect(mix); }
+      const low = c.createBiquadFilter(), lowG = c.createGain(); low.type = 'bandpass'; low.frequency.value = 150; low.Q.value = 0.8; lowG.gain.value = 0.7; src.connect(low).connect(lowG).connect(mix);   // a borracha batendo no chao
+      const curve = new Float32Array(513); for (let i = 0; i < 513; i++) curve[i] = Math.tanh((i / 256 - 1) * 1.8); shape.curve = curve; soft.type = 'lowpass'; soft.frequency.value = 3000; env.gain.value = 0; hop.frequency.value = 21; hopG.gain.value = 0;
+      hop.connect(hopG); hopG.connect(env.gain); mix.connect(shape).connect(soft).connect(env).connect(this.master); src.start(); hop.start(); pitch.start(); this.rubber = { env, hopG, pitch };
+    }
+    const q = this.rubber, v = k < 0.02 ? 0 : TYRES * Math.pow(k, 0.6); if (v === 0 && q.last === 0) return; q.last = v;
+    q.env.gain.setTargetAtTime(v, t, v ? 0.035 : 0.07); q.hopG.gain.setTargetAtTime(v * 0.14, t, 0.05); q.pitch.offset.setTargetAtTime(-260 + 320 * k, t, 0.09);
+  }
 
   /* ---- sons curtos do jogo: bipe da contagem, aviso, pancada ---- */
   blip(hz, ms, vol = 0.12, type = 'square') { if (!this.ready) return; const c = this.ctx, o = c.createOscillator(), g = c.createGain(), t = c.currentTime; o.type = type; o.frequency.value = hz; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0008, t + ms / 1000); o.connect(g).connect(c.destination); o.start(t); o.stop(t + ms / 1000 + 0.02); }

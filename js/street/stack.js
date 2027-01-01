@@ -35,7 +35,10 @@ export function buildStack(art, car) {
   /* os vidros saem da forma do teto, e nao da cor: grelha e farol tambem sao escuros. O para-brisa vai do fim
      do teto ate o capo; o vigia desce ate a tampa, ou so ate a metade em quem tem a traseira caida */
   let flat0 = x1, flat1 = x0; for (let x = x0; x <= x1; x++) if (roof[x] >= peak - 2) { flat0 = Math.min(flat0, x); flat1 = Math.max(flat1, x); }
-  if (car.front !== false) for (let x = flat1 - 1, n = 0; x <= x1 && roof[x] > belt + 1 && (n < 14 || roof[x - 6] - roof[Math.min(x1, x + 6)] > 4); x++, n++) glass[x] = 1;
+  /* onde acaba o vidro lateral, na frente, acaba a coluna: numa cunha de motor central o capo segue a linha do
+     para-brisa, e nao ha dobra para achar */
+  let nose = 0; for (let x = x0 + car.len * 0.5 | 0, gap = 0; x <= x1 && gap < 8; x++) { let n = 0; for (let z = belt; z < peak; z++) if (d[at(x, z) + 3] === CODE.glass) n++; if (n > 1) { nose = x; gap = 0; } else gap++; } if (nose > x0 + car.len * 0.77) nose = 0;   // tao na frente ja e sombra de farol
+  if (car.front !== false) for (let x = flat1 - 1, n = 0; x <= x1 && roof[x] > belt + 1 && (n < 14 || x < nose + 4 || roof[x - 6] - roof[Math.min(x1, x + 6)] > 4); x++, n++) glass[x] = 1;
   if (car.back !== false) { let deck = x0; for (let x = flat0; x >= x0; x--) if (roof[x] <= belt + 3) { deck = x; break; } const fast = deck - x0 < car.len * 0.15, end = fast ? belt + (peak - belt) * 0.40 : belt + 2; for (let x = car.hatch ? Math.min(flat0, x0 + car.hatch + 2) : flat0 + 1; x >= x0 && roof[x] > end; x--) glass[x] = car.back === 'grelha' ? 2 : 1; }
   /* teto de lona ou de carbono: so vale em trecho comprido; farol e grade nao tingem o capo */
   const own = new Uint8Array(L), other = (x) => !!tone[x] && tone[x][3] !== CODE.paint && !glass[x] && roof[x] > belt && tone[x][0] + tone[x][1] + tone[x][2] < 270;   // escuro: farol claro nao conta, senao vira listra no capo

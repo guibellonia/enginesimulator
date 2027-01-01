@@ -679,7 +679,7 @@ async function boot() {
       await audio.init(profile);
       await audio.resume();
       audio.onTelemetry = (t) => {
-        const held = track.tied; telemetry = t; track.feed(t);
+        const held = track.tied; telemetry = t; track.feed(t); audio.tyres(t.burn || 0);
         // a alavanca acompanha o piloto; quando ele devolve o carro, e em neutro
         const g = track.tied ? t.gear : held ? -1 : ctl.gear;
         if (g !== ctl.gear) { ctl.gear = g; shifter.place(g); }

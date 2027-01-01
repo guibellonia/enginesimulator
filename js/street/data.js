@@ -18,7 +18,7 @@ export const BODIES = {
   'porsche-992-gt3-rs': B('911 GT3 RS', 91, { cut: [0, 30, 21, 17], mid: true }), 'porsche-991-gt2-rs': B('911 GT2 RS', 90, { cut: [0, 30, 24, 17], mid: true }), 'porsche-carrera-gt': B('Carrera GT', 92, { cut: [0, 28, 18, 15], mid: true, back: 'grelha' }),
   'porsche-918': B('918 Spyder', 93, { cut: [0, 18, 20, 17], mid: true, back: 'grelha' }), 'nissan-gtr-r35': B('GT-R R35', 91, { cut: [0, 26, 19, 18] }), 'ford-mustang-2018': B('Mustang GT', 92), 'lamborghini-murcielago': B('Murciélago', 99, { mid: true, back: 'grelha' }),
   'mclaren-f1': B('McLaren F1', 87, { mid: true, back: 'grelha' }), 'ferrari-599': B('599 GTB', 94), 'vw-golf-mk7': B('Golf TDI', 86, { hatch: 26 }), 'dodge-ram-1994': B('Ram 2500', 97, { boxy: true, back: false }),
-  'mercedes-1113': B('Mercedes 1113', 113, { boxy: true, truck: true, back: false }), 'scania-v8': B('Scania V8', 125, { boxy: true, truck: true, back: false, front: false })
+  'mercedes-1113': B('Mercedes 1113', 113, { boxy: true, truck: true, back: false }), 'scania-v8': B('Scania V8', 125, { boxy: true, truck: true, back: false, front: false, head: [0.12, 0.25] })
 };
 
 /* motor -> [carroceria, como sai de fabrica] */

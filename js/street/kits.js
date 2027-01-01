@@ -65,8 +65,8 @@ export function compose(src, id, look, parts, tip) {
     if (look.wing !== 'original' && meta.cut) { const [x0, x1, a, c] = meta.cut; if (x >= x0 && x <= x1 && y < a + (c - a) * (x - x0) / (x1 - x0)) continue; }
     if (isPaint(r, g, b)) { r = g = b = LUM(r, g, b); code = CODE.paint; }
     else if (z > src.h * 0.45 && x > src.w * 0.10 && x < src.w * 0.90 && b >= r + 3 && r + g + b < 400 && b < 170) code = CODE.glass;
-    else if (x < src.w * 0.16 && z > src.h * 0.3 && r > g + 26 && r > b + 22) code = CODE.lamp;
-    else if (x > src.w * 0.86 && z > src.h * 0.25 && z < src.h * 0.72 && r + g + b > 400) code = CODE.lamp;
+    else if (meta.truck ? x < src.w * 0.16 && z < src.h * 0.5 && r > 120 && r > g * 2 && r > b * 2 : x < src.w * 0.16 && z > src.h * 0.3 && r > g + 26 && r > b + 22) code = CODE.lamp;   // no caminhao a lanterna e baixa, e a madeira da carroceria nao conta
+    else if (x > src.w * 0.86 && z > src.h * (meta.head ? meta.head[0] : 0.25) && z < src.h * (meta.head ? meta.head[1] : 0.72) && r + g + b > 400) code = CODE.lamp;
     d[i] = r; d[i + 1] = g; d[i + 2] = b; d[i + 3] = code;
   }
   /* sobra do contorno no alto do perfil: vira lataria como a de baixo, senao a beira do capo fica tracejada */

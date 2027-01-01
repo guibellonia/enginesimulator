@@ -60,33 +60,41 @@ export class Ride {
   /** quanto a carroceria pode descer sem raspar */
   get floor() { return -Math.max(1, this.kit.clear - 1); }
 
+  /** o que fica no chao: sombra, neon e o facho dos farois. Na rua vai antes de todos os carros, para a
+      luz de um nao passar por cima da lataria do outro */
+  ground(g, s) {
+    const L = this.look, f = this.frame(Math.max(-TURN, Math.min(TURN, Math.round(-s.turn * TURN)))), { car, lamps } = this.kit, half = car.wide / 2 * PITCH, len = car.len / 2, hy = half + 3; g.fillStyle = s.shade || 'rgb(12 8 18 / .5)';
+    for (let j = -Math.round(hy); j <= hy + 1; j++) { const e = Math.sqrt(Math.max(0, 1 - j * j / (hy * hy + 8))) * (len - 1) | 0; g.fillRect(Math.round(s.x - e - 3), Math.round(s.y + j), e * 2 + 3, 1); }
+    if (L.neon) this.glow(g, s, hex(L.neon), len, hy);
+    if (s.night) this.beam(g, f.put(lamps.head.x, half / PITCH, lamps.head.z).x + Math.round(s.x - f.ox) + 4, s.y);
+  }
+
   /**
    * s: { x, y } onde o meio do carro toca o chao; turn -1..1; pitch em pixels (traseira desce);
-   * bounce; angle e omega das rodas; brake 0..1; night; neon
+   * bounce; angle e omega das rodas; brake 0..1; night; neon;
+   * laid: o chao (sombra e luzes) ja foi desenhado
    */
   draw(g, s) {
     const L = this.look, f = this.frame(Math.max(-TURN, Math.min(TURN, Math.round(-s.turn * TURN)))), { car } = this.kit, half = car.wide / 2 * PITCH, x0 = Math.round(s.x - f.ox), y0 = Math.round(s.y - f.oy);
     const lift = Math.max(this.floor, L.ride), rear = Math.max(this.floor, lift + L.rake) + (s.bounce || 0) - (s.pitch || 0), front = Math.max(this.floor, lift - L.rake * 0.4) + (s.bounce || 0) + (s.pitch || 0);
 
-    /* sombra e neon */
-    const len = car.len / 2, hy = half + 3; g.fillStyle = s.shade || 'rgb(12 8 18 / .5)';
-    for (let j = -Math.round(hy); j <= hy + 1; j++) { const e = Math.sqrt(Math.max(0, 1 - j * j / (hy * hy + 8))) * (len - 1) | 0; g.fillRect(Math.round(s.x - e - 3), Math.round(s.y + j), e * 2 + 3, 1); }
-    if (L.neon) this.glow(g, s, hex(L.neon), len, hy);
+    if (!s.laid) this.ground(g, s);
 
     /* rodas do lado de la, escuras, so aparecem por baixo */
     const wheels = car.wheels.map(([x, r], i) => { const set = this.sets[i], R = set.r, out = L.track + 2, near = f.put(x + 0.5 - f.co * 0, half / PITCH - 5 + out); return { set, R, x: near.x + x0, y: near.y + y0 - R, back: f.put(x, -(half / PITCH) + 9) }; });
-    g.globalAlpha = 1; for (const w of wheels) { const c = w.set.frame(s.angle, s.omega); g.filter = 'none'; g.drawImage(c, Math.round(w.back.x + x0 - w.R), Math.round(w.back.y + y0 - 2 * w.R)); g.globalAlpha = 0.72; g.fillStyle = '#0c0a12'; g.beginPath(); g.arc(w.back.x + x0, w.back.y + y0 - w.R, w.R, 0, 7); g.fill(); g.globalAlpha = 1; }
+    const turn = (i) => (s.push && (s.push.axle === 'integral' || (s.push.axle === 'dianteira') === (i === 1)) ? s.push : s);   // so a roda que empurra patina
+    g.globalAlpha = 1; for (const [i, w] of wheels.entries()) { const c = w.set.frame(turn(i).angle, turn(i).omega); g.filter = 'none'; g.drawImage(c, Math.round(w.back.x + x0 - w.R), Math.round(w.back.y + y0 - 2 * w.R)); g.globalAlpha = 0.72; g.fillStyle = '#0c0a12'; g.beginPath(); g.arc(w.back.x + x0, w.back.y + y0 - w.R, w.R, 0, 7); g.fill(); g.globalAlpha = 1; }
 
     /* caixa de roda, roda, e a carroceria por cima, em fatias: cada fatia desce o tanto da suspensao dela */
     const n = 14, sw = Math.ceil(f.w / n), off = (i) => -Math.round(rear + (front - rear) * (i + 0.5) / n), slices = (c) => { for (let i = 0; i < n; i++) { const a = i * sw, w = Math.min(sw, f.w - a); if (w > 0) g.drawImage(c, a, 0, w, f.h, x0 + a, y0 + off(i), w, f.h); } };
     if (f.back) slices(f.back);
-    for (const w of wheels) { const D = w.set.D; g.drawImage(w.set.frame(s.angle, s.omega), Math.round(w.x - D / 2), Math.round(w.y - D / 2)); }
+    for (const [i, w] of wheels.entries()) { const D = w.set.D; g.drawImage(w.set.frame(turn(i).angle, turn(i).omega), Math.round(w.x - D / 2), Math.round(w.y - D / 2)); }
     slices(f.front);
 
     /* luzes */
     const { lamps, pipe } = this.kit, at = (q, y = half / PITCH) => { const o = f.put(q.x, y, q.z), i = Math.max(0, Math.min(n - 1, o.x / sw | 0)); return { x: o.x + x0, y: o.y + y0 + off(i) }; };
     if (s.brake > 0.05 || s.night) this.flare(g, at(lamps.tail), s.brake > 0.05 ? 17 : 9, s.brake > 0.05 ? '#ff3a2a' : '#a01420', '#5a0c18');
-    if (s.night || s.flash) { const h = at(lamps.head); this.flare(g, h, s.flash ? 22 : 12, '#fff3cf', '#6a5a3a'); if (s.night) this.beam(g, h.x + 4, s.y, h.y); }
+    if (s.night || s.flash) { const h = at(lamps.head); this.flare(g, h, s.flash ? 22 : 12, '#fff3cf', '#6a5a3a'); }
     if (s.blink) for (const q of [lamps.tail, lamps.head]) this.flare(g, at(q), 7, '#ffb52e', '#8a4a08');   // seta
     this.pipeAt = at(pipe, pipe.part === 'rear' ? half / PITCH * 0.53 : half / PITCH);
     return { w: f.w, rear, front };

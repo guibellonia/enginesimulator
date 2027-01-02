@@ -33,15 +33,16 @@ export const cruzeSport6 = defineEngine({
     bovMode: 'valve', bovLevel: 0.62, bovTime: 0.55, flutterTime: 1.1, flutterHz: 13, flutterLevel: 0.70, cooHz: 600,
     exhaustTransmit: 0.76, exhaustLp: 1650
   },
-  combustion: { exhaustOpenDeg: 320 },
-  exhaust: { open: 0.16, steepen: 1.01, mainPipeLength: 2.5, damping: 4052, runnerDamping: 8308, outletDamping: 1657, cylinderReflection: 0.7, outletReflection: -0.449, radiationHp: 50, muffler: { chamberLength: 0.72, damping: 1541, amount: 0.19 }, bark: [[85, 1.6, 1.92], [372, 1.6, -0.53], [682, 1.4, -0.14], [2649, 1.1, -0.13]] },
-  intake: { gain: 0.23 },
+  combustion: { exhaustOpenDeg: 320, turbulence: 0.107 },
+  exhaust: { open: 0.16, steepen: 1.01, mainPipeLength: 2.5, damping: 4052, runnerDamping: 8308, outletDamping: 1657, cylinderReflection: 0.7, outletReflection: -0.449, radiationHp: 50, muffler: { chamberLength: 0.72, damping: 1541, amount: 0.19 }, bark: [[85, 1.6, 1.92], [372, 1.6, -0.53], [682, 1.4, -0.14], [2649, 1.1, -0.13]], flowNoise: 0.022 },
+  intake: { gain: 0.23, air: 0.316 },
+  mechanical: { tickLevel: 0.04 },
   backfire: { level: 2.4, decayMs: 3, overrunChance: 0.12 },
   drivetrain: {
     gearRatios: [4.45, 2.91, 1.89, 1.45, 1, 0.74], finalDrive: 3.14, wheelRadius: 0.322, mass: 1330, dragArea: 0.61,
     clutchCapacity: 420, efficiency: 0.91, shiftTime: 0.3, brakeForce: 11400
   },
-  mix: { turbo: 0.5, master: 0.61 },
-  synth: { growl: 1.5, idle: 1.39 },
+  mix: { turbo: 0.5, master: 0.57 },
+  synth: { growl: 1.5, airNoise: 0.111, idle: 1.35 },
   cabin: { seed: 42017 }
 }, I4);

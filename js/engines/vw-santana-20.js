@@ -29,14 +29,15 @@ export const santana20 = defineEngine({
     torqueCurve: [[0, 57], [700, 137], [1100, 150], [1700, 168], [2400, 184], [3400, 198], [4000, 198], [4800, 195], [5200, 193], [5600, 181], [6200, 156], [7000, 74]],
     fric0: 6.9, fric1: 0.0044, fric2: 3e-7
   },
-  combustion: { exhaustOpenDeg: 252 },
-  exhaust: { open: 0.59, steepen: 0.63, mainPipeLength: 2.95, damping: 6161, runnerDamping: 5192, outletDamping: 2870, cylinderReflection: 0.3, outletReflection: -0.412, radiationHp: 100, muffler: { chamberLength: 1.13, damping: 1323, amount: 0.26 }, bark: [[85, 1.6, 2.23], [470, 1.6, -0.5], [700, 1.4, 0.75], [1400, 1.1, 0.81]] },
-  intake: { gain: 0.14 },
+  combustion: { exhaustOpenDeg: 252, turbulence: 0.206 },
+  exhaust: { open: 0.59, steepen: 0.63, mainPipeLength: 2.95, damping: 6161, runnerDamping: 5192, outletDamping: 2870, cylinderReflection: 0.3, outletReflection: -0.412, radiationHp: 100, muffler: { chamberLength: 1.13, damping: 1323, amount: 0.26 }, bark: [[85, 1.6, 2.23], [470, 1.6, -0.5], [700, 1.4, 0.75], [1400, 1.1, 0.81]], flowNoise: 0.042 },
+  intake: { gain: 0.14, air: 0.606 },
+  mechanical: { tickLevel: 0.076 },
   drivetrain: {
     gearRatios: [3.45, 1.94, 1.29, 0.91, 0.73], finalDrive: 4.11, wheelRadius: 0.298, mass: 1130, dragArea: 0.66,
     clutchCapacity: 300, efficiency: 0.91, shiftTime: 0.3, brakeForce: 9700
   },
-  mix: { master: 1.45 },
-  synth: { growl: 0, idle: 0.7 },
+  mix: { master: 1.35 },
+  synth: { growl: 0, airNoise: 0.212, idle: 0.7 },
   cabin: { seed: 41984 }
 }, I4);

@@ -34,15 +34,16 @@ export const puntoTjet = defineEngine({
     bovMode: 'valve', bovLevel: 0.62, bovTime: 0.55, flutterTime: 1.1, flutterHz: 13, flutterLevel: 0.70, cooHz: 600,
     exhaustTransmit: 0.84, exhaustLp: 2000
   },
-  combustion: { exhaustOpenDeg: 170 },
-  exhaust: { open: 0.34, steepen: 0.85, mainPipeLength: 2.8, damping: 2703, runnerDamping: 10887, outletDamping: 2543, cylinderReflection: 0.418, outletReflection: -0.48, radiationHp: 84, muffler: { chamberLength: 1.2, damping: 1895, amount: 0.1 }, bark: [[88, 1.6, 1.45], [255, 1.6, -0.45], [595, 1.4, -0.8], [2343, 1.1, -0.12]] },
-  intake: { gain: 0.03 },
+  combustion: { exhaustOpenDeg: 170, turbulence: 0.215 },
+  exhaust: { open: 0.34, steepen: 0.85, mainPipeLength: 2.8, damping: 2703, runnerDamping: 10887, outletDamping: 2543, cylinderReflection: 0.418, outletReflection: -0.48, radiationHp: 84, muffler: { chamberLength: 1.2, damping: 1895, amount: 0.1 }, bark: [[88, 1.6, 1.45], [255, 1.6, -0.45], [595, 1.4, -0.8], [2343, 1.1, -0.12]], flowNoise: 0.044 },
+  intake: { gain: 0.03, air: 0.631 },
+  mechanical: { tickLevel: 0.079 },
   backfire: { level: 2.4, decayMs: 3, overrunChance: 0.12 },
   drivetrain: {
     gearRatios: [3.91, 2.24, 1.52, 1.16, 0.91], finalDrive: 3.35, wheelRadius: 0.306, mass: 1230, dragArea: 0.62,
     clutchCapacity: 360, efficiency: 0.91, shiftTime: 0.3, brakeForce: 10600
   },
-  mix: { turbo: 0.5, master: 1.21 },
-  synth: { growl: 0.78, idle: 0.89 },
+  mix: { turbo: 0.5, master: 1.18 },
+  synth: { growl: 0.78, airNoise: 0.221, idle: 0.87 },
   cabin: { seed: 42110 }
 }, I4);

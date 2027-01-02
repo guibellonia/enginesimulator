@@ -34,15 +34,16 @@ export const jettaGli = defineEngine({
     bovMode: 'valve', bovLevel: 0.62, bovTime: 0.55, flutterTime: 1.1, flutterHz: 13, flutterLevel: 0.70, cooHz: 600,
     exhaustTransmit: 0.78, exhaustLp: 1700
   },
-  combustion: { exhaustOpenDeg: 307 },
-  exhaust: { open: 0.14, steepen: 1.35, mainPipeLength: 2.4, damping: 4406, runnerDamping: 3301, outletDamping: 3310, cylinderReflection: 0.7, outletReflection: -0.541, radiationHp: 45, muffler: { chamberLength: 0.8, damping: 2054, amount: 0.46 }, bark: [[148, 1.6, 1.26], [381, 1.6, -0.85], [678, 1.4, -0.16], [2069, 1.1, -0.35]] },
-  intake: { gain: 0.32 },
+  combustion: { exhaustOpenDeg: 307, turbulence: 0.122 },
+  exhaust: { open: 0.14, steepen: 1.35, mainPipeLength: 2.4, damping: 4406, runnerDamping: 3301, outletDamping: 3310, cylinderReflection: 0.7, outletReflection: -0.541, radiationHp: 45, muffler: { chamberLength: 0.8, damping: 2054, amount: 0.46 }, bark: [[148, 1.6, 1.26], [381, 1.6, -0.85], [678, 1.4, -0.16], [2069, 1.1, -0.35]], flowNoise: 0.025 },
+  intake: { gain: 0.32, air: 0.358 },
+  mechanical: { tickLevel: 0.045 },
   backfire: { level: 2.4, decayMs: 3, overrunChance: 0.12 },
   drivetrain: {
     gearRatios: [3.77, 2.09, 1.47, 1.1, 1.11, 0.93], finalDrive: 4.06, wheelRadius: 0.318, mass: 1430, dragArea: 0.6,
     clutchCapacity: 610, efficiency: 0.91, shiftTime: 0.3, brakeForce: 12300
   },
-  mix: { turbo: 0.5, master: 1.07 },
-  synth: { growl: 1.28, idle: 1.28 },
+  mix: { turbo: 0.5, master: 1.05 },
+  synth: { growl: 1.28, airNoise: 0.125, idle: 1.33 },
   cabin: { seed: 42019 }
 }, I4);

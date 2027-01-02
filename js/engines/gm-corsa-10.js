@@ -27,14 +27,15 @@ export const corsa10 = defineEngine({
     torqueCurve: [[0, 30], [700, 71], [1100, 79], [1700, 89], [2400, 98], [3000, 103], [4000, 107], [4800, 109], [5600, 112], [6000, 113], [6500, 109], [7300, 67]],
     fric0: 5.9, fric1: 0.0038, fric2: 2.5e-7
   },
-  combustion: { exhaustOpenDeg: 320 },
-  exhaust: { open: 0.08, steepen: 1.58, mainPipeLength: 2.1, damping: 3582, runnerDamping: 7678, outletDamping: 3225, cylinderReflection: 0.518, outletReflection: -0.437, radiationHp: 53, muffler: { chamberLength: 1.2, damping: 1193, amount: 0.45 }, bark: [[130, 1.6, 2.5], [210, 1.6, 1.61], [520, 1.4, -0.8], [1829, 1.1, -0.02]] },
-  intake: { gain: 0.17 },
+  combustion: { exhaustOpenDeg: 320, turbulence: 0.107 },
+  exhaust: { open: 0.08, steepen: 1.58, mainPipeLength: 2.1, damping: 3582, runnerDamping: 7678, outletDamping: 3225, cylinderReflection: 0.518, outletReflection: -0.437, radiationHp: 53, muffler: { chamberLength: 1.2, damping: 1193, amount: 0.45 }, bark: [[130, 1.6, 2.5], [210, 1.6, 1.61], [520, 1.4, -0.8], [1829, 1.1, -0.02]], flowNoise: 0.022 },
+  intake: { gain: 0.17, air: 0.316 },
+  mechanical: { tickLevel: 0.04 },
   drivetrain: {
     gearRatios: [3.55, 1.96, 1.3, 0.89, 0.71], finalDrive: 4.53, wheelRadius: 0.277, mass: 890, dragArea: 0.58,
     clutchCapacity: 140, efficiency: 0.91, shiftTime: 0.3, brakeForce: 7700
   },
   mix: { master: 0.52 },
-  synth: { growl: 0.96, idle: 1.45 },
+  synth: { growl: 0.96, airNoise: 0.111, idle: 1.29 },
   cabin: { seed: 41996 }
 }, I4);

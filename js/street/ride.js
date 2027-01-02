@@ -20,13 +20,13 @@ const read = async (url) => { const i = new Image(); i.src = ART + url; await i.
 export class Shop {
   constructor() { this.cars = {}; this.wait = {}; }
   async open() {
-    if (this.parts) return; const json = (f) => fetch(`${ART}${f}.json`).then((r) => r.json()); const [cars, boxes, scenes] = await Promise.all(['cars', 'parts', 'scenes'].map(json)); this.index = cars; this.scenes = scenes;
+    if (this.parts) return; const json = (f) => fetch(`${ART}${f}.json`).then((r) => r.json()); const [cars, boxes, scenes] = await Promise.all(['cars', 'parts', 'scenes'].map(json)); this.index = cars; this.scenes = scenes; const [where, rims] = await Promise.all([json('aros'), read('aros.png')]); this.aro = (id) => { const [x, y, n, r] = where[id], d = new Uint8ClampedArray(n * n * 4); for (let j = 0; j < n; j++) d.set(rims.d.subarray(((y + j) * rims.w + x) * 4, ((y + j) * rims.w + x + n) * 4), j * n * 4); return { w: n, h: n, d, r }; };
     const parts = {}; await Promise.all(Object.entries(boxes).map(async ([k, list]) => { const a = await read(`parts/${k}.png`); parts[k] = list.map(([x, y, w, h]) => { const d = new Uint8ClampedArray(w * h * 4); for (let j = 0; j < h; j++) d.set(a.d.subarray(((y + j) * a.w + x) * 4, ((y + j) * a.w + x + w) * 4), j * w * 4); return { w, h, d }; }); }));
     face(parts); this.parts = parts;
   }
   async body(id) {
     if (this.cars[id]) return this.cars[id];
-    this.wait[id] = this.wait[id] || read(`cars/${id}.png`).then((im) => { const rs = this.index[id].wheels.map((w) => w[1]), cap = Math.min(...rs) * 1.07; this.cars[id] = { ...im, wheels: this.index[id].wheels.map(([x, r]) => [x, Math.min(r, cap)]) }; return this.cars[id]; }); return this.wait[id];
+    this.wait[id] = this.wait[id] || read(`cars/${id}.png`).then((im) => { const rs = this.index[id].wheels.map((w) => w[1]), cap = Math.min(...rs) * 1.07; this.cars[id] = { ...im, aro: this.aro(id), wheels: this.index[id].wheels.map(([x, r]) => [x, Math.min(r, cap)]) }; return this.cars[id]; }); return this.wait[id];
   }
 }
 
@@ -84,12 +84,12 @@ export class Ride {
     /* rodas do lado de la, escuras, so aparecem por baixo */
     const wheels = car.wheels.map(([x, r], i) => { const set = this.sets[i], R = set.r, out = L.track + 2 + car.poke, near = f.put(x + 0.5 - f.co * 0, half / PITCH - 5 + out); return { set, R, x: near.x + x0, y: near.y + y0 - R, back: f.put(x, -(half / PITCH) + 9) }; });
     const turn = (i) => (s.push && (s.push.axle === 'integral' || (s.push.axle === 'dianteira') === (i === 1)) ? s.push : s);   // so a roda que empurra patina
-    g.globalAlpha = 1; for (const [i, w] of wheels.entries()) { const c = w.set.frame(turn(i).angle, turn(i).omega); g.filter = 'none'; g.drawImage(c, Math.round(w.back.x + x0 - w.R), Math.round(w.back.y + y0 - 2 * w.R)); g.globalAlpha = 0.72; g.fillStyle = '#0c0a12'; g.beginPath(); g.arc(w.back.x + x0, w.back.y + y0 - w.R, w.R, 0, 7); g.fill(); g.globalAlpha = 1; }
+    g.globalAlpha = 1; for (const [i, w] of wheels.entries()) { const c = w.set.frame(turn(i).angle, turn(i).omega); g.filter = 'none'; g.drawImage(c, Math.round(w.back.x + x0 - w.R), Math.round(w.back.y + y0 - 2 * w.R), w.set.D, w.set.D); g.globalAlpha = 0.72; g.fillStyle = '#0c0a12'; g.beginPath(); g.arc(w.back.x + x0, w.back.y + y0 - w.R, w.R, 0, 7); g.fill(); g.globalAlpha = 1; }
 
     /* caixa de roda, roda, e a carroceria por cima, em fatias: cada fatia desce o tanto da suspensao dela */
     const n = 14, sw = Math.ceil(f.w / n), off = (i) => -Math.round(rear + (front - rear) * (i + 0.5) / n), slices = (c) => { for (let i = 0; i < n; i++) { const a = i * sw, w = Math.min(sw, f.w - a); if (w > 0) g.drawImage(c, a, 0, w, f.h, x0 + a, y0 + off(i), w, f.h); } };
     if (f.back) slices(f.back);
-    for (const [i, w] of wheels.entries()) { const D = w.set.D; g.drawImage(w.set.frame(turn(i).angle, turn(i).omega), Math.round(w.x - D / 2), Math.round(w.y - D / 2)); }
+    for (const [i, w] of wheels.entries()) { const D = w.set.D; g.drawImage(w.set.frame(turn(i).angle, turn(i).omega), Math.round(w.x - D / 2), Math.round(w.y - D / 2), D, D); }
     slices(f.front);
 
     if (this.kit.bar) this.bar(g, s, (y) => { const q = this.kit.bar, o = f.put(q.x, y, q.z); return [Math.round(o.x + x0), Math.round(o.y + y0 + off(n / 2 | 0))]; });

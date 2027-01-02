@@ -31,15 +31,15 @@ export const opala41 = defineEngine({
     torqueCurve: [[0, 101], [700, 241], [1100, 268], [1700, 294], [2000, 300], [2400, 295], [3200, 276], [4000, 250], [4900, 182], [5700, 69]],
     fric0: 10, fric1: 0.006, fric2: 3.6e-7
   },
-  combustion: { exhaustOpenDeg: 320 },
-  exhaust: { open: 0.27, steepen: 0, mainPipeLength: 2.72, damping: 900, runnerDamping: 8836, outletDamping: 1294, cylinderReflection: 0.649, outletReflection: -0.3, radiationHp: 45, muffler: { chamberLength: 0.69, damping: 1321, amount: 0.14 }, bark: [[186, 1.6, -0.6], [412, 1.6, -0.85], [683, 1.4, -0.67], [1431, 1.1, -0.74]] },
-  intake: { gain: 0.21 },
-  mechanical: { tickLevel: 0.045 },
+  combustion: { exhaustOpenDeg: 320, turbulence: 0.101 },
+  exhaust: { open: 0.27, steepen: 0, mainPipeLength: 2.72, damping: 900, runnerDamping: 8836, outletDamping: 1294, cylinderReflection: 0.649, outletReflection: -0.3, radiationHp: 45, muffler: { chamberLength: 0.69, damping: 1321, amount: 0.14 }, bark: [[186, 1.6, -0.6], [412, 1.6, -0.85], [683, 1.4, -0.67], [1431, 1.1, -0.74]], flowNoise: 0.022 },
+  intake: { gain: 0.21, air: 0.316 },
+  mechanical: { tickLevel: 0.018 },
   drivetrain: {
     gearRatios: [3.07, 2.02, 1.39, 1], finalDrive: 3.08, wheelRadius: 0.315, mass: 1210, dragArea: 0.86,
     clutchCapacity: 480, efficiency: 0.91, shiftTime: 0.34, brakeForce: 10400
   },
-  mix: { master: 1.32 },
-  synth: { growl: 1.5, idle: 1.14 },
+  mix: { master: 1.31 },
+  synth: { growl: 1.5, airNoise: 0.111, idle: 1.13 },
   cabin: { seed: 61982 }
 }, I6);

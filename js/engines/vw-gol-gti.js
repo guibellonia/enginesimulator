@@ -29,14 +29,15 @@ export const golGti = defineEngine({
     torqueCurve: [[0, 61], [700, 146], [1100, 161], [1700, 180], [2400, 196], [3200, 207], [4000, 206], [4800, 202], [5600, 196], [6500, 168], [7300, 88]],
     fric0: 7, fric1: 0.0045, fric2: 3e-7
   },
-  combustion: { exhaustOpenDeg: 271, turbulence: 0.22 },
-  exhaust: { open: 0.2, steepen: 0.8, mainPipeLength: 2.45, damping: 2351, runnerDamping: 6669, outletDamping: 3165, cylinderReflection: 0.654, outletReflection: -0.688, radiationHp: 57, muffler: { chamberLength: 0.43, damping: 1685, amount: 0.36 }, bark: [[102, 1.6, 1.94], [461, 1.6, -0.85], [655, 1.4, -0.8], [2039, 1.1, -0.8]], flowNoise: 0.045 },
-  intake: { gain: 0.23, air: 0.5 },
+  combustion: { exhaustOpenDeg: 271, turbulence: 0.079 },
+  exhaust: { open: 0.2, steepen: 0.8, mainPipeLength: 2.45, damping: 2351, runnerDamping: 6669, outletDamping: 3165, cylinderReflection: 0.654, outletReflection: -0.688, radiationHp: 57, muffler: { chamberLength: 0.43, damping: 1685, amount: 0.36 }, bark: [[102, 1.6, 1.94], [461, 1.6, -0.85], [655, 1.4, -0.8], [2039, 1.1, -0.8]], flowNoise: 0.016 },
+  intake: { gain: 0.23, air: 0.18 },
+  mechanical: { tickLevel: 0.045 },
   drivetrain: {
     gearRatios: [3.45, 1.94, 1.29, 0.91, 0.73], finalDrive: 4.11, wheelRadius: 0.288, mass: 997, dragArea: 0.6,
     clutchCapacity: 310, efficiency: 0.91, shiftTime: 0.3, brakeForce: 8600
   },
-  mix: { master: 1.24 },
-  synth: { growl: 0, airNoise: 0.24, idle: 0.86 },
+  mix: { master: 1.19 },
+  synth: { growl: 0, airNoise: 0.087, idle: 0.84 },
   cabin: { seed: 41989 }
 }, I4);

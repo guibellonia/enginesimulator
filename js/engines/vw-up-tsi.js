@@ -34,15 +34,16 @@ export const upTsi = defineEngine({
     bovMode: 'valve', bovLevel: 0.62, bovTime: 0.55, flutterTime: 1.1, flutterHz: 13, flutterLevel: 0.70, cooHz: 600,
     exhaustTransmit: 0.76, exhaustLp: 1600
   },
-  combustion: { exhaustOpenDeg: 316 },
-  exhaust: { open: 0.44, steepen: 1.18, mainPipeLength: 2.32, damping: 2178, runnerDamping: 8140, outletDamping: 1301, cylinderReflection: 0.611, outletReflection: -0.3, radiationHp: 45, muffler: { chamberLength: 0.49, damping: 777, amount: 0.43 }, bark: [[146, 1.6, 2.5], [268, 1.6, -0.85], [907, 1.4, -0.18], [1545, 1.1, 0.42]] },
-  intake: { gain: 0.28 },
+  combustion: { exhaustOpenDeg: 316, turbulence: 0.128 },
+  exhaust: { open: 0.44, steepen: 1.18, mainPipeLength: 2.32, damping: 2178, runnerDamping: 8140, outletDamping: 1301, cylinderReflection: 0.611, outletReflection: -0.3, radiationHp: 45, muffler: { chamberLength: 0.49, damping: 777, amount: 0.43 }, bark: [[146, 1.6, 2.5], [268, 1.6, -0.85], [907, 1.4, -0.18], [1545, 1.1, 0.42]], flowNoise: 0.026 },
+  intake: { gain: 0.28, air: 0.377 },
+  mechanical: { tickLevel: 0.047 },
   backfire: { level: 2.4, decayMs: 3, overrunChance: 0.12 },
   drivetrain: {
     gearRatios: [3.77, 1.95, 1.28, 0.93, 0.74], finalDrive: 3.63, wheelRadius: 0.288, mass: 1000, dragArea: 0.6,
     clutchCapacity: 290, efficiency: 0.91, shiftTime: 0.3, brakeForce: 8600
   },
-  mix: { turbo: 0.5, master: 0.89 },
-  synth: { growl: 0.41, idle: 2 },
+  mix: { turbo: 0.5, master: 0.87 },
+  synth: { growl: 0.41, airNoise: 0.132, idle: 2 },
   cabin: { seed: 32018 }
 }, I4);

@@ -3,7 +3,8 @@
     python tools/street-cars.py <pasta das imagens> [carro ...]
 
 Cada folha tem de 1 a 4 carros verdes, um embaixo do outro, com a frente para a direita.
-Sai art/cars/<id>.png e art/cars.json, com o tamanho e as rodas de cada um."""
+Sai art/cars/<id>.png e art/cars.json, com o tamanho e as rodas de cada um, e art/aros.png, com
+a roda da frente de cada carro em resolucao maior: na rua ela tem o dobro dos pixels da lataria."""
 import sys, os, json, numpy as np
 from PIL import Image
 from concurrent.futures import ProcessPoolExecutor
@@ -82,6 +83,15 @@ def unpink(v):
     for i, k in enumerate((.72, .84, 1.04)): v[..., i] = np.where(t, np.clip(l * k * .80, 0, 255), v[..., i])
     return v
 
+RIM = 2.6   # pixels do recorte da roda para cada pixel da lataria
+def rim(v, o, k):
+    """a roda da frente, recortada da folha antes de reduzir"""
+    ws = wheels(o)
+    if len(ws) < 2: return None
+    x, r = ws[1][0] / k, ws[1][1] / k; h = v.shape[0]; s = r * 1.12; cy = h - r; x0, y0, n = int(round(x - s)), int(round(cy - s)), int(round(2 * s)); pad = n
+    big = np.zeros((h + 2 * pad, v.shape[1] + 2 * pad, 4), np.uint8); big[pad:pad + h, pad:pad + v.shape[1]] = v; c = Image.fromarray(big[pad + y0:pad + y0 + n, pad + x0:pad + x0 + n]); m = int(round(n * k * RIM))
+    return np.array(c.resize((m, m), Image.BOX if m < n else Image.NEAREST)), round(ws[1][1] * RIM, 2)
+
 def sheet(job):
     path, cars = job; a = load(path); pink = path.endswith('.jpg'); m = a[..., 3] > 127; rows = m.sum(1) > 2; e = np.nonzero(np.diff(np.r_[0, rows, 0]))[0].reshape(-1, 2); bands = [b for b in e if b[1] - b[0] > 60]; res = []
     if len(cars) == 1: bands = [(0, int(a.shape[0] * .40))]; a = a[:, :int(a.shape[1] * .69)]; m = a[..., 3] > 127
@@ -94,11 +104,25 @@ def sheet(job):
         o = unedge(shrink(v, w, v.shape[0] * k, 56)); c = o[..., :3].astype(int); green = (o[..., 3] > 0) & (c[..., 1] - np.maximum(c[..., 0], c[..., 2]) > 14); lum = c @ LUM
         ref = np.percentile(lum[green & (lum > 40)], 55); gain = 96 / ref          # o mesmo verde em todas as folhas
         o[green, :3] = np.clip(c[green] * gain, 0, 255); o = unaerial(o) if cid in AERIAL else unrail(o) if cid == 'fiat-uno-novo' else o; ys = np.nonzero(o[..., 3].any(1))[0]; o = o[ys[0]:ys[-1] + 1]; o = sill(o, wheels(o)) if cid in BR else o
-        Image.fromarray(o).save(os.path.join(OUT, 'cars', cid + '.png'), optimize=True); res.append((cid, {'w': o.shape[1], 'h': o.shape[0], 'wheels': wheels(o), 'gain': round(float(gain), 2)}))
+        Image.fromarray(o).save(os.path.join(OUT, 'cars', cid + '.png'), optimize=True); res.append((cid, {'w': o.shape[1], 'h': o.shape[0], 'wheels': wheels(o), 'gain': round(float(gain), 2)}, rim(v, o, k)))
     return res
+
+def aros(got, only):
+    """as rodas de fabrica num atlas so: art/aros.json diz onde esta cada uma e o raio do pneu nela"""
+    A, P = os.path.join(OUT, 'aros.json'), os.path.join(OUT, 'aros.png'); box = json.load(open(A)) if only and os.path.exists(A) else {}; all_ = {}
+    if box: big = np.array(Image.open(P).convert('RGBA')); all_ = {i: (big[y:y + n, x:x + n], r) for i, (x, y, n, r) in box.items()}
+    all_.update((i, w) for i, _, w in got if w); W, x, y, row, pos = 1000, 0, 0, 0, {}
+    for i, (v, r) in all_.items():
+        n = v.shape[0]
+        if x + n > W: x, y, row = 0, y + row + 1, 0
+        pos[i] = [x, y, n, r]; x += n + 1; row = max(row, n)
+    o = np.zeros((y + row, W, 4), np.uint8)
+    for i, (x, y, n, _) in pos.items(): o[y:y + n, x:x + n] = all_[i][0]
+    o[..., 3] = np.where(o[..., 3] > 127, 255, 0); o[o[..., 3] == 0] = 0; Image.fromarray(o).quantize(255, method=Image.FASTOCTREE, dither=0).save(P, optimize=True); json.dump(pos, open(A, 'w'))
 
 if __name__ == '__main__':
     src = sys.argv[1]; only = sys.argv[2:]; os.makedirs(os.path.join(OUT, 'cars'), exist_ok=True); J = os.path.join(OUT, 'cars.json')   # com nomes depois da pasta, refaz so as folhas desses carros
     todo = [(os.path.join(src, f), c) for f, c in SHEETS.items() if not only or any(i in only for i, _ in c)]; data = json.load(open(J)) if only else {}
-    with ProcessPoolExecutor() as ex: data.update(x for r in ex.map(sheet, todo) for x in r)
+    with ProcessPoolExecutor() as ex: got = [x for r in ex.map(sheet, todo) for x in r]
+    data.update((i, d) for i, d, _ in got); aros(got, only)
     json.dump(data, open(J, 'w'), indent=0); [print(k, v) for k, v in data.items() if not only or any(k == i for _, c in todo for i, _ in c)]

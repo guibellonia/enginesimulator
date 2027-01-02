@@ -4,6 +4,7 @@
  * no AudioWorklet; aqui a velocidade dela vira estrada passando.
  */
 import { Shop, Ride } from './ride.js';
+import { FINE } from './wheel.js';
 import { Scene, PLACES, LANE, VERGE, ROAD, PAVE, M } from './scene.js';
 import { Traffic } from './traffic.js';
 import { PoliceAudio } from '../audio/police-audio.js';
@@ -83,11 +84,12 @@ export class Street {
     const engine = m ? m.engine : this.app.base().id, body = CAR_OF[engine][0]; if (body !== this.ride.id) { this.shop.body(body).then((src) => this.stamp(tidyStreet(engine, look), c, engine, src, tipOf(m.setup))).catch(() => {}); return; }
     this.stamp(m ? tidyStreet(engine, look) : look, c, engine, this.ride.src, m ? tipOf(m.setup) : this.tipOf());
   }
-  stamp(look, c, engine, src, tip) { const r = new Ride(this.shop, engine); r.src = src; r.wear(look, tip); const t = document.createElement('canvas'), g = t.getContext('2d'), k = Math.min(1, (c.width - 6) / (r.kit.car.len + 26)); t.width = Math.ceil(c.width / k); t.height = Math.ceil(c.height / k); r.draw(g, { x: t.width / 2, y: t.height - 18, turn: 0, angle: 0.3, omega: 0 }); const o = c.getContext('2d'); o.imageSmoothingEnabled = k < 1; o.clearRect(0, 0, c.width, c.height); o.drawImage(t, 0, 0, c.width, c.height); }
+  stamp(look, c, engine, src, tip) { const r = new Ride(this.shop, engine); r.src = src; r.wear(look, tip); const t = document.createElement('canvas'), g = t.getContext('2d'), k = Math.min(1, (c.width - 6) / (r.kit.car.len + 26)); const tw = Math.ceil(c.width / k), th = Math.ceil(c.height / k); t.width = tw * FINE; t.height = th * FINE; g.scale(FINE, FINE); g.imageSmoothingEnabled = false; r.draw(g, { x: tw / 2, y: th - 18, turn: 0, angle: 0.3, omega: 0 }); const o = c.getContext('2d'); o.imageSmoothingEnabled = true; o.imageSmoothingQuality = 'high'; o.clearRect(0, 0, c.width, c.height); o.drawImage(t, 0, 0, c.width, c.height); }
 
   size() {
     const r = this.root.getBoundingClientRect(), d = devicePixelRatio || 1, W = Math.round(r.width * d), H = Math.round(r.height * d); if (!W || !H) return; let k = Math.max(1, Math.round(H / 530)); if (H / k > 610 || H / k < 490) k = H / 530; if (W / k < 400) k = W / 400;
-    this.k = k; this.BW = Math.ceil(W / k); this.BH = Math.ceil(H / k); this.cv.width = W; this.cv.height = H; this.inner.width = this.BW; this.inner.height = this.BH; this.g.imageSmoothingEnabled = false; this.app.cluster.resize();
+    this.k = k; this.BW = Math.ceil(W / k); this.BH = Math.ceil(H / k); this.cv.width = W; this.cv.height = H; const S = this.S = k >= 1.5 ? FINE : 1; this.inner.width = this.BW * S; this.inner.height = this.BH * S; this.g.setTransform(S, 0, 0, S, 0, 0); this.g.imageSmoothingEnabled = false;   // a cena toda em pixel dobrado; so a roda usa os menores
+    this.app.cluster.resize();
   }
   say(title, note = '', s = 3) { this.says = [{ title, note, s, all: s }]; }
 
@@ -208,6 +210,6 @@ export class Street {
     const o = this.out, { BW, BH } = this, W = this.cv.width, H = this.cv.height, z = this.zoom, near = 1 + z * (W > H ? (this.ride.kit.car.high > 100 ? 0.12 : 0.75) : 0.25), w = BW / near, h = BH / near, cx = BW / 2 + (this.seat + 8 - BW / 2) * z, cy = BH / 2 + (this.ly(this.me.y) - 34 + h * 0.20 - BH / 2) * z, j = this.shake > 0.3 ? this.shake : 0, x = clamp(cx - w / 2, 0, BW - w) + (Math.random() - 0.5) * j, y = clamp(cy - h / 2, 0, BH - h * (z > 0.02 ? 0.62 : 1)) + (Math.random() - 0.5) * j;
     if (Number.isInteger(this.k) && near < 1.01) { o.imageSmoothingEnabled = false; o.drawImage(this.inner, Math.round(x * -this.k), Math.round(y * -this.k), BW * this.k, BH * this.k); return; }
     /* escala quebrada: primeiro dobra em pixels inteiros, depois ajusta com suavizacao. Os pixels ficam do mesmo tamanho, sem borrar */
-    const m = this.mid = this.mid || document.createElement('canvas'), K = Math.ceil(this.k * near); if (m.width !== Math.ceil(w * K) || m.height !== Math.ceil(h * K)) { m.width = Math.ceil(w * K); m.height = Math.ceil(h * K); } const q = m.getContext('2d', { alpha: false }); q.imageSmoothingEnabled = false; q.drawImage(this.inner, x, y, w, h, 0, 0, m.width, m.height); o.imageSmoothingEnabled = true; o.imageSmoothingQuality = 'high'; o.drawImage(m, 0, 0, W, H);
+    const m = this.mid = this.mid || document.createElement('canvas'), S = this.S, K = Math.ceil(this.k * near / S) * S; if (m.width !== Math.ceil(w * K) || m.height !== Math.ceil(h * K)) { m.width = Math.ceil(w * K); m.height = Math.ceil(h * K); } const q = m.getContext('2d', { alpha: false }); q.imageSmoothingEnabled = false; q.drawImage(this.inner, x * S, y * S, w * S, h * S, 0, 0, m.width, m.height); o.imageSmoothingEnabled = true; o.imageSmoothingQuality = 'high'; o.drawImage(m, 0, 0, W, H);
   }
 }

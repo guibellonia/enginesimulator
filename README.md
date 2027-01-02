@@ -196,7 +196,8 @@ mudam o valor, `X` volta a categoria ao original e `Y` sorteia.
 - **Pintura** (`paint.js`). O pixel de lataria não guarda cor, só claridade. Cada acabamento é uma
   tabela de claridade para cor.
 - **Rodas** (`wheel.js`). O borrão é a média do desenho no arco que a roda anda com o obturador
-  aberto. Brilho, pinça e sombra não giram, e é isso que convence.
+  aberto. Brilho, pinça e sombra não giram, e é isso que convence. A roda tem o dobro dos pixels da lataria
+  (`FINE`), e a de fábrica vem recortada da folha original, em `art/aros.png`.
 - **Suspensão**: só existe aqui. A carroceria sobe e desce em relação às rodas, com a traseira
   separada, cambagem, roda para fora e o mergulho do freio. Não mexe na física.
 - **Rivais** (`traffic.js`, `style.js`). Cada tipo de carro tem as cores, rodas e peças que combinam

@@ -26,7 +26,7 @@ export const halves = (total) => (n) => (n <= total / 2 ? 0 : 1);
    abafada. Nas gravacoes a ordem 2 manda sozinha, e a 4 vem atras. */
 export const I4 = {
   engine: { idleRpm: 850, inertia: 0.17, idleAirBase: 0.044, starterTorque: 100, starterMaxRpm: 340 },
-  combustion: { exhaustOpenDeg: 260, turbulence: 0.34, variance: 0.05, jitterDeg: 0.9, motoringLevel: 0.30, overrunLevel: 0.54, cylSpread: 0.03 },
+  combustion: { exhaustOpenDeg: 260, turbulence: 0.34, variance: 0.035, jitterDeg: 0.6, motoringLevel: 0.30, overrunLevel: 0.54, cylSpread: 0.03 },
   exhaust: {
     gasSpeed: 480, mainPipeLength: 2.40, damping: 2600, runnerDamping: 5600, flowNoise: 0.07, open: 0.3, steepen: 1.6, cylinderReflection: 0.55,
     muffler: { chamberLength: 0.70, feedback: -0.42, damping: 950, amount: 0.50 },
@@ -50,7 +50,7 @@ export const I4 = {
 /* Seis em linha de carro grande: uma queima a cada 120 graus, tudo na ordem 3. */
 export const I6 = {
   engine: { idleRpm: 740, stallRpm: 320, catchRpm: 260, inertia: 0.30, idleAirBase: 0.046, starterTorque: 190, starterMaxRpm: 350 },
-  combustion: { exhaustOpenDeg: 245, turbulence: 0.32, variance: 0.05, jitterDeg: 0.9, motoringLevel: 0.30, overrunLevel: 0.50, cylSpread: 0.03 },
+  combustion: { exhaustOpenDeg: 245, turbulence: 0.32, variance: 0.035, jitterDeg: 0.6, motoringLevel: 0.30, overrunLevel: 0.50, cylSpread: 0.03 },
   exhaust: {
     gasSpeed: 485, mainPipeLength: 2.75, damping: 2800, runnerDamping: 5400, flowNoise: 0.07, open: 0.3, steepen: 1.4, cylinderReflection: 0.58,
     muffler: { chamberLength: 0.60, feedback: -0.40, damping: 1000, amount: 0.46 },

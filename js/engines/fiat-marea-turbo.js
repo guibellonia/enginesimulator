@@ -35,15 +35,16 @@ export const mareaTurbo = defineEngine({
     bovMode: 'valve', bovLevel: 0.62, bovTime: 0.55, flutterTime: 1.1, flutterHz: 13, flutterLevel: 0.70, cooHz: 600,
     exhaustTransmit: 0.86, exhaustLp: 2100
   },
-  combustion: { exhaustOpenDeg: 225 },
-  exhaust: { open: 0.5, steepen: 1.05, mainPipeLength: 1.6, damping: 1738, runnerDamping: 9893, outletDamping: 3501, cylinderReflection: 0.633, outletReflection: -0.461, radiationHp: 88, muffler: { chamberLength: 1.2, damping: 1539, amount: 0.44 }, bark: [[103, 1.6, -0.6], [457, 1.6, -0.63], [815, 1.4, -0.8], [1508, 1.1, -0.72]] },
-  intake: { gain: 0.05 },
+  combustion: { exhaustOpenDeg: 225, turbulence: 0.215 },
+  exhaust: { open: 0.5, steepen: 1.05, mainPipeLength: 1.6, damping: 1738, runnerDamping: 9893, outletDamping: 3501, cylinderReflection: 0.633, outletReflection: -0.461, radiationHp: 88, muffler: { chamberLength: 1.2, damping: 1539, amount: 0.44 }, bark: [[103, 1.6, -0.6], [457, 1.6, -0.63], [815, 1.4, -0.8], [1508, 1.1, -0.72]], flowNoise: 0.044 },
+  intake: { gain: 0.05, air: 0.631 },
+  mechanical: { tickLevel: 0.079 },
   backfire: { level: 2.4, decayMs: 3, overrunChance: 0.12 },
   drivetrain: {
     gearRatios: [3.55, 2.24, 1.54, 1.16, 0.91], finalDrive: 3.11, wheelRadius: 0.3, mass: 1310, dragArea: 0.6,
     clutchCapacity: 460, efficiency: 0.91, shiftTime: 0.3, brakeForce: 11300
   },
-  mix: { turbo: 0.5, master: 1.15 },
-  synth: { growl: 1.5, idle: 1.09 },
+  mix: { turbo: 0.5, master: 1.13 },
+  synth: { growl: 1.5, airNoise: 0.221, idle: 1.08 },
   cabin: { seed: 51999 }
 }, I4);

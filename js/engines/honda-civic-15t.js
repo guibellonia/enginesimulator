@@ -34,15 +34,16 @@ export const civic15t = defineEngine({
     bovMode: 'valve', bovLevel: 0.62, bovTime: 0.55, flutterTime: 1.1, flutterHz: 13, flutterLevel: 0.70, cooHz: 600,
     exhaustTransmit: 0.66, exhaustLp: 1300
   },
-  combustion: { exhaustOpenDeg: 320 },
-  exhaust: { open: 0.49, steepen: 0, mainPipeLength: 2.45, damping: 4842, runnerDamping: 3194, outletDamping: 3432, cylinderReflection: 0.545, outletReflection: -0.3, radiationHp: 100, muffler: { chamberLength: 0.75, damping: 774, amount: 0.08 }, bark: [[120, 1.6, 2.5], [362, 1.6, -0.85], [656, 1.4, -0.32], [2777, 1.1, 1.13]] },
-  intake: { gain: 0.04 },
+  combustion: { exhaustOpenDeg: 320, turbulence: 0.115 },
+  exhaust: { open: 0.49, steepen: 0, mainPipeLength: 2.45, damping: 4842, runnerDamping: 3194, outletDamping: 3432, cylinderReflection: 0.545, outletReflection: -0.3, radiationHp: 100, muffler: { chamberLength: 0.75, damping: 774, amount: 0.08 }, bark: [[120, 1.6, 2.5], [362, 1.6, -0.85], [656, 1.4, -0.32], [2777, 1.1, 1.13]], flowNoise: 0.024 },
+  intake: { gain: 0.04, air: 0.337 },
+  mechanical: { tickLevel: 0.042 },
   backfire: { level: 2.4, decayMs: 3, overrunChance: 0.12 },
   drivetrain: {
     gearRatios: [3.64, 2.08, 1.36, 1.02, 0.83, 0.69], finalDrive: 4.11, wheelRadius: 0.318, mass: 1326, dragArea: 0.58,
     clutchCapacity: 380, efficiency: 0.91, shiftTime: 0.3, brakeForce: 11400
   },
-  mix: { turbo: 0.5, master: 0.6 },
-  synth: { growl: 1.45, idle: 1.91 },
+  mix: { turbo: 0.5, master: 0.56 },
+  synth: { growl: 1.45, airNoise: 0.118, idle: 1.92 },
   cabin: { seed: 42018 }
 }, I4);

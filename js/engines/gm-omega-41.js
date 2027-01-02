@@ -34,14 +34,15 @@ export const omega41 = defineEngine({
     torqueCurve: [[0, 95], [700, 226], [1100, 247], [1700, 276], [2400, 301], [3200, 320], [3500, 323], [4000, 319], [4500, 310], [4800, 290], [5600, 213], [6400, 82]],
     fric0: 10, fric1: 0.006, fric2: 3.6e-7
   },
-  combustion: { exhaustOpenDeg: 225 },
-  exhaust: { open: 0.1, steepen: 1.35, mainPipeLength: 2.76, damping: 2295, runnerDamping: 7066, outletDamping: 4394, cylinderReflection: 0.3, outletReflection: -0.455, radiationHp: 60, gasSpeed: 464, pairs: 0.35, muffler: { chamberLength: 0.78, damping: 1320, amount: 0.27 }, bark: [[127, 1.6, -0.25], [368, 1.6, -0.04], [679, 1.4, 1.92], [1460, 1.1, -0.4]] },
-  intake: { gain: 0.15 },
+  combustion: { exhaustOpenDeg: 225, turbulence: 0.202 },
+  exhaust: { open: 0.1, steepen: 1.35, mainPipeLength: 2.76, damping: 2295, runnerDamping: 7066, outletDamping: 4394, cylinderReflection: 0.3, outletReflection: -0.455, radiationHp: 60, gasSpeed: 464, pairs: 0.35, muffler: { chamberLength: 0.78, damping: 1320, amount: 0.27 }, bark: [[127, 1.6, -0.25], [368, 1.6, -0.04], [679, 1.4, 1.92], [1460, 1.1, -0.4]], flowNoise: 0.044 },
+  intake: { gain: 0.15, air: 0.631 },
+  mechanical: { tickLevel: 0.079 },
   drivetrain: {
     gearRatios: [3.83, 2.2, 1.4, 1, 0.81], finalDrive: 3.15, wheelRadius: 0.316, mass: 1480, dragArea: 0.62,
     clutchCapacity: 500, efficiency: 0.91, shiftTime: 0.34, brakeForce: 12700
   },
-  mix: { master: 0.89 },
-  synth: { growl: 1.13, idle: 2 },
+  mix: { master: 0.88 },
+  synth: { growl: 1.13, airNoise: 0.221, idle: 2 },
   cabin: { seed: 61995 }
 }, I6);

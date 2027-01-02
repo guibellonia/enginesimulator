@@ -34,14 +34,15 @@ export const maverick302 = defineEngine({
     torqueCurve: [[0, 112], [700, 266], [1100, 295], [1700, 328], [2400, 346], [3200, 328], [4200, 288], [4800, 246], [5200, 206], [6000, 83]],
     fric0: 13, fric1: 0.007, fric2: 4.5e-7
   },
-  combustion: { exhaustOpenDeg: 283, turbulence: 0.2 },
-  exhaust: { open: 0.59, steepen: 1.1, mainPipeLength: 3.05, damping: 2370, runnerDamping: 6758, outletDamping: 3031, cylinderReflection: 0.7, outletReflection: -0.343, radiationHp: 45, bankSpread: 0.224, muffler: { chamberLength: 0.52, damping: 2400, amount: 0.27 }, bark: [[93, 1.6, -0.6], [452, 1.6, -0.57], [737, 1.4, -0.11], [1806, 1.1, 1.6]], flowNoise: 0.035 },
-  intake: { gain: 0.34, air: 0.5 },
+  combustion: { exhaustOpenDeg: 283, variance: 0.045, jitterDeg: 1, turbulence: 0.113 },
+  exhaust: { open: 0.59, steepen: 1.1, mainPipeLength: 3.05, damping: 2370, runnerDamping: 6758, outletDamping: 3031, cylinderReflection: 0.7, outletReflection: -0.343, radiationHp: 45, bankSpread: 0.224, muffler: { chamberLength: 0.52, damping: 2400, amount: 0.27 }, bark: [[93, 1.6, -0.6], [452, 1.6, -0.57], [737, 1.4, -0.11], [1806, 1.1, 1.6]], flowNoise: 0.02 },
+  intake: { gain: 0.34, air: 0.283 },
+  mechanical: { tickLevel: 0.085 },
   drivetrain: {
     gearRatios: [2.78, 1.93, 1.36, 1], finalDrive: 3.07, wheelRadius: 0.325, mass: 1400, dragArea: 0.82,
     clutchCapacity: 550, efficiency: 0.91, shiftTime: 0.34, brakeForce: 12000
   },
-  mix: { master: 1.2 },
-  synth: { growl: 1.5, airNoise: 0.18, idle: 0.83 },
+  mix: { master: 1.22 },
+  synth: { growl: 1.5, airNoise: 0.102, idle: 0.81 },
   cabin: { seed: 81974 }
 }, V8);

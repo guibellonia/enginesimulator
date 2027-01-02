@@ -34,15 +34,16 @@ export const golf18t = defineEngine({
     bovMode: 'valve', bovLevel: 0.62, bovTime: 0.55, flutterTime: 1.1, flutterHz: 13, flutterLevel: 0.70, cooHz: 600,
     exhaustTransmit: 0.78, exhaustLp: 1700
   },
-  combustion: { exhaustOpenDeg: 320 },
-  exhaust: { open: 0.18, steepen: 0.8, mainPipeLength: 2.22, damping: 3959, runnerDamping: 5342, outletDamping: 1723, cylinderReflection: 0.525, outletReflection: -0.72, radiationHp: 148, muffler: { chamberLength: 0.99, damping: 2291, amount: 0.35 }, bark: [[149, 1.6, 1.95], [368, 1.6, -0.85], [697, 1.4, -0.74], [1589, 1.1, -0.21]] },
-  intake: { gain: 0.27 },
+  combustion: { exhaustOpenDeg: 320, turbulence: 0.107 },
+  exhaust: { open: 0.18, steepen: 0.8, mainPipeLength: 2.22, damping: 3959, runnerDamping: 5342, outletDamping: 1723, cylinderReflection: 0.525, outletReflection: -0.72, radiationHp: 148, muffler: { chamberLength: 0.99, damping: 2291, amount: 0.35 }, bark: [[149, 1.6, 1.95], [368, 1.6, -0.85], [697, 1.4, -0.74], [1589, 1.1, -0.21]], flowNoise: 0.022 },
+  intake: { gain: 0.27, air: 0.316 },
+  mechanical: { tickLevel: 0.04 },
   backfire: { level: 2.4, decayMs: 3, overrunChance: 0.12 },
   drivetrain: {
     gearRatios: [3.3, 1.94, 1.31, 1.03, 0.84], finalDrive: 3.94, wheelRadius: 0.313, mass: 1310, dragArea: 0.64,
     clutchCapacity: 410, efficiency: 0.91, shiftTime: 0.3, brakeForce: 11300
   },
   mix: { turbo: 0.5, master: 0.9 },
-  synth: { growl: 1.4, idle: 1.64 },
+  synth: { growl: 1.4, airNoise: 0.111, idle: 1.79 },
   cabin: { seed: 42002 }
 }, I4);

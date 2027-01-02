@@ -193,19 +193,20 @@ export function compose(src, id, look, parts, tip) {
   /* luzes, para o brilho de noite e o do freio */
   const spot = (code, a, b) => { let n = 0, sx = 0, sz = 0; for (let x = a | 0; x < b; x++) for (let z = 0; z < src.h; z++) if (d[at(x, z) + 3] === code) { n++; sx += x; sz += z; } return n > 2 ? { x: sx / n, z: sz / n } : null; };
   const lamps = { tail: spot(CODE.lamp, tail, tail + src.w * 0.2) || { x: tail + 4, z: src.h * 0.52 }, head: spot(CODE.lamp, tail + src.w * 0.8, end + 1) || { x: end - 7, z: src.h * 0.44 } };
-  return { art: { w: W, h: H, d, p, b }, car: { wheels, wide: meta.wide, ox: tail, len: src.w, high: src.h, boxy: !!meta.boxy, stripe, poke: F ? 1 : 0, front: meta.front, back: meta.back, hatch: meta.hatch, up: pipe.part === 'up', top: meta.top, band: meta.band, lid: meta.fixed && !meta.hatch && look.wing === 'original' ? { x: tail + meta.cut[1] - 1, c: Array.isArray(meta.fixed) ? meta.fixed : null } : null, cabin: !!cop, bed: meta.bed ? { a: tail + meta.bed.from, b: tail + meta.bed.to, floor: meta.bed.floor, wall: meta.bed.wall, skin: meta.bed.skin, bows: meta.bed.bows, tarp: (TARPS.find((t) => t.id === look.bed) || {}).c || null } : null }, lamps, pipe, bar, clear: Math.min(rear, side, nose) };
+  return { art: { w: W, h: H, d, p, b }, car: { wheels, wide: meta.wide, ox: tail, len: src.w, high: src.h, boxy: !!meta.boxy, stripe, poke: F ? 1 : 0, front: meta.front, back: meta.back, hatch: meta.hatch, up: pipe.part === 'up', top: meta.top, band: meta.band, lid: meta.deck ? { x: tail + meta.deck - 1, c: null } : meta.fixed && !meta.hatch ? { x: tail + meta.cut[1] - 1, c: Array.isArray(meta.fixed) && look.wing === 'original' ? meta.fixed : null } : null, cabin: !!cop, bed: meta.bed ? { a: tail + meta.bed.from, b: tail + meta.bed.to, floor: meta.bed.floor, wall: meta.bed.wall, skin: meta.bed.skin, bows: meta.bed.bows, tarp: (TARPS.find((t) => t.id === look.bed) || {}).c || null } : null }, lamps, pipe, bar, clear: Math.min(rear, side, nose) };
 }
 
 /** a roda de fabrica, recortada do proprio desenho. O centro e o do aro, medido pela borda clara dele:
     meio pixel de erro ja faz a roda girar bamba */
-export function stockRim(src) {
-  const [x, r] = src.wheels[1], lit = (px, py) => { const X = Math.floor(px), Y = Math.floor(py); if (X < 0 || X >= src.w || Y < 0 || Y >= src.h) return false; const s = (Y * src.w + X) * 4, [a, b, c] = [src.d[s], src.d[s + 1], src.d[s + 2]]; return src.d[s + 3] > 127 && !isPaint(a, b, c) && LUM(a, b, c) > 80; };
-  let cx = x, cy = src.h - r; for (let pass = 0; pass < 4; pass++) {
-    const pts = []; for (let k = 0; k < 90; k++) { const th = k / 90 * Math.PI * 2, c = Math.cos(th), q = Math.sin(th); for (let d = r * 0.92; d > r * 0.45; d -= 0.2) if (lit(cx + c * d, cy + q * d) && lit(cx + c * (d - 1), cy + q * (d - 1))) { pts.push([cx + c * d, cy + q * d, d]); break; } }
-    if (pts.length < 40) break; const mid = pts.map((p) => p[2]).sort((a, b) => a - b)[pts.length >> 1], ok = pts.filter((p) => Math.abs(p[2] - mid) < (pass ? 1.3 : 2.4)); if (ok.length < 30) break;
+export function stockRim(car) {
+  const A = car.aro, src = A || car, f = A ? A.r / car.wheels[1][1] : 1, [x, r] = A ? [A.w / 2, A.r] : car.wheels[1], mid = A ? A.h / 2 : car.h - r;   // f: quantos pixels do recorte cabem num da lataria
+  const lit = (px, py) => { const X = Math.floor(px), Y = Math.floor(py); if (X < 0 || X >= src.w || Y < 0 || Y >= src.h) return false; const s = (Y * src.w + X) * 4, [a, b, c] = [src.d[s], src.d[s + 1], src.d[s + 2]]; return src.d[s + 3] > 127 && !isPaint(a, b, c) && LUM(a, b, c) > 80; };
+  let cx = x, cy = mid; for (let pass = 0; pass < 4; pass++) {
+    const pts = []; for (let k = 0; k < 90; k++) { const th = k / 90 * Math.PI * 2, c = Math.cos(th), q = Math.sin(th); for (let d = r * 0.92; d > r * 0.45; d -= 0.2 * f) if (lit(cx + c * d, cy + q * d) && lit(cx + c * (d - 1), cy + q * (d - 1))) { pts.push([cx + c * d, cy + q * d, d]); break; } }
+    if (pts.length < 40) break; const at = pts.map((p) => p[2]).sort((a, b) => a - b)[pts.length >> 1], ok = pts.filter((p) => Math.abs(p[2] - at) < (pass ? 1.3 : 2.4) * f); if (ok.length < 30) break;
     /* circulo por minimos quadrados */
     let sx = 0, sy = 0; for (const p of ok) { sx += p[0]; sy += p[1]; } sx /= ok.length; sy /= ok.length; let uu = 0, vv = 0, uv = 0, bu = 0, bv = 0; for (const p of ok) { const u = p[0] - sx, v = p[1] - sy, w = u * u + v * v; uu += u * u; vv += v * v; uv += u * v; bu += u * w; bv += v * w; } const det = (uu * vv - uv * uv) * 2; if (Math.abs(det) < 1e-6) break;
-    const nx = sx + (bu * vv - bv * uv) / det, ny = sy + (bv * uu - bu * uv) / det; if (Math.hypot(nx - x, ny - (src.h - r)) > 3) break; cx = nx; cy = ny;
+    const nx = sx + (bu * vv - bv * uv) / det, ny = sy + (bv * uu - bu * uv) / det; if (Math.hypot(nx - x, ny - mid) > 3 * f) break; cx = nx; cy = ny;
   }
   const D = Math.round(r * 2) + 4, ox = Math.round(cx - D / 2), oy = Math.round(cy - D / 2), d = new Uint8ClampedArray(D * D * 4);
   for (let j = 0; j < D; j++) for (let i = 0; i < D; i++) { const X = ox + i, Y = oy + j, s = (Y * src.w + X) * 4, o = (j * D + i) * 4, near = Math.hypot(X + 0.5 - cx, Y + 0.5 - cy) < r * 0.90, ok = near && X >= 0 && X < src.w && Y >= 0 && Y < src.h && src.d[s + 3] > 127 && !isPaint(src.d[s], src.d[s + 1], src.d[s + 2]); if (ok) { d[o] = src.d[s]; d[o + 1] = src.d[s + 1]; d[o + 2] = src.d[s + 2]; } else { d[o] = d[o + 1] = 22; d[o + 2] = 27; } d[o + 3] = 255; }

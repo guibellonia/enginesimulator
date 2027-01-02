@@ -27,14 +27,15 @@ export const voyage16 = defineEngine({
     torqueCurve: [[0, 55], [700, 131], [1100, 145], [1700, 162], [2500, 174], [3200, 177], [4000, 178], [4800, 180], [5250, 180], [5600, 171], [6200, 149], [7000, 74]],
     fric0: 6.7, fric1: 0.0043, fric2: 2.9e-7
   },
-  combustion: { exhaustOpenDeg: 293 },
-  exhaust: { open: 0.34, steepen: 1.25, mainPipeLength: 2.2, damping: 5493, runnerDamping: 7096, outletDamping: 3535, cylinderReflection: 0.463, outletReflection: -0.448, radiationHp: 59, muffler: { chamberLength: 1.06, damping: 1956, amount: 0.32 }, bark: [[138, 1.6, 2.5], [459, 1.6, -0.58], [1024, 1.4, 0.75], [2124, 1.1, -0.06]] },
-  intake: { gain: 0.09 },
+  combustion: { exhaustOpenDeg: 293, turbulence: 0.116 },
+  exhaust: { open: 0.34, steepen: 1.25, mainPipeLength: 2.2, damping: 5493, runnerDamping: 7096, outletDamping: 3535, cylinderReflection: 0.463, outletReflection: -0.448, radiationHp: 59, muffler: { chamberLength: 1.06, damping: 1956, amount: 0.32 }, bark: [[138, 1.6, 2.5], [459, 1.6, -0.58], [1024, 1.4, 0.75], [2124, 1.1, -0.06]], flowNoise: 0.024 },
+  intake: { gain: 0.09, air: 0.34 },
+  mechanical: { tickLevel: 0.043 },
   drivetrain: {
     gearRatios: [3.45, 1.95, 1.28, 0.93, 0.74], finalDrive: 4.19, wheelRadius: 0.29, mass: 1000, dragArea: 0.62,
     clutchCapacity: 270, efficiency: 0.91, shiftTime: 0.3, brakeForce: 8600
   },
-  mix: { master: 0.69 },
-  synth: { growl: 0.35, idle: 1.86 },
+  mix: { master: 0.67 },
+  synth: { growl: 0.35, airNoise: 0.119, idle: 1.9 },
   cabin: { seed: 42010 }
 }, I4);

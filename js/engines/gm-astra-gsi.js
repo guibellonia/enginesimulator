@@ -27,14 +27,15 @@ export const astraGsi = defineEngine({
     torqueCurve: [[0, 62], [700, 147], [1100, 161], [1700, 179], [2400, 197], [3200, 212], [4000, 222], [4800, 221], [5600, 217], [6500, 184], [7300, 95]],
     fric0: 7.1, fric1: 0.0046, fric2: 3.1e-7
   },
-  combustion: { exhaustOpenDeg: 301 },
-  exhaust: { open: 0.09, steepen: 1.56, mainPipeLength: 2.33, damping: 3162, runnerDamping: 8472, outletDamping: 3897, cylinderReflection: 0.609, outletReflection: -0.528, radiationHp: 45, muffler: { chamberLength: 0.62, damping: 1678, amount: 0.32 }, bark: [[85, 1.6, 0.7], [210, 1.6, 1.11], [999, 1.4, 0.9], [2555, 1.1, -0.04]] },
-  intake: { gain: 0.03 },
+  combustion: { exhaustOpenDeg: 301, turbulence: 0.162 },
+  exhaust: { open: 0.09, steepen: 1.56, mainPipeLength: 2.33, damping: 3162, runnerDamping: 8472, outletDamping: 3897, cylinderReflection: 0.609, outletReflection: -0.528, radiationHp: 45, muffler: { chamberLength: 0.62, damping: 1678, amount: 0.32 }, bark: [[85, 1.6, 0.7], [210, 1.6, 1.11], [999, 1.4, 0.9], [2555, 1.1, -0.04]], flowNoise: 0.033 },
+  intake: { gain: 0.03, air: 0.476 },
+  mechanical: { tickLevel: 0.059 },
   drivetrain: {
     gearRatios: [3.55, 2.16, 1.48, 1.13, 0.89], finalDrive: 3.74, wheelRadius: 0.303, mass: 1183, dragArea: 0.6,
     clutchCapacity: 330, efficiency: 0.91, shiftTime: 0.3, brakeForce: 10200
   },
-  mix: { master: 0.93 },
-  synth: { growl: 0.39, idle: 1.59 },
+  mix: { master: 0.9 },
+  synth: { growl: 0.39, airNoise: 0.167, idle: 1.63 },
   cabin: { seed: 42003 }
 }, I4);

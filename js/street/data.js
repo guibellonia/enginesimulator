@@ -8,6 +8,7 @@
    contada do alto; acima dela tudo sai quando entra outra asa. fixed: ela e da largura do carro, colada na
    tampa (com uma cor: nao e pintada). mid: motor atras. hatch: a asa vai no teto.
    rack: cabe a escada no teto. top: cor do teto de vinil, ou false para o teto sair sempre pintado.
+   deck: comprimento da tampa do porta-malas, quando ela e tao alta que o vidro nao acharia onde parar.
    band: faixas pretas do capo, de onde a onde na largura. bed: cacamba, em pixels a partir da traseira; floor e a altura do fundo, wall onde comeca a parede */
 const B = (name, wide, more) => ({ name, wide, ...more });
 export const BODIES = {
@@ -24,12 +25,12 @@ export const BODIES = {
   'mercedes-1113': B('Mercedes 1113', 113, { boxy: true, truck: true, back: false, bed: { from: 4, to: 199, floor: 80, wall: 0.80, skin: 'madeira', bows: 6 } }), 'scania-v8': B('Scania V8', 125, { boxy: true, truck: true, back: false, front: false, head: [0.12, 0.25] }),
   // brasileiros
   'chevrolet-opala-coupe': B('Opala Comodoro', 85, { top: [40, 39, 43] }), 'chevrolet-opala-sedan': B('Opala Diplomata', 85), 'chevrolet-omega-sedan': B('Omega CD', 84), 'chevrolet-omega-suprema': B('Omega Suprema', 84, { hatch: 18, rack: true }),
-  'chevrolet-kadett': B('Kadett GSi', 80, { cut: [0, 14, 20, 17], fixed: true, rack: true }), 'chevrolet-astra-99': B('Astra 1999', 82, { rack: true }), 'chevrolet-astra-gsi': B('Astra GSi', 82, { cut: [0, 13, 20, 19], fixed: true, rack: true }), 'chevrolet-chevette-73': B('Chevette tubarão', 75, { rack: true }),
-  'chevrolet-corsa-wind': B('Corsa Wind', 77, { hatch: 22, rack: true }), 'chevrolet-corsa-sedan': B('Corsa Sedan', 77, { rack: true }), 'chevrolet-corsa-c': B('Corsa 1.8', 79, { cut: [12, 24, 10, 1], fixed: true, hatch: 22, rack: true }), 'honda-civic-g10': B('Civic G10', 86),
+  'chevrolet-kadett': B('Kadett GSi', 80, { cut: [0, 14, 20, 17], fixed: true, rack: true }), 'chevrolet-astra-99': B('Astra 1999', 82, { deck: 11, rack: true }), 'chevrolet-astra-gsi': B('Astra GSi', 82, { cut: [0, 13, 20, 19], fixed: true, rack: true }), 'chevrolet-chevette-73': B('Chevette tubarão', 75, { rack: true }),
+  'chevrolet-corsa-wind': B('Corsa Wind', 77, { hatch: 22, rack: true }), 'chevrolet-corsa-sedan': B('Corsa Sedan', 77, { deck: 26, rack: true }), 'chevrolet-corsa-c': B('Corsa 1.8', 79, { cut: [12, 24, 10, 1], fixed: true, hatch: 22, rack: true }), 'honda-civic-g10': B('Civic G10', 86),
   'vw-gol-gti': B('Gol GTi', 77, { top: false, cut: [0, 13, 20, 16], fixed: [52, 53, 60], rack: true }), 'vw-voyage-quadrado': B('Voyage GLS', 77, { rack: true }), 'vw-voyage-g5': B('Voyage 1.6', 79, { rack: true }), 'vw-santana': B('Santana GLS', 81, { rack: true }),
-  'fiat-uno-turbo': B('Uno Turbo', 75, { cut: [14, 22, 9, 1], fixed: true, hatch: 20, rack: true }), 'fiat-uno-novo': B('Uno Way', 79, { hatch: 16, rack: true }), 'fiat-palio': B('Palio 1.8R', 78, { cut: [22, 31, 7, 1], fixed: true, hatch: 28, rack: true }), 'fiat-marea': B('Marea Turbo', 84, { rack: true }),
+  'fiat-uno-turbo': B('Uno Turbo', 75, { cut: [14, 22, 9, 1], fixed: true, hatch: 20, rack: true }), 'fiat-uno-novo': B('Uno Way', 79, { hatch: 16, rack: true }), 'fiat-palio': B('Palio 1.8R', 78, { cut: [22, 31, 7, 1], fixed: true, hatch: 28, rack: true }), 'fiat-marea': B('Marea Turbo', 84, { deck: 24, rack: true }),
   'vw-golf-mk4': B('Golf GTI mk4', 83, { cut: [18, 25, 9, 2], fixed: true, hatch: 26, rack: true }), 'ford-maverick-gt': B('Maverick GT', 86, { top: false, band: [0.20, 0.62] }), 'ford-escort-xr3': B('Escort XR3', 79, { cut: [0, 18, 24, 21], fixed: [44, 45, 50], rack: true }), 'ford-f1000': B('F-1000', 97, { boxy: true, back: false, bed: { from: 6, to: 106, floor: 47, wall: 0.77, skin: 'liner', bows: 4 } }),
-  'vw-jetta-gli': B('Jetta GLI', 86, { top: false }), 'vw-up-tsi': B('up! TSI', 79, { top: [36, 36, 41], cut: [13, 22, 9, 2], fixed: true, hatch: 22, rack: true }), 'chevrolet-cruze-sedan': B('Cruze LTZ', 87), 'chevrolet-cruze-hatch': B('Cruze Sport6', 87, { cut: [22, 30, 9, 4], fixed: true, hatch: 28 }),
+  'vw-jetta-gli': B('Jetta GLI', 86, { top: false }), 'vw-up-tsi': B('up! TSI', 79, { top: [36, 36, 41], cut: [13, 22, 9, 2], fixed: true, hatch: 22, rack: true }), 'chevrolet-cruze-sedan': B('Cruze LTZ', 87, { deck: 24 }), 'chevrolet-cruze-hatch': B('Cruze Sport6', 87, { cut: [22, 30, 9, 4], fixed: true, hatch: 28 }),
   'fiat-punto-tjet': B('Punto T-Jet', 81, { cut: [20, 30, 8, 1], fixed: true, hatch: 28, rack: true })
 };
 

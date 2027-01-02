@@ -7,6 +7,7 @@
    wide: largura em pixels (48 por metro). cut: a asa de fabrica, [x0, x1, linha em x0, linha em x1]
    contada do alto; acima dela tudo sai quando entra outra asa. fixed: ela e da largura do carro, colada na
    tampa (com uma cor: nao e pintada). mid: motor atras. hatch: a asa vai no teto.
+   cab: no caminhao, quantos pixels antes da roda da frente comeca o teto da cabine.
    rack: cabe a escada no teto. top: cor do teto de vinil, ou false para o teto sair sempre pintado.
    deck: comprimento da tampa do porta-malas, quando ela e tao alta que o vidro nao acharia onde parar.
    band: faixas pretas do capo, de onde a onde na largura. bed: cacamba, em pixels a partir da traseira; floor e a altura do fundo, wall onde comeca a parede */
@@ -22,7 +23,7 @@ export const BODIES = {
   'porsche-992-gt3-rs': B('911 GT3 RS', 91, { cut: [0, 30, 21, 17], mid: true }), 'porsche-991-gt2-rs': B('911 GT2 RS', 90, { cut: [0, 30, 24, 17], mid: true }), 'porsche-carrera-gt': B('Carrera GT', 92, { cut: [0, 28, 18, 15], mid: true, back: 'grelha' }),
   'porsche-918': B('918 Spyder', 93, { cut: [0, 18, 20, 17], mid: true, back: 'grelha' }), 'nissan-gtr-r35': B('GT-R R35', 91, { cut: [0, 26, 19, 18] }), 'ford-mustang-2018': B('Mustang GT', 92), 'lamborghini-murcielago': B('Murciélago', 99, { mid: true, back: 'grelha' }),
   'mclaren-f1': B('McLaren F1', 87, { mid: true, back: 'grelha' }), 'ferrari-599': B('599 GTB', 94), 'vw-golf-mk7': B('Golf TDI', 86, { hatch: 26 }), 'dodge-ram-1994': B('Ram 2500', 97, { boxy: true, back: false, bed: { from: 5, to: 128, floor: 58, wall: 0.77, skin: 'liner', bows: 4 } }),
-  'mercedes-1113': B('Mercedes 1113', 113, { boxy: true, truck: true, back: false, bed: { from: 4, to: 199, floor: 80, wall: 0.80, skin: 'madeira', bows: 6 } }), 'scania-v8': B('Scania V8', 125, { boxy: true, truck: true, back: false, front: false, head: [0.12, 0.25] }),
+  'mercedes-1113': B('Mercedes 1113', 113, { boxy: true, truck: true, cab: 58, back: false, bed: { from: 4, to: 199, floor: 80, wall: 0.80, skin: 'madeira', bows: 6 } }), 'scania-v8': B('Scania V8', 125, { boxy: true, truck: true, cab: 46, back: false, front: false, head: [0.12, 0.25] }),
   // brasileiros
   'chevrolet-opala-coupe': B('Opala Comodoro', 85, { top: [40, 39, 43] }), 'chevrolet-opala-sedan': B('Opala Diplomata', 85), 'chevrolet-omega-sedan': B('Omega CD', 84), 'chevrolet-omega-suprema': B('Omega Suprema', 84, { hatch: 18, rack: true }),
   'chevrolet-kadett': B('Kadett GSi', 80, { cut: [0, 14, 20, 17], fixed: true, rack: true }), 'chevrolet-astra-99': B('Astra 1999', 82, { deck: 11, rack: true }), 'chevrolet-astra-gsi': B('Astra GSi', 82, { cut: [0, 13, 20, 19], fixed: true, rack: true }), 'chevrolet-chevette-73': B('Chevette tubarão', 75, { rack: true }),
@@ -85,10 +86,8 @@ export const TIPS = { canhao: 0, canhaofechado: 1, pista: 2, abafada: 3, discret
 export const tipOf = (setup) => TIPS[setup.ponteira] ?? (setup.escape === 'lateral' ? 12 : null);
 
 /* ---------------- nomes ---------------- */
+/* os modelos, na mesma ordem, estao em MODELS, em wing.js */
 export const WINGS = ['Lip discreto', 'Ducktail', 'Ducktail alto', 'De fábrica esportivo', 'Arco', 'Rabo de baleia', 'Bandeja', 'Alumínio de dois andares', 'Alumínio de três andares', 'GT reta', 'GT pescoço de cisne', 'GT com placas', 'Arrancada', 'Chapa de arrancada', 'Rali dupla', 'De teto', 'De teto grande', 'Barbatana', 'Asa de 1970', 'Lâmina', 'Regulável', 'Com lanternas', 'Chapa dobrada', 'Hidráulica'];
-/* como cada asa se parte: 'cor' (lamina pintada, suporte de outra cor), 'topo' (tudo da mesma cor: a
-   lamina sao as linhas de cima), 'deitada' (ducktail e lip, macicos) e 'barbatana' (fina, no meio) */
-export const WING_KIND = ['deitada', 'deitada', 'deitada', 'topo', 'topo', 'topo', 'cor', 'cor', 'cor', 'cor', 'cor', 'cor', 'cor', 'deitada', 'topo', 'topo', 'topo', 'barbatana', 'topo', 'deitada', 'cor', 'cor', 'topo', 'cor'];
 /* para-lamas alargados, na ordem de FLARES. t: espessura em pixels numa roda comum; seam: emenda marcada na
    lataria (sem ela, o para-lama se dissolve na chapa); box: cantos retos; bolts: [quantos, tamanho];
    raw: 'plastico' ou 'chapa', sem pintura; slots: [angulo inicial, final, quantos] dos rasgos */
@@ -98,7 +97,7 @@ export const ARCHES = [
 ];
 /** pecas que vieram desenhadas com a frente para a esquerda, por folha. Em `aero` as saias comecam no 6: viram
     a alta esculpida, a da falsa entrada, a de aleta e a de grelhas. Nos escapes, o side pipe */
-export const BACKWARD = { asas: [0, 1, 2, 5, 6, 9, 10, 11, 12, 14, 17, 20, 23], aero: [7, 8, 9, 13], escapes: [13] };
+export const BACKWARD = { aero: [7, 8, 9, 13], escapes: [13] };
 export const FLARES = ['Friso fino', 'De rua', 'Largo', 'Parafusado', 'Quadrado', 'Plástico preto', 'Rebitado', 'Duplo', 'Com guelras', 'Com grelhas', 'Com saia', 'Off-road', 'Off-road parafusado', 'Bolha anos 70', 'Anguloso', 'Feito em casa'];
 export const LIPS = ['Fino', 'Fundo', 'Splitter com hastes', 'Duas peças', 'Ponta alta', 'Canards'];
 export const SKIRTS = ['Lâmina', 'Alta esculpida', 'Com falsa entrada', 'De pista com aleta', 'Em degrau', 'Com estribo', 'Tábua de carbono', 'Com grelhas'];

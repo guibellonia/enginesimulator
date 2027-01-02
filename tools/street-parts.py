@@ -1,6 +1,7 @@
 """street-parts.py - folhas de pecas, rodas e vinis -> um atlas por tipo em art/parts.
+Os aerofolios nao estao aqui: sao modelados em js/street/wing.js.
 
-    python tools/street-parts.py <pasta das imagens> [asas escapes arcos aero rodas vinis teto]
+    python tools/street-parts.py <pasta das imagens> [escapes arcos aero rodas vinis teto]
 
 Tudo sai no dobro do tamanho em que aparece no carro: quem encaixa (js/street/kits.js)
 reduz para a medida de cada um. `art/parts.json` guarda a caixa de cada peca, em ordem."""
@@ -45,8 +46,6 @@ def fit(v, w=None, h=None, colors=36, **k):
 
 def job(a):
     kind, src = a; f = lambda n: load(os.path.join(src, n))
-    if kind == 'asas':
-        P = parts(f('Coleção Pixel Art de Aerofólios Automotivos.png'), 24); return atlas(kind, [level(unfringe(fit(v, w=v.shape[1] * .31))) for v in P])
     if kind == 'escapes':
         P = parts(f('Grade de escapamentos em pixel art.png'), 20); N = parts(f('Car_exhaust_pixel_art_sheet_861c148c.png'), 20, 6, 1500); new = (0, 1, 2, 3, 4, 8, 11, 15, 19)   # os desta folha que se leem melhor no tamanho do carro
         return atlas(kind, [fit(N[i], w=N[i].shape[1] * .145) if i in new else fit(v, w=v.shape[1] * .22) for i, v in enumerate(P)])
@@ -61,7 +60,7 @@ def job(a):
     P = cells(f('Adesivos Pixelados Tribais para Carros.png'), 2, 4) + cells(f('Cartela Pixel Art de Adesivos Coloridos.png'), 2, 4); return atlas('vinis', [fit(v, w=400, colors=24, sharp=.2, alpha=.42) for v in P], 820)
 
 if __name__ == '__main__':
-    with ProcessPoolExecutor() as ex: data = dict(ex.map(job, [(k, sys.argv[1]) for k in (sys.argv[2:] or ('asas', 'escapes', 'arcos', 'aero', 'rodas', 'vinis', 'teto'))]))
+    with ProcessPoolExecutor() as ex: data = dict(ex.map(job, [(k, sys.argv[1]) for k in (sys.argv[2:] or ('escapes', 'arcos', 'aero', 'rodas', 'vinis', 'teto'))]))
     if sys.argv[2:]: data = {**json.load(open(os.path.join(OUT, 'parts.json'))), **data}   # so as folhas pedidas
     json.dump(data, open(os.path.join(OUT, 'parts.json'), 'w'))
     for k, v in data.items(): print(k, len(v), 'pecas, larguras', [p[2] for p in v][:24])

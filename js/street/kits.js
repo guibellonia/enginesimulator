@@ -6,29 +6,12 @@
 import { CODE, PART } from './stack.js';
 import { hex } from './paint.js';
 import { write, width } from './type.js';
-import { BODIES, TINTED, WING_KIND, ARCHES, TARPS, BACKWARD } from './data.js';
+import { BODIES, TINTED, ARCHES, TARPS, BACKWARD } from './data.js';
+import { buildWing, OWN } from './wing.js';
+import { buildHood } from './hood.js';
 
 const isPaint = (r, g, b) => g - Math.max(r, b) > 14, LUM = (r, g, b) => r * 0.3 + g * 0.59 + b * 0.11;
 const ML = 18, MR = 14, MT = 52;   // folga para asa, blower, lip e ponteira
-
-/* capos desenhados aqui, ponto a ponto: P p q = lataria clara, media e escura; M m d k = metal claro, medio, escuro e preto */
-const INK = { P: [132, 0], p: [100, 0], q: [62, 0], k: [[18, 17, 22]], d: [[56, 58, 66]], m: [[128, 132, 142]], M: [[214, 218, 226]], r: [[196, 34, 40]] };
-const HOOD = {
-  tomada: ['................PPPPPP...', '..........PPPPPPppppkkP..', '.....PPPPPpppppppppkkkk..', '..PPPppppppppppppqqkkkkP.', 'PPpppppppppppqqqqqqqkkqqP'],
-  cowl: ['..PPPPPPPPPPPPP..............', '.kkppppppppppppPPPPPPP.......', 'kkkkqppppppppppppppppPPPPP...', 'kkkkqqqqqqpppppppppppppppPPPP'],
-  ram: ['............PPPPPPPPP..', '.......PPPPPppppppppkk.', '....PPPppppppppppppkkkk', '..PPppppppppppppppqkkkk', '.Ppppppppppppppppqqkkkk', 'Pppppqqqqqqqqqqqqqqqkkq'],
-  grelhas: ['...PP...PP...PP...PP....', '.PPpk.PPpk.PPpk.PPpk....', 'PpqkkPpqkkPpqkkPpqkkPPPP'],
-  blower: ['.........MMMMMMMMMM...', '........MrrrMrrrMrrkM.', '........mkkkmkkkmkkkm.', '.........mmmmmmmmmmm..', '..........dddddddd....', '......MMMMMMMMMMMMMMM.', '.....mmdmdmdmdmdmdmmmM', '.....mdmdmdmdmdmdmdmmm', '.....mmdmdmdmdmdmdmmdd', '.....dddddddddddddddkk', '....mmmmmmmmmmmmmmmmkk', '....dddddddddddddddddk'],
-  cornetas: ['MMMM.MMMM.MMMM.MMMM..', '.mM...mM...mM...mM...', '.md...md...md...md...', '.md...md...md...md...', '.mM...mM...mM...mM...', 'dmmddmmmddmmmddmmmdd.', 'kddddddddddddddddddk.']
-};
-function sketch(rows) {
-  const h = rows.length, w = Math.max(...rows.map((r) => r.length)), d = new Uint8ClampedArray(w * h * 4);
-  rows.forEach((r, y) => [...r].forEach((ch, x) => { const c = INK[ch]; if (!c) return; const i = (y * w + x) * 4; if (c.length === 2) { d.fill(c[0], i, i + 3); d[i + 3] = CODE.paint; } else { d.set(c[0], i); d[i + 3] = 255; } })); return { w, h, d, ready: true };
-}
-const GROW = { blower: 1.5, cornetas: 1.3, ram: 1.25, tomada: 1.2, cowl: 1.25, grelhas: 1.2 }, hoods = {};
-
-/** amplia um desenho daqui, sem misturar cores */
-function grow(im, k) { const w = Math.round(im.w * k), h = Math.round(im.h * k), o = { w, h, d: new Uint8ClampedArray(w * h * 4) }; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const s = ((y / k | 0) * im.w + (x / k | 0)) * 4; o.d.set(im.d.subarray(s, s + 4), (y * w + x) * 4); } return o; }
 
 /** muda o tamanho de uma peca por media de area e ja separa lataria do resto */
 export function resize(im, w, h) {
@@ -48,7 +31,7 @@ export function face(parts) {
   for (const [k, list] of Object.entries(BACKWARD)) for (const i of list) { const a = parts[k][i], d = new Uint8ClampedArray(a.d.length); for (let y = 0; y < a.h; y++) for (let x = 0; x < a.w; x++) d.set(a.d.subarray((y * a.w + x) * 4, (y * a.w + x) * 4 + 4), (y * a.w + a.w - 1 - x) * 4); a.d = d; }
   return parts;
 }
-/** parts: { asas, arcos, aero, escapes, vinis } -> listas de { w, h, d } */
+/** parts: { arcos, aero, escapes, vinis } -> listas de { w, h, d } */
 export function compose(src, id, look, parts, tip) {
   const meta = BODIES[id], W = src.w + ML + MR, H = src.h + MT, d = new Uint8ClampedArray(W * H * 4), p = new Uint8Array(W * H), b = new Uint8Array(W * H);   // b: ha lataria atras desta peca
   const at = (x, z) => ((H - 1 - z) * W + x) * 4, has = (x, z) => x >= 0 && x < W && z >= 0 && z < H && d[at(x, z) + 3] > 0;
@@ -57,7 +40,7 @@ export function compose(src, id, look, parts, tip) {
   /* ---- a carroceria ---- */
   for (let y = 0; y < src.h; y++) for (let x = 0; x < src.w; x++) {
     const s = (y * src.w + x) * 4; if (src.d[s + 3] < 128) continue; const z = src.h - 1 - y, i = at(x + ML, z); let r = src.d[s], g = src.d[s + 1], b = src.d[s + 2], code = 255;
-    if (look.wing !== 'original' && meta.cut) { const [x0, x1, a, c] = meta.cut; if (x >= x0 && x <= x1 && y < a + (c - a) * (x - x0) / (x1 - x0)) continue; }
+    if (meta.cut && (look.wing !== 'original' || OWN[id])) { const [x0, x1, a, c] = meta.cut; if (x >= x0 && x <= x1 && y < a + (c - a) * (x - x0) / (x1 - x0)) continue; }
     if (isPaint(r, g, b)) { r = g = b = LUM(r, g, b); code = CODE.paint; }
     else if (z > src.h * 0.45 && x > src.w * 0.10 && x < src.w * 0.90 && b >= r + 3 && r + g + b < 400 && b < 170) code = CODE.glass;
     else if (meta.truck ? x < src.w * 0.16 && z < src.h * 0.5 && r > 120 && r > g * 2 && r > b * 2 : x < src.w * 0.16 && z > src.h * 0.3 && r > g + 26 && r > b + 22) code = CODE.lamp;   // no caminhao a lanterna e baixa, e a madeira da carroceria nao conta
@@ -75,9 +58,6 @@ export function compose(src, id, look, parts, tip) {
   /* x0: coluna da esquerda; z0: altura da base. under: so onde nao ha nada */
   const put = (im, x0, z0, part, under = false) => { x0 = Math.round(x0); z0 = Math.round(z0); for (let y = 0; y < im.h; y++) for (let x = 0; x < im.w; x++) { const s = (y * im.w + x) * 4; if (!im.d[s + 3]) continue; const X = x0 + x, z = z0 + im.h - 1 - y; if (X < 0 || X >= W || z < 0 || z >= H || (under && has(X, z))) continue; const i = at(X, z); if (d[i + 3] && !p[i >> 2]) b[i >> 2] = 1; d[i] = im.d[s]; d[i + 1] = im.d[s + 1]; d[i + 2] = im.d[s + 2]; d[i + 3] = im.d[s + 3]; p[i >> 2] = part; } };
 
-  /* peca baixa deita na lataria: a base segue a reta entre as duas pontas dela */
-  const lay = (im, x0, part) => { x0 = Math.round(x0); const a = Math.max(0, top(x0 + 1), top(x0 + 3)), b = Math.max(0, top(x0 + im.w - 2), top(x0 + im.w - 4)), one = { w: 1, h: im.h, d: null }, zs = []; for (let x = 0; x < im.w; x++) zs.push(a + (b - a) * x / (im.w - 1) - (part === PART.hood ? 0 : 1)); for (let x = 0; x < im.w; x++) { const d = new Uint8ClampedArray(im.h * 4); for (let y = 0; y < im.h; y++) d.set(im.d.subarray((y * im.w + x) * 4, (y * im.w + x) * 4 + 4), y * 4); one.d = d; put(one, x0 + x, zs[x], part, true); } };
-
   /* ---- escape ---- */
   const E = tip !== null && tip !== undefined && parts.escapes[tip]; let pipe = { x: tail - 1, z: rear + 4, part: 'stock' };
   /* a boca do escape de fabrica: o metal claro la embaixo, na ponta de tras */
@@ -87,28 +67,31 @@ export function compose(src, id, look, parts, tip) {
     const up = tip === 16 || tip === 17 || tip === 18;
     for (let z = 2; z < src.h * 0.32; z++) { let first = -1; for (let x = tail; x < tail + 26; x++) if (has(x, z) && d[at(x, z) + 3] === CODE.paint) { first = x; break; } for (let x = tail; x < tail + 13; x++) { const i = at(x, z); if (d[i + 3] === 255 && d[i] + d[i + 1] + d[i + 2] > 190 && Math.abs(d[i] - d[i + 2]) < 40 && (first < 0 || x < first)) d[i + 3] = 0; } }   // a ponteira de fabrica sai
     if (sideways) ;   // o lateral entra depois da saia e do para-lama, que senao o cobrem
-    else if (up) { const k = meta.truck ? 0.95 : tip === 16 ? 0.34 : 0.46, im = resize(E, E.w * k, E.h * k), x = meta.truck ? tail + src.w * (id === 'scania-v8' ? 0.50 : 0.56) : tip === 16 ? (meta.mid ? tail + src.w * (meta.back === 'grelha' ? 0.22 : 0.13) : Math.min(end - im.w - 14, tail + src.w * 0.765 + (HOOD[look.hood] ? 12 : -im.w / 2))) : tail + src.w * 0.70,   // por cima do motor: no capo, ou atras em quem o tem atras
+    else if (up) { const k = meta.truck ? 0.95 : tip === 16 ? 0.34 : 0.46, im = resize(E, E.w * k, E.h * k), x = meta.truck ? tail + src.w * (id === 'scania-v8' ? 0.50 : 0.56) : tip === 16 ? (meta.mid ? tail + src.w * (meta.back === 'grelha' ? 0.22 : 0.13) : Math.min(end - im.w - 14, tail + src.w * 0.765 + (look.hood ? 12 : -im.w / 2))) : tail + src.w * 0.70,   // por cima do motor: no capo, ou atras em quem o tem atras
        z = Math.max(4, Math.min(top(Math.round(x + 2)), top(Math.round(x + im.w - 2))) - 3); put(im, x, z, PART.tip, true); pipe = { x: x + 3, z: z + im.h, part: 'up', up: true }; }
     else { const k = tip === 19 ? 0.36 : 0.30, im = resize(E, E.w * k, E.h * k), x = tail - Math.min(6, im.w * 0.40), z = Math.max(1, rear + 2); put(im, x, z, PART.tip, true); pipe = { x, z: z + im.h * (tip === 19 ? 0.85 : 0.5), part: 'rear' }; }
   }
 
   /* ---- asa ---- */
-  /* lamina e suporte sao pecas separadas: a lamina atravessa o carro, o suporte so existe do lado de ca,
-     e o vao entre eles deixa ver a tampa. `rows` e a espessura da lamina quando tudo tem a mesma cor */
-  const split = (im, kind, rows, x0, z0) => { const P1 = { w: im.w, h: im.h, d: new Uint8ClampedArray(im.d.length) }, P2 = { ...P1, d: new Uint8ClampedArray(im.d.length) }; for (let x = 0; x < im.w; x++) { let n = 0, off = false; for (let y = 0; y < im.h; y++) { const i = (y * im.w + x) * 4, c = im.d[i + 3]; if (!c) { off = n > 0; continue; } n++; const blade = kind === 'cor' ? c === CODE.paint : !off && n <= rows; (blade ? P1 : P2).d.set(im.d.subarray(i, i + 4), i); } } put(P2, x0, z0, PART.post, true); put(P1, x0, z0, PART.blade, true); };
-  if (typeof look.wing === 'number' && parts.asas[look.wing]) {
-    const A = parts.asas[look.wing], kind = WING_KIND[look.wing] || 'topo', big = meta.truck ? 1.3 : 1, flat = kind === 'deitada' || kind === 'barbatana', fin = kind === 'barbatana' ? 1.45 : 1, im = resize(A, A.w * (flat ? 0.36 : 0.34) * big * fin, A.h * (flat ? 0.34 : 0.46) * big * fin), c = meta.hatch ? tail + meta.hatch + im.w * 0.36 : meta.truck ? fx : tail + 2 + im.w / 2, x0 = Math.max(0, Math.round(c - im.w / 2)); let base = 999;
-    if (flat) for (let i = 0; i < im.d.length; i += 4) if (im.d[i + 3] === CODE.paint && im.d[i] < 72) im.d.fill(90, i, i + 3); else if (im.d[i + 3] === 255 && im.d[i] + im.d[i + 1] + im.d[i + 2] < 130) { im.d.fill(90, i, i + 3); im.d[i + 3] = CODE.paint; }   // sem o contorno de dentro: a rampa ficava pontilhada
-    if (flat) lay(im, x0, kind === 'barbatana' ? PART.fin : PART.tail); else { const hs = []; for (let x = x0 + im.w * 0.25 | 0; x < x0 + im.w * 0.9; x++) if (top(x) > 20) hs.push(top(x)); hs.sort((a, b) => a - b); if (hs.length) { base = hs[hs.length >> 1]; split(im, kind, 4, x0, base - 1); } }   // apoia na altura da tampa, e nao na lanterna
-  } else if (look.wing === 'original' && meta.cut && !meta.fixed) {   // a de fabrica ja esta no desenho: so se separa
-    const [x0, x1, a, c] = meta.cut, edge = (x) => a + (c - a) * (x - x0) / (x1 - x0); for (let x = x0; x <= Math.min(x1, src.w - 1); x++) { let n = 0, off = false; for (let y = 0; y < edge(x); y++) { const i = at(x + ML, src.h - 1 - y); if (!d[i + 3]) { off = n > 0; continue; } n++; p[i >> 2] = meta.solid ? PART.blade : !off && n <= 4 ? PART.blade : PART.post; } }
+  /* a asa nao entra neste desenho: e um modelo a parte (wing.js). Daqui sai onde ela se apoia */
+  const spec = typeof look.wing === 'number' ? look.wing : look.wing === 'original' && OWN[id] ? id : null; let wing = null;
+  if (spec !== null) {
+    const ts = []; for (let x = 0; x < W; x++) ts.push(top(x)); const peak = Math.max(...ts), mid = (l) => [...l].sort((q, w) => q - w)[l.length >> 1], deck = meta.hatch ? peak - 2 : mid(ts.slice(tail + 4, tail + 20)), from = meta.truck ? Math.round(fx) - meta.cab : Math.max(tail, ts.findIndex((t, x) => x >= tail && t >= deck - 3));
+    const even = ts.map((_, x) => { const l = ts.slice(Math.max(from + 1, x - 3), x + 4); return l.length ? l.reduce((q, w) => q + w, 0) / l.length : ts[from + 3]; }), z = (x) => { const q = Math.max(from + 4, Math.min(W - 2, x)), i = q | 0; return even[i] + (even[i + 1] - even[i]) * (q - i); };
+    /* spoiler de teto em sedan vai na beira do teto, por cima do vigia */
+    const lid = (spec === 15 || spec === 16) && !meta.hatch && !meta.truck ? ts.findIndex((t) => t >= peak - 3) : -1; if (lid > 0) { const hold = (x) => peak - 1; wing = buildWing(spec, { x: lid, S: meta.wide / 2 * 0.66, z: hold, fin: 24 }); }
+    else wing = buildWing(spec, { x: from, S: meta.wide / 2 * (meta.truck ? 0.80 : meta.hatch ? 0.70 : 0.94), z, fin: Math.max(24, ts.findIndex((t) => t >= peak - 3) - from - 4) });
   }
   /* ---- rack e escada: o desenho ja mostra a profundidade, entao e uma chapa fina na beira de ca do teto ---- */
   const K = look.rack !== null && look.rack !== undefined && meta.rack && parts.teto && parts.teto[look.rack];
   if (K) { let peak = 0, a = W, e = 0; for (let x = tail; x < end; x++) peak = Math.max(peak, top(x)); for (let x = tail; x < end; x++) if (top(x) >= peak - 2) { a = Math.min(a, x); e = Math.max(e, x); } const im = resize(K, K.w * 0.5, K.h * 0.5), c = Math.max((a + e) / 2, tail + im.w * 0.42), h = []; for (let x = c - im.w * 0.3 | 0; x < c + im.w * 0.3; x++) h.push(top(x)); h.sort((x, y) => x - y); put(im, c - im.w / 2, h[h.length >> 1] - 1, PART.rack, true); }
-  /* ---- capo, ou a tampa do motor de quem o tem atras ---- */
-  const hood = look.hood && HOOD[look.hood] && (hoods[look.hood] = hoods[look.hood] || grow(sketch(HOOD[look.hood]), GROW[look.hood]));
-  if (hood && !meta.truck) { const c = tail + src.w * (meta.mid ? 0.235 : 0.765); lay(hood, c - hood.w / 2, PART.hood); }
+  /* ---- capo, ou a tampa do motor de quem o tem atras: tambem e um modelo a parte (hood.js) ---- */
+  let hood = null; if (look.hood && !meta.truck) {
+    const a = tail + 3, b = end - 5, line = []; for (let x = 0; x < W; x++) { const l = []; for (let q = Math.max(a, Math.min(b, x) - 4); q <= Math.min(b, Math.max(a, x) + 4); q++) l.push(top(q)); line.push(l.reduce((q, w) => q + w, 0) / Math.max(1, l.length)); }
+    /* o meio da peca: no meio do capo, e nunca em cima do para-brisa */
+    const k = Math.max(0.74, Math.min(1, src.w / 215)), peak = Math.max(...line); let base = tail + src.w * 0.5 | 0; while (base < b - 20 && (line[base] > peak - 6 || line[base] - line[base + 6] > 1.8)) base++;
+    hood = buildHood(look.hood, { x: meta.mid ? tail + src.w * 0.235 : Math.max(tail + src.w * 0.765, Math.min(base + 24 * k, b - 26 * k)), z: (x) => { const q = Math.max(a, Math.min(b, x)), n = q | 0; return line[n] + (line[n + 1] - line[n]) * (q - n); }, k, glass: meta.mid && meta.back === undefined });
+  }
 
   /* ---- por baixo: lip, saia e difusor ----
      A parte pintada se funde no para-choque: em cima vale a claridade da lataria, embaixo a da peca, sem
@@ -193,7 +176,7 @@ export function compose(src, id, look, parts, tip) {
   /* luzes, para o brilho de noite e o do freio */
   const spot = (code, a, b) => { let n = 0, sx = 0, sz = 0; for (let x = a | 0; x < b; x++) for (let z = 0; z < src.h; z++) if (d[at(x, z) + 3] === code) { n++; sx += x; sz += z; } return n > 2 ? { x: sx / n, z: sz / n } : null; };
   const lamps = { tail: spot(CODE.lamp, tail, tail + src.w * 0.2) || { x: tail + 4, z: src.h * 0.52 }, head: spot(CODE.lamp, tail + src.w * 0.8, end + 1) || { x: end - 7, z: src.h * 0.44 } };
-  return { art: { w: W, h: H, d, p, b }, car: { wheels, wide: meta.wide, ox: tail, len: src.w, high: src.h, boxy: !!meta.boxy, stripe, poke: F ? 1 : 0, front: meta.front, back: meta.back, hatch: meta.hatch, up: pipe.part === 'up', top: meta.top, band: meta.band, lid: meta.deck ? { x: tail + meta.deck - 1, c: null } : meta.fixed && !meta.hatch ? { x: tail + meta.cut[1] - 1, c: Array.isArray(meta.fixed) && look.wing === 'original' ? meta.fixed : null } : null, cabin: !!cop, bed: meta.bed ? { a: tail + meta.bed.from, b: tail + meta.bed.to, floor: meta.bed.floor, wall: meta.bed.wall, skin: meta.bed.skin, bows: meta.bed.bows, tarp: (TARPS.find((t) => t.id === look.bed) || {}).c || null } : null }, lamps, pipe, bar, clear: Math.min(rear, side, nose) };
+  return { wing, hood, art: { w: W, h: H, d, p, b }, car: { wheels, wide: meta.wide, ox: tail, len: src.w, high: src.h, boxy: !!meta.boxy, stripe, poke: F ? 1 : 0, front: meta.front, back: meta.back, hatch: meta.hatch, up: pipe.part === 'up', top: meta.top, band: look.hood === 'grelhas' ? null : meta.band, lid: meta.deck ? { x: tail + meta.deck - 1, c: null } : meta.fixed && !meta.hatch ? { x: tail + meta.cut[1] - 1, c: Array.isArray(meta.fixed) && look.wing === 'original' ? meta.fixed : null } : null, cabin: !!cop, bed: meta.bed ? { a: tail + meta.bed.from, b: tail + meta.bed.to, floor: meta.bed.floor, wall: meta.bed.wall, skin: meta.bed.skin, bows: meta.bed.bows, tarp: (TARPS.find((t) => t.id === look.bed) || {}).c || null } : null }, lamps, pipe, bar, clear: Math.min(rear, side, nose) };
 }
 
 /** a roda de fabrica, recortada do proprio desenho. O centro e o do aro, medido pela borda clara dele:

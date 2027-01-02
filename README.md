@@ -189,8 +189,12 @@ mudam o valor, `X` volta a categoria ao original e `Y` sorteia.
   de rua brasileiros. O Uno novo já sai com uma, e convive com todas as outras peças.
 - **Para-lamas** (`kits.js`, tabela `ARCHES` em `data.js`). O alargado não muda a forma do carro: é uma aba
   que acompanha a roda, com a claridade da lataria vizinha e no máximo metade da chapa que existe ali.
-- **Peças** (`kits.js`). Lâmina e suporte da asa são peças separadas, com vão entre eles, e o que é
-  pintado (para-lama, lip, saia, difusor) se funde na lataria em vez de ficar por cima. Nada tem posição fixa: asa, lip, saia, difusor, para-lama e escape se medem
+- **Aerofólios e capôs** (`solid.js`, `wing.js`, `hood.js`). São modelos em três dimensões escritos em código:
+  lâmina com perfil, placa, suporte, parafuso, trama de carbono. Um pintor pequeno desenha cada um no ângulo do
+  carro, com o dobro dos pixels dele, e o mesmo modelo, em 3/4, é o ícone da garagem. As asas altas têm a
+  profundidade achatada: inteira, de lado, a lâmina viraria uma parede. Os de fábrica também estão aqui (`OWN`), e
+  o desenho original deles é cortado do carro.
+- **Peças** (`kits.js`). O que é pintado (para-lama, lip, saia, difusor) se funde na lataria em vez de ficar por cima. Nada tem posição fixa: asa, lip, saia, difusor, para-lama e escape se medem
   pelas rodas, pela saia, pela tampa e pelo capô de cada carroceria. A ponteira é a da Oficina:
   trocar na garagem muda o som, e trocar na Oficina muda o desenho.
 - **Pintura** (`paint.js`). O pixel de lataria não guarda cor, só claridade. Cada acabamento é uma

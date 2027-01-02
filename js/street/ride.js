@@ -7,6 +7,7 @@ import { buildStack, renderStack, PITCH } from './stack.js';
 import { dress, hex } from './paint.js';
 import { compose, stockRim, face } from './kits.js';
 import { wheelSet } from './wheel.js';
+import { renderSolid } from './solid.js';
 import { CAR_OF } from './data.js';
 
 export const TURN = 4, STEP = 0.024;   // quadros de cada lado, e o angulo entre eles
@@ -52,7 +53,8 @@ export class Ride {
   }
   frame(k) {
     const f = this.cv[k]; if (f) return f; const raw = this.raw[k] = this.raw[k] || renderStack(this.stack, k * STEP), { front, back } = dress(raw, this.look, this.light);
-    return (this.cv[k] = { ...raw, d: null, front: paintCv(front, raw.w, raw.h), back: back && paintCv(back, raw.w, raw.h) });
+    const solid = (m) => { if (!m) return null; const w = renderSolid(m, { cx: this.stack.L / 2, ox: raw.ox, oy: raw.oy }, k * STEP, this.look, this.light); return { x: w.x, y: w.y, w: w.w, h: w.h, cv: paintCv(w.front, w.W, w.H), shade: paintCv(w.shade, w.W, w.H) }; };
+    return (this.cv[k] = { ...raw, d: null, front: paintCv(front, raw.w, raw.h), back: back && paintCv(back, raw.w, raw.h), solids: [solid(this.kit.hood), solid(this.kit.wing)].filter(Boolean) });
   }
   /** prepara um quadro que falta; devolve false quando nao falta nenhum */
   warm() { for (const k of [0, 1, -1, 2, -2, 3, -3, 4, -4]) if (!this.cv[k]) { this.frame(k); return true; } return false; }
@@ -91,6 +93,7 @@ export class Ride {
     if (f.back) slices(f.back);
     for (const [i, w] of wheels.entries()) { const D = w.set.D; g.drawImage(w.set.frame(turn(i).angle, turn(i).omega), Math.round(w.x - D / 2), Math.round(w.y - D / 2), D, D); }
     slices(f.front);
+    for (const w of f.solids) { const y = y0 + w.y + off(Math.max(0, Math.min(n - 1, (w.x + w.w / 2) / sw | 0))); g.drawImage(w.shade, x0 + w.x, y, w.w, w.h); g.drawImage(w.cv, x0 + w.x, y, w.w, w.h); }
 
     if (this.kit.bar) this.bar(g, s, (y) => { const q = this.kit.bar, o = f.put(q.x, y, q.z); return [Math.round(o.x + x0), Math.round(o.y + y0 + off(n / 2 | 0))]; });
 

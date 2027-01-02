@@ -5,6 +5,8 @@
  * o valor, e o carro la em cima troca na hora.
  */
 import { WINGS, FLARES, LIPS, SKIRTS, DIFFS, HOODS, RIMS, VINYLS, TINTED, STRIPES, GLASSES, SWATCHES, RIM_COLORS, NEONS, LIVERIES, BODIES, STOCK, factory, TARPS, RACKS } from './data.js';
+import { wingIcon } from './wing.js';
+import { hoodIcon } from './hood.js';
 import { FINISHES, hex, paintTable } from './paint.js';
 
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
@@ -37,10 +39,10 @@ export class Garage {
       { name: 'Pintura', rows: [chips('finish', 'Acabamento', FINISHES), colors('paint', 'Cor', SWATCHES, { any: true }), colors('second', 'Segunda cor', SWATCHES, { any: true, when: () => (FINISHES.find((f) => f.id === L().finish) || {}).two }), chips('glass', 'Vidros', GLASSES), chips('bed', 'Caçamba', TARPS, { when: () => !!BODIES[A.body()].bed }), colors('neon', 'Neon', NEONS, { off: 'Apagado' })] },
       { name: 'Vinil', rows: [list('vinyl', 'Vinil', VINYLS, art('vinis')), colors('vinylColor', 'Cor do vinil', SWATCHES, { any: true, when: () => L().vinyl !== null && L().vinyl < TINTED }), range('vinylY', 'Altura do vinil', -14, 14, 1, (v) => (v ? `${v > 0 ? '+' : ''}${v}` : 'centro'), { when: () => L().vinyl !== null }), range('vinylSize', 'Tamanho do vinil', 0.6, 1.3, 0.05, (v) => `${Math.round(v * 100)}%`, { when: () => L().vinyl !== null }), chips('stripe', 'Faixas', [none('Sem'), ...STRIPES], { when: () => !truck() }), colors('stripeColor', 'Cor das faixas', SWATCHES, { any: true, when: () => L().stripe !== null && !truck() })] },
       { name: 'Rodas', rows: [list('rim', 'Roda', RIMS, art('rodas', 0.9), [none('Original')]), colors('rimColor', 'Cor da roda', RIM_COLORS, { any: true, when: () => L().rim !== null }), colors('caliper', 'Pinça de freio', RIM_COLORS, { when: () => L().rim !== null }), range('size', 'Tamanho do conjunto', 0.86, 1.18, 0.02, (v) => `${Math.round(v * 100)}%`), range('tire', 'Aro dentro do pneu', 0.58, 0.90, 0.02, (v) => `${Math.round(13 + (v - 0.5) * 25)} pol.`, { when: () => L().rim !== null })] },
-      { name: 'Aerofólio', rows: [list('wing', 'Aerofólio', WINGS, art('asas', 1), [{ id: 'original', name: 'Original' }, { id: 'sem', name: 'Sem' }])] },
+      { name: 'Aerofólio', rows: [list('wing', 'Aerofólio', WINGS, (i, c) => this.solid(wingIcon, i, c), [{ id: 'original', name: 'Original' }, { id: 'sem', name: 'Sem' }])] },
       { name: 'Aero', rows: [list('lip', 'Lip dianteiro', LIPS, art('aero', 1)), list('skirt', 'Saia lateral', SKIRTS, (i, c) => this.stamp(c.getContext('2d'), c, P().aero[6 + i], 1)), list('diff', 'Traseira e difusor', DIFFS, (i, c) => this.stamp(c.getContext('2d'), c, P().aero[14 + i], 1)), { ...list('rack', 'Em cima do teto', RACKS, art('teto', 1)), when: () => !!BODIES[A.body()].rack }] },
       { name: 'Widebody', rows: [list('flare', 'Para-lamas alargados', FLARES, art('arcos', 0.8)), range('track', 'Rodas para fora', 0, 6, 1, cm)] },
-      { name: 'Capô', rows: [chips('hood', 'Capô', [none('Original'), ...HOODS], { when: () => !truck() })] },
+      { name: 'Capô', rows: [{ key: 'hood', label: 'Capô', kind: 'cards', when: () => !truck(), get: () => L().hood, set: (v) => set('hood', v), items: () => [none('Original'), ...HOODS.map((h) => ({ ...h, draw: (c) => this.solid(hoodIcon, h.id, c) }))] }] },
       { name: 'Escape', rows: [{ key: 'tip', label: 'Ponteira (muda o som também)', kind: 'cards', get: () => A.tip(), set: (v) => A.setTip(v), items: () => A.tips().map((t) => ({ ...t, draw: t.art === null ? null : (c) => this.stamp(c.getContext('2d'), c, P().escapes[t.art], 1) })) }] },
       { name: 'Suspensão', rows: [range('ride', 'Altura', -8, 18, 1, cm), range('rake', 'Traseira mais alta que a frente', -6, 8, 1, cm), range('camber', 'Cambagem', 0, 8, 1, (v) => `${v ? '-' : ''}${(v * 1.5).toFixed(1).replace('.', ',')}°`)] }
     ];
@@ -68,6 +70,9 @@ export class Garage {
     if (w < 390 && !(w === 64 && h === 64)) for (let i = 0; i < d.length; i += 4) if (d[i + 3] && d[i + 1] - Math.max(d[i], d[i + 2]) > 14) { const v = Math.min(255, d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11 | 0) * 3; d[i] = tab[v]; d[i + 1] = tab[v + 1]; d[i + 2] = tab[v + 2]; }
     t.getContext('2d').putImageData(new ImageData(d, w, h), 0, 0); g.imageSmoothingEnabled = s < 1; g.clearRect(0, 0, c.width, c.height); g.drawImage(t, Math.round((c.width - w * s) / 2), Math.round((c.height - h * s) / 2), w * s, h * s);
   }
+
+  /** aerofolio e capo do cartao saem do mesmo modelo que vai no carro */
+  solid(icon, i, c) { const k = icon(i, this.app.look(), { tint: [1, 1, 1], ink: [20, 16, 26] }), t = document.createElement('canvas'), g = c.getContext('2d'), s = Math.min((c.width - 8) / k.W, (c.height - 6) / k.H, 2); t.width = k.W; t.height = k.H; t.getContext('2d').putImageData(new ImageData(k.front, k.W, k.H), 0, 0); g.imageSmoothingEnabled = s < 1; g.imageSmoothingQuality = 'high'; g.clearRect(0, 0, c.width, c.height); g.drawImage(t, Math.round((c.width - k.W * s) / 2), Math.round((c.height - k.H * s) / 2), k.W * s, k.H * s); }
 
   show(want = !this.open) { if (want === this.open) return; this.open = want; this.root.classList.toggle('open', want); this.root.inert = !want; if (want) { this.livery = null; this.row = 0; this.sure = false; this.told = ''; this.render(); } this.app.opened(want); }
   go(i) { const n = this.cats.length; this.cat = ((i % n) + n) % n; this.row = 0; this.render(); }

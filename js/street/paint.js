@@ -32,13 +32,14 @@ export function paintTable(look, ink) {
 export const GLASS = { original: null, claro: [1.55, 1.6, 1.6], fume: [0.5, 0.5, 0.52], preto: [0.16, 0.16, 0.18], azul: [0.55, 0.95, 1.9], ambar: [1.9, 1.15, 0.5], verde: [0.6, 1.5, 0.9] };
 
 /** f: quadro de renderStack. Devolve a parte da frente e o fundo das caixas de roda */
-export function dress(f, look, light, outline = true) {
+/** cell: lado do grao da metalica, em pixels do quadro */
+export function dress(f, look, light, outline = true, cell = 1) {
   const { w, h, d } = f, ink = light.ink, tab = paintTable(look, ink), spark = { metalica: 9, candy: 5, camaleao: 7, perolada: 4 }[look.finish] || 0, tint = GLASS[look.glass] || null;
   const o = new Uint8ClampedArray(d.length), back = new Uint8ClampedArray(d.length), [lr, lg, lb] = light.tint; let wells = false;
   for (let i = 0, n = 0; i < d.length; i += 4, n++) {
     const a = d[i + 3]; if (!a) continue; let r = d[i], g = d[i + 1], b = d[i + 2];
     if (a === CODE.well) { back[i] = r * lr; back[i + 1] = g * lg; back[i + 2] = b * lb; back[i + 3] = 255; wells = true; continue; }
-    if (a === CODE.paint) { const k = r * 3; r = tab[k]; g = tab[k + 1]; b = tab[k + 2]; if (spark) { const s = Math.sin(n * 12.9898) * 43758.5; const q = (s - Math.floor(s) - 0.5) * spark * (d[i] / 90); r += q; g += q; b += q; } }
+    if (a === CODE.paint) { const k = r * 3; r = tab[k]; g = tab[k + 1]; b = tab[k + 2]; if (spark) { const s = Math.sin((cell > 1 ? ((n / w / cell | 0) * w + (n % w / cell | 0)) : n) * 12.9898) * 43758.5; const q = (s - Math.floor(s) - 0.5) * spark * (d[i] / 90); r += q; g += q; b += q; } }
     else if (a === CODE.glass && tint) { r *= tint[0]; g *= tint[1]; b *= tint[2]; }
     if (a === CODE.lamp && light.lamps) { r = r * 1.5 + 30; g = g * 1.35 + 18; b = b * 1.25 + 10; } else { r *= lr; g *= lg; b *= lb; }
     o[i] = r; o[i + 1] = g; o[i + 2] = b; o[i + 3] = 255;

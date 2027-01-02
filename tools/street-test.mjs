@@ -19,6 +19,7 @@ import { ENGINE_PROFILES } from '../js/engines/index.js';
 import { compose, stockRim, face } from '../js/street/kits.js';
 import { PART, buildStack, renderStack } from '../js/street/stack.js';
 import { dress } from '../js/street/paint.js';
+import { renderSolid } from '../js/street/solid.js';
 import { BODIES, CAR_OF, STOCK, LIVERIES, WINGS, FLARES, LIPS, SKIRTS, DIFFS, HOODS, RIMS, VINYLS, STRIPES, TIPS, RACKS } from '../js/street/data.js';
 import { outfit, tuneUp, kindOf } from '../js/street/style.js';
 
@@ -32,7 +33,7 @@ function png(file) {
 }
 const json = (f) => JSON.parse(fs.readFileSync(new URL(`../art/${f}.json`, import.meta.url))), cars = json('cars'), aros = json('aros'), boxes = json('parts'), bad = [], parts = {};
 for (const [k, list] of Object.entries(boxes)) { const a = png(`parts/${k}.png`); parts[k] = list.map(([x, y, w, h]) => { const d = new Uint8ClampedArray(w * h * 4); for (let j = 0; j < h; j++) d.set(a.d.subarray(((y + j) * a.w + x) * 4, ((y + j) * a.w + x + w) * 4), j * w * 4); return { w, h, d }; }); }
-for (const [k, n, names] of [['asas', 24, WINGS], ['arcos', 16, FLARES], ['aero', 20, [...LIPS, ...SKIRTS, ...DIFFS]], ['rodas', 48, RIMS], ['vinis', 16, VINYLS], ['teto', 6, RACKS], ['escapes', 20, null]]) if (parts[k].length !== n || (names && names.length !== n)) bad.push(`${k}: ${parts[k].length} desenhos e ${names && names.length} nomes, esperava ${n}`);
+for (const [k, n, names] of [['arcos', 16, FLARES], ['aero', 20, [...LIPS, ...SKIRTS, ...DIFFS]], ['rodas', 48, RIMS], ['vinis', 16, VINYLS], ['teto', 6, RACKS], ['escapes', 20, null]]) if (parts[k].length !== n || (names && names.length !== n)) bad.push(`${k}: ${parts[k].length} desenhos e ${names && names.length} nomes, esperava ${n}`);
 face(parts);
 for (const p of ENGINE_PROFILES) if (!CAR_OF[p.id] || !BODIES[CAR_OF[p.id][0]]) bad.push(`motor sem carro: ${p.id}`);
 
@@ -42,10 +43,15 @@ if (on('pecas')) for (const id of Object.keys(BODIES).filter((_, i) => i % SLICE
   { const q = aros[id]; if (!q || q[3] < 20 || q[3] * 2 > q[2]) bad.push(`${id}: roda de fabrica sem recorte fino`); }
   const bare = compose(src, id, STOCK, parts, null), truck = BODIES[id].truck; if (bare.clear > (BODIES[id].boxy ? 24 : 14) || bare.clear < 1) bad.push(`${id}: altura do chao estranha (${bare.clear})`);
   const diff = (k) => { let n = 0; for (let i = 0; i < k.art.d.length; i += 4) if (k.art.d[i] !== bare.art.d[i] || k.art.d[i + 3] !== bare.art.d[i + 3]) n++; return n; };
-  const t = [...WINGS.map((_, i) => [{ wing: i }, i ? 10 : 5]), ...FLARES.map((_, i) => [{ flare: i }, 40]), ...LIPS.map((_, i) => [{ lip: i }, 20]), ...SKIRTS.map((_, i) => [{ skirt: i }, 60]), ...DIFFS.map((_, i) => [{ diff: i }, 20]), ...(truck ? [] : HOODS.map((h) => [{ hood: h.id }, 8])), ...(BODIES[id].rack ? RACKS.map((_, i) => [{ rack: i }, 250]) : []), ...VINYLS.map((_, i) => [{ vinyl: i }, truck ? 80 : 300]), ...(truck ? [] : ['lateral', 'rali', 'abelha'].map((s) => [{ stripe: s }, 30]))];   // o 1113 quase nao tem lataria: a carroceria e de madeira
+  const t = [...FLARES.map((_, i) => [{ flare: i }, 40]), ...LIPS.map((_, i) => [{ lip: i }, 20]), ...SKIRTS.map((_, i) => [{ skirt: i }, 60]), ...DIFFS.map((_, i) => [{ diff: i }, 20]), ...(BODIES[id].rack ? RACKS.map((_, i) => [{ rack: i }, 250]) : []), ...VINYLS.map((_, i) => [{ vinyl: i }, truck ? 80 : 300]), ...(truck ? [] : ['lateral', 'rali', 'abelha'].map((s) => [{ stripe: s }, 30]))];   // o 1113 quase nao tem lataria: a carroceria e de madeira
   for (const [look, min] of t) { try { const n = diff(compose(src, id, { ...STOCK, ...look }, parts, null)); fits++; if (n < min) bad.push(`${id}: ${JSON.stringify(look)} quase nao aparece (${n} pixels)`); } catch (e) { bad.push(`${id}: ${JSON.stringify(look)} quebrou: ${e.message}`); } }
   for (const tip of [...Object.values(TIPS), 12]) { try { const k = compose(src, id, STOCK, parts, tip); fits++; if (diff(k) < 8) bad.push(`${id}: ponteira ${tip} nao aparece`); if (!Number.isFinite(k.pipe.x + k.pipe.z)) bad.push(`${id}: ponteira ${tip} sem saida`); } catch (e) { bad.push(`${id}: ponteira ${tip} quebrou: ${e.message}`); } }
   /* escape lateral: a saia e o para-lama nao podem esconder. Saida por cima: em cima do motor */
+  /* aerofolios: cada modelo aparece, fica em cima da traseira (ou do teto) e nao sai do carro */
+  for (const wing of [...WINGS.keys(), 'original']) { const k = compose(src, id, { ...STOCK, wing }, parts, null); fits++; if (!k.wing) { if (wing !== 'original') bad.push(`${id}: asa ${wing} sem modelo`); continue; }
+    const s = buildStack(k.art, k.car); for (const yaw of [0, 0.096, -0.096]) { const f = renderStack(s, yaw), w = renderSolid(k.wing, { cx: s.L / 2, ox: f.ox, oy: f.oy }, yaw, STOCK, light); let n = 0; for (let i = 3; i < w.front.length; i += 4) if (w.front[i]) n++; const a = w.x, e = w.x + w.w; if (n < 90 || n > 9000) bad.push(`${id}: asa ${wing} com ${n} pixels`); if (a < -14 || e > f.w * (BODIES[id].truck ? 1.02 : 0.62)) bad.push(`${id}: asa ${wing} fora do lugar (${a | 0} a ${e | 0} de ${f.w})`); } }
+  /* capos: no meio do capo, sem passar do para-brisa nem do para-choque */
+  if (!truck) for (const h of HOODS.filter((q) => q.id)) { const k = compose(src, id, { ...STOCK, hood: h.id }, parts, null), s = buildStack(k.art, k.car); fits++; for (const yaw of [0, 0.096, -0.096]) { const f = renderStack(s, yaw), w = renderSolid(k.hood, { cx: s.L / 2, ox: f.ox, oy: f.oy }, yaw, STOCK, light); let n = 0; for (let i = 3; i < w.front.length; i += 4) if (w.front[i]) n++; const mid = (w.x + w.w / 2) / f.w; if (n < 120 || n > 9000) bad.push(`${id}: capo ${h.id} com ${n} pixels`); if (BODIES[id].mid ? mid > 0.42 : mid < 0.58 || mid > 0.90) bad.push(`${id}: capo ${h.id} fora do lugar (${mid.toFixed(2)})`); } }
   /* sedan: o vigia tem de parar antes da tampa do porta-malas */
   { const m = buildStack(bare.art, bare.car), ox = bare.car.ox, n = m.open.slice(ox, ox + 10).reduce((a, v) => a + v, 0); if (n > 2 && !BODIES[id].mid && !BODIES[id].hatch) bad.push(`${id}: vidro de tras vai ate a ponta (${n} colunas)`); }
   for (const [name, tip] of Object.entries({ ...TIPS, lateral: 12 })) if (tip >= 11 && tip <= 15) for (const [skirt, flare] of [[null, null], [1, 2], [3, 3], [6, 5]]) { const k = compose(src, id, { ...STOCK, skirt, flare }, parts, tip), n = k.art.p.reduce((a, v) => a + (v === PART.side), 0); fits++; if (n < 60) bad.push(`${id}: ${name} escondido com saia ${skirt} e para-lama ${flare} (${n} pixels)`); }

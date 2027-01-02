@@ -12,7 +12,7 @@ import { defineEngine } from './schema.js';
 export const chevetteAp = defineEngine({
   id: 'ap-chevette',
   brand: 'Chevrolet',
-  group: 'De rua',
+  group: 'Brasileiros',
   car: 'Chevette AP turbo',
   spec: 'VW AP 2.0 8v turbo',
   role: 'Preparado, Brasil',

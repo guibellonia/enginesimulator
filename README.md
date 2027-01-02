@@ -183,8 +183,10 @@ mudam o valor, `X` volta a categoria ao original e `Y` sorteia.
 - **Minhas montagens** (`garage.js`, `street.js`). O visual de cada carro se guarda sozinho; na aba Montagens
   dá para salvar quantas quiser com nome, visual e peças do motor juntos. Ficam no navegador
   (`rua-montagens`), e escolher uma de outro carro troca de carro.
-- **Caçamba** (`bed` em `BODIES`). Na Ram e no 1113 ela é oca de verdade, com fundo, parede de dentro e caixa
+- **Caçamba** (`bed` em `BODIES`). Na Ram, na F-1000 e no 1113 ela é oca de verdade, com fundo, parede de dentro e caixa
   de roda. Na garagem dá para cobrir com lona.
+- **Escada no teto** (`rack` em `BODIES`). Rack, quatro escadas e o kit do instalador, na aba Aero, para os carros
+  de rua brasileiros. O Uno novo já sai com uma, e convive com todas as outras peças.
 - **Para-lamas** (`kits.js`, tabela `ARCHES` em `data.js`). O alargado não muda a forma do carro: é uma aba
   que acompanha a roda, com a claridade da lataria vizinha e no máximo metade da chapa que existe ali.
 - **Peças** (`kits.js`). Lâmina e suporte da asa são peças separadas, com vão entre eles, e o que é
@@ -218,7 +220,7 @@ mudam o valor, `X` volta a categoria ao original e `Y` sorteia.
   há um túnel, com eco de concreto no som.
 
 A arte foi gerada por IA e convertida por `tools/street-cars.py`, `street-parts.py` e
-`street-scenes.py`, que acham a grade de pixels, limpam o fundo e põem tudo na mesma escala (48
+`street-scenes.py`, que acham a grade de pixels, limpam o fundo (transparente, branco, xadrez, magenta ou cor lisa) e põem tudo na mesma escala (48
 pixels por metro). Os originais ficam fora do repositório. Para criar um carro: o desenho de lado,
 verde e com a frente para a direita, entra em `street-cars.py`, e uma linha em `BODIES` e outra em
 `CAR_OF`, em `js/street/data.js`.
@@ -508,11 +510,12 @@ já coloca o novo na lenta.
 | Aston Martin | DB9 do Wolf (V12) |
 | Audi | Le Mans quattro do Darius (V10 biturbo) |
 | BMW | M3 GTR do Most Wanted (V8), M3 E30 (S14), M3 E46 (S54), M5 E60 (V10 S85), M5 F90 (S63 V8 biturbo), M3 G80 (S58 biturbo) |
-| Chevrolet | Corvette Z06 do Cross (LS7), Corvette de comando bravo, Chevette AP turbo, Vectra B 2.0 8v, 2.0 16v e 2.5 V6 |
+| Chevrolet | Corvette Z06 do Cross (LS7), Corvette de comando bravo, Chevette AP turbo, Vectra B 2.0 8v, 2.0 16v e 2.5 V6, Opala Comodoro e Diplomata 4.1, Omega 4.1, Suprema 3.0, Kadett GSi, Astra 2.0 8v e GSi 16v, Chevette 1.4, Corsa 1.0, 1.6 e 1.8, Cruze 1.4 turbo sedã e Sport6 |
 | Dodge | Charger 1970 do Toretto (HEMI com blower), Charger 1969 da Angie (440), Ram (Cummins 6BT) |
 | Ferrari | 599 GTB (V12) |
-| Ford | Mustang GT com compressor, Mustang biturbo |
-| Honda | S2000 da Suki (F20C), NSX da Mia (C32B V6) |
+| Fiat | Uno Turbo 1.4, Uno 1.0 (com escada), Palio 1.8R, Marea Turbo (cinco cilindros), Punto T-Jet |
+| Ford | Mustang GT com compressor, Mustang biturbo, Maverick GT 302, Escort XR3 (CHT), F-1000 (MWM 229 diesel) |
+| Honda | S2000 da Suki (F20C), NSX da Mia (C32B V6), Civic G10 1.5 turbo |
 | Infiniti | G35 (VQ35DE V6) |
 | Lamborghini | Gallardo (V10), Murciélago LP640 (V12) |
 | Mazda | RX-7 bridge port, RX-7 do Kenji |
@@ -523,11 +526,11 @@ já coloca o novo na lenta.
 | Porsche | Boxster S 986, Cayman S do Baron (nº 10 da Blacklist do Most Wanted), 911 Turbo 930, 911 GT3 RS 992 de fábrica e com escape JCR, 911 GT2 RS 991, Carrera GT (V10), 918 Spyder (V8) |
 | Scania | V8 |
 | Toyota | Supra T-66 do Brian, Supra de 800 cv, Supra (2JZ), Chaser (1JZ) |
-| Volkswagen | Golf VR6, Golf TDI |
+| Volkswagen | Golf VR6, Golf TDI, Golf GTI mk4 1.8T, Gol GTi, Voyage AP 1.8 e 1.6, Santana 2.0, Jetta GLI, up! TSI (três cilindros) |
 | Genérico | quatro cilindros 2.0 |
 
-As coleções são filtros: Velozes e Furiosos, Underground 2, Most Wanted, Carbon, De rua,
-Esportivos e Diesel.
+As coleções são filtros: Velozes e Furiosos, Underground 2, Most Wanted, Carbon, Brasileiros,
+De rua, Esportivos e Diesel.
 
 Nos motores de série mais novos da lista, potência e torque seguem a ficha do carro (V6,
 V12, Vectras e Corvette Z06). Nos carros de filme e de
@@ -568,7 +571,7 @@ O que as gravações ensinaram sobre cada arquitetura:
 
 ### Calibração por gravação
 
-Os 30 motores mais novos e o RX-7 bridge port tiveram o timbre ajustado por gravações de
+Os 59 motores mais novos e o RX-7 bridge port tiveram o timbre ajustado por gravações de
 carros reais, de preferência em túnel, com escape aberto e sem música. De cada trecho em
 aceleração sai o giro, quadro a quadro, e a força de cada ordem do virabrequim em cada
 faixa. Um ajuste automático procura então os comprimentos dos tubos, a força de cada
@@ -594,6 +597,23 @@ que 4.000 e 6.000 rpm se confundem.
 | 911 GT2 RS | [escape reto](https://www.youtube.com/watch?v=2MLGS-mIf4M), [Goodwood](https://www.youtube.com/watch?v=dVgWz8rr0aI) e [na rua](https://www.youtube.com/watch?v=mtaGmOb499g) |
 | Carrera GT | [câmera ao lado da ponteira, 0:47](https://www.youtube.com/watch?v=rHiIFeBi6GU&t=47s) |
 | 918 Spyder | [sete passagens em pista](https://www.youtube.com/watch?v=5S9tZY5RxwM) |
+
+Os 29 brasileiros saíram de 71 vídeos, medidos pelo mesmo método; os que mandaram no timbre:
+
+| Carro | Gravação |
+|---|---|
+| Opala 4.1 | [um](https://www.youtube.com/watch?v=NcOoHuZqqEQ), [dois](https://www.youtube.com/watch?v=Te5t6zfvvUg) e [três](https://www.youtube.com/watch?v=DRwOLgiLKDs) |
+| Omega | [4.1 com escape 6x2x1](https://www.youtube.com/watch?v=Af1WciuYkWs), que manda no sedã, e [3.0](https://www.youtube.com/watch?v=TlbZy4QxErM) |
+| Maverick 302 | [num túnel](https://www.youtube.com/watch?v=Eudv6EUrSyQ) |
+| Marea Turbo | [puxando em giro alto](https://www.youtube.com/watch?v=1pUFBfoMNAo) |
+| Uno Turbo, Golf 1.8T, Civic 1.5T | [Uno](https://www.youtube.com/watch?v=KfHaylR6zuQ), [Golf](https://www.youtube.com/watch?v=SXIwKvqBi-8), [Civic](https://www.youtube.com/watch?v=J-Jw0dE-amE) |
+| AP 2.0 e 1.8, Santana | [Gol](https://www.youtube.com/watch?v=ytVcF8iy2PE), [Voyage](https://www.youtube.com/watch?v=RYNlzJutMMY), [Santana](https://www.youtube.com/watch?v=GmhP7Mo1Mlg) |
+| Chevette, XR3, F-1000 | [Chevette](https://www.youtube.com/watch?v=iy8qipsSYeU), [XR3](https://www.youtube.com/watch?v=1wlfkz25GuQ), [F-1000](https://www.youtube.com/watch?v=yB91Ogy6Bqk) |
+| Corsa | [1.0](https://www.youtube.com/watch?v=4Iz6_2lDfao), [1.6](https://www.youtube.com/watch?v=ICn-ka-Tgms) e [1.8](https://www.youtube.com/watch?v=LkvQc-aSRZk) |
+| Kadett, Astra, Palio, Uno 1.0, Voyage 1.6 | [Kadett](https://www.youtube.com/watch?v=XhxQeinI7Ms), [Astra 8v](https://www.youtube.com/watch?v=b0qwHqXUufM), [Astra 16v](https://www.youtube.com/watch?v=X5memMtfquU), [Palio](https://www.youtube.com/watch?v=yX6kGHU-Bpk), [Fire](https://www.youtube.com/watch?v=lbsyvLp-tb8), [Voyage](https://www.youtube.com/watch?v=m4d4PhvDrqk) |
+
+Só as raias fortes viram alvo. As fracas são teto: fundo de gravação não se copia. Seis em linha engana o
+rastreador, que lê metade do giro quando a ordem 3 é forte demais; nesses trechos a tabela é corrigida.
 
 Duas gravações do mesmo carro diferem uns 10 dB por faixa entre si, por causa do
 microfone, do escape e do lugar. Esse é o limite do que dá para perseguir. No 350Z manda

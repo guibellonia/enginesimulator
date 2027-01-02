@@ -2,7 +2,7 @@
  * layouts.js - o que se repete entre motores da mesma arquitetura.
  *
  *   fire([1, 5, 3, 6, 2, 4], runner)   ordem de ignicao -> lista de cilindros
- *   V6, V8, V12, BOXER                 ponto de partida de cada arquitetura
+ *   I4, I6, V6, V8, V12, BOXER         ponto de partida de cada arquitetura
  *
  * defineEngine(perfil, V6) aplica a familia por baixo do perfil. Um motor
  * tambem serve de familia: o G35 parte do 350Z e so diz o que muda.
@@ -21,6 +21,55 @@ export function fire(order, runner, { bank = () => 0, angles } = {}) {
 export const oddEven = (n) => (n % 2 ? 0 : 1);
 /** numeracao corrida: primeira metade numa bancada, segunda na outra */
 export const halves = (total) => (n) => (n <= total / 2 ? 0 : 1);
+
+/* Quatro em linha de carro nacional: coletor de ferro, linha longa e bem
+   abafada. Nas gravacoes a ordem 2 manda sozinha, e a 4 vem atras. */
+export const I4 = {
+  engine: { idleRpm: 850, inertia: 0.17, idleAirBase: 0.044, starterTorque: 100, starterMaxRpm: 340 },
+  combustion: { exhaustOpenDeg: 260, turbulence: 0.34, variance: 0.05, jitterDeg: 0.9, motoringLevel: 0.30, overrunLevel: 0.54, cylSpread: 0.03 },
+  exhaust: {
+    gasSpeed: 480, mainPipeLength: 2.40, damping: 2600, runnerDamping: 5600, flowNoise: 0.07, open: 0.3, steepen: 1.6, cylinderReflection: 0.55,
+    muffler: { chamberLength: 0.70, feedback: -0.42, damping: 950, amount: 0.50 },
+    outletReflection: -0.50, outletDamping: 2300, radiationHp: 84, gain: 1.3
+  },
+  intake: { openDeg: 190, plenumHz: 108, plenumQ: 2.7, hornHz: 470, hornQ: 1.9, airboxLp: 1500, gain: 0.16 },
+  mechanical: {
+    blockResonances: [[175, 2.4, 1.00], [400, 2.8, 0.58], [840, 3.1, 0.32], [1600, 3.4, 0.15]],
+    blockGain: 0.55, rumbleHz: 130, rumbleLevel: 0.18, tickHz: 2250, tickQ: 3.6, tickLevel: 0.10, tickDecayMs: 0.38
+  },
+  starter: { whineHz: 1650, whineLevel: 0.50, grindHz: 250, grindLevel: 0.54, maxRpm: 410 },
+  mix: { master: 1.15, exhaust: 1.0, intake: 0.42, block: 0.5, mech: 0.30, turbo: 0, knock: 0, whine: 0 },
+  synth: { growl: 0.5 },
+  cabin: {
+    wet: 0.40, lengthMs: 310, buildMs: 8, t60Ms: 180, lowpassHz: 3200,
+    resonances: [[96, 3.2, 1.00], [190, 2.8, 0.70], [365, 2.2, 0.45], [735, 1.8, 0.26], [1380, 1.5, 0.11]],
+    taps: [[0.0, 1.00], [2.5, -0.42], [5.7, 0.30], [9.5, -0.20], [14.8, 0.13]], seed: 41000
+  }
+};
+
+/* Seis em linha de carro grande: uma queima a cada 120 graus, tudo na ordem 3. */
+export const I6 = {
+  engine: { idleRpm: 740, stallRpm: 320, catchRpm: 260, inertia: 0.30, idleAirBase: 0.046, starterTorque: 190, starterMaxRpm: 350 },
+  combustion: { exhaustOpenDeg: 245, turbulence: 0.32, variance: 0.05, jitterDeg: 0.9, motoringLevel: 0.30, overrunLevel: 0.50, cylSpread: 0.03 },
+  exhaust: {
+    gasSpeed: 485, mainPipeLength: 2.75, damping: 2800, runnerDamping: 5400, flowNoise: 0.07, open: 0.3, steepen: 1.4, cylinderReflection: 0.58,
+    muffler: { chamberLength: 0.60, feedback: -0.40, damping: 1000, amount: 0.46 },
+    outletReflection: -0.52, outletDamping: 2400, radiationHp: 70, gain: 1.35
+  },
+  intake: { openDeg: 190, plenumHz: 92, plenumQ: 2.8, hornHz: 430, hornQ: 2.0, airboxLp: 1500, gain: 0.18 },
+  mechanical: {
+    blockResonances: [[135, 2.3, 1.00], [325, 2.7, 0.60], [690, 3.0, 0.32], [1350, 3.3, 0.15]],
+    blockGain: 0.55, rumbleHz: 115, rumbleLevel: 0.18, tickHz: 2150, tickQ: 3.6, tickLevel: 0.10, tickDecayMs: 0.40
+  },
+  starter: { whineHz: 1450, whineLevel: 0.50, grindHz: 225, grindLevel: 0.58, maxRpm: 390 },
+  mix: { master: 1.15, exhaust: 1.0, intake: 0.42, block: 0.5, mech: 0.28, turbo: 0, knock: 0, whine: 0 },
+  synth: { growl: 0.7 },
+  cabin: {
+    wet: 0.41, lengthMs: 340, buildMs: 10, t60Ms: 205, lowpassHz: 3300,
+    resonances: [[82, 3.4, 1.00], [165, 2.9, 0.74], [320, 2.3, 0.48], [640, 1.9, 0.28], [1220, 1.5, 0.13]],
+    taps: [[0.0, 1.00], [3.0, -0.44], [6.7, 0.31], [11.0, -0.22], [17.0, 0.14]], seed: 61000
+  }
+};
 
 /* V6 de 60 graus aspirado. Cada bancada queima a cada 240 graus, o que daria
    uma ordem 1,5 forte de cada lado. Nas gravacoes ela fica 10 a 25 dB abaixo

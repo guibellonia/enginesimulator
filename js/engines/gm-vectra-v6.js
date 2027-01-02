@@ -11,7 +11,7 @@ import { V6 } from './layouts.js';
 export const vectraV6 = defineEngine({
   id: 'gm-vectra-v6',
   brand: 'Chevrolet',
-  group: 'De rua',
+  group: 'Brasileiros',
   car: 'Vectra B 2.5 V6',
   spec: 'X25XE 2.5 V6 24v',
   role: 'Opel, 1998',

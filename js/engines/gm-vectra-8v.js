@@ -12,7 +12,7 @@ import { defineEngine } from './schema.js';
 export const vectra8v = defineEngine({
   id: 'gm-vectra-8v',
   brand: 'Chevrolet',
-  group: 'De rua',
+  group: 'Brasileiros',
   car: 'Vectra B 2.0 8v',
   spec: 'GM Família II 2.0',
   role: 'Chevrolet, 1998',

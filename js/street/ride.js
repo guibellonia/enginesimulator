@@ -39,7 +39,7 @@ export class Ride {
 
   /** aparencia, ponteira e luz. So refaz o que mudou */
   wear(look, tip, light = this.light) {
-    const shape = JSON.stringify([look.wing, look.flare, look.lip, look.skirt, look.diff, look.hood, tip, look.vinyl, look.vinylColor, look.vinylY, look.vinylSize, look.stripe, look.stripeColor, look.bed]);
+    const shape = JSON.stringify([look.wing, look.flare, look.lip, look.skirt, look.diff, look.hood, tip, look.vinyl, look.vinylColor, look.vinylY, look.vinylSize, look.stripe, look.stripeColor, look.bed, look.rack]);
     const skin = JSON.stringify([look.paint, look.finish, look.second, look.glass, light.id || 0]), rim = JSON.stringify([look.rim, look.rimColor, look.size, look.tire, look.caliper, look.camber, light.id || 0]);
     this.look = look; this.light = light;
     if (shape !== this.shape) { this.shape = shape; this.kit = compose(this.src, this.id, look, this.shop.parts, tip); this.stack = buildStack(this.kit.art, this.kit.car); this.raw = {}; this.cv = {}; }

@@ -53,6 +53,35 @@ import { gt3Rs992 } from './porsche-992-gt3-rs.js';
 import { gt2Rs } from './porsche-gt2-rs.js';
 import { carreraGt } from './porsche-carrera-gt.js';
 import { spyder918 } from './porsche-918.js';
+import { opala41 } from './gm-opala-41.js';
+import { opalaDiplomata } from './gm-opala-diplomata.js';
+import { omega30 } from './gm-omega-30.js';
+import { omega41 } from './gm-omega-41.js';
+import { kadettGsi } from './gm-kadett-gsi.js';
+import { astra8v } from './gm-astra-8v.js';
+import { astraGsi } from './gm-astra-gsi.js';
+import { chevette14 } from './gm-chevette-14.js';
+import { corsa10 } from './gm-corsa-10.js';
+import { corsa16 } from './gm-corsa-16.js';
+import { corsa18 } from './gm-corsa-18.js';
+import { golGti } from './vw-gol-gti.js';
+import { voyageAp } from './vw-voyage-ap.js';
+import { voyage16 } from './vw-voyage-16.js';
+import { santana20 } from './vw-santana-20.js';
+import { golf18t } from './vw-golf-18t.js';
+import { unoTurbo } from './fiat-uno-turbo.js';
+import { unoFire } from './fiat-uno-fire.js';
+import { palio18r } from './fiat-palio-18r.js';
+import { mareaTurbo } from './fiat-marea-turbo.js';
+import { maverick302 } from './ford-maverick-302.js';
+import { xr3Cht } from './ford-xr3-cht.js';
+import { f1000Mwm } from './ford-f1000-mwm.js';
+import { jettaGli } from './vw-jetta-gli.js';
+import { upTsi } from './vw-up-tsi.js';
+import { cruze14t } from './gm-cruze-14t.js';
+import { cruzeSport6 } from './gm-cruze-sport6.js';
+import { puntoTjet } from './fiat-punto-tjet.js';
+import { civic15t } from './honda-civic-15t.js';
 import { TRACTION } from './traction.js';
 
 /* O catalogo separa por marca, e a marca e a colecao estao em cada perfil.
@@ -66,10 +95,13 @@ export const ENGINE_PROFILES = [
   db9Wolf, rx7Kenji, chargerAngie, lemansDarius, corvetteCross,
   // carros de rua
   genericI4, chevetteAp, vectra8v, vectra16v, vectraV6, golfVr6, alfaBusso, jz2jzGte, jz1jzGte,
+  // brasileiros
+  opala41, opalaDiplomata, omega30, omega41, kadettGsi, astra8v, astraGsi, chevette14, corsa10, corsa16, corsa18, cruze14t, cruzeSport6,
+  golGti, voyageAp, voyage16, santana20, golf18t, jettaGli, upTsi, unoTurbo, unoFire, palio18r, puntoTjet, mareaTurbo, maverick302, xr3Cht, civic15t,
   // esportivos
   m3E30, m3E46, m5E60, m5F90, m3G80, boxsterS, turbo930, gt3Rs, gt3Rs992, gt2Rs, carreraGt, spyder918, gtrR35, corvetteV8Cam, mustangV8Turbo, murcielagoLp640, mclarenF1, ferrari599,
   // diesel
-  vw20Tdi, cummins6bt, om352, scaniaV8
+  vw20Tdi, cummins6bt, om352, f1000Mwm, scaniaV8
 ];
 
 for (const p of ENGINE_PROFILES) Object.assign(p.drivetrain, TRACTION[p.id]);

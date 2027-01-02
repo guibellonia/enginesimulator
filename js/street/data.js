@@ -5,8 +5,10 @@
  */
 /* back: false, sem vigia (capota de lona, caminhao); 'grelha', tampa de motor. front: false, sem para-brisa a vista de cima.
    wide: largura em pixels (48 por metro). cut: a asa de fabrica, [x0, x1, linha em x0, linha em x1]
-   contada do alto; acima dela tudo sai quando entra outra asa. mid: motor atras. hatch: a asa vai no teto.
-   bed: cacamba, em pixels a partir da traseira; floor e a altura do fundo, wall onde comeca a parede */
+   contada do alto; acima dela tudo sai quando entra outra asa. fixed: ela e da largura do carro, colada na
+   tampa (com uma cor: nao e pintada). mid: motor atras. hatch: a asa vai no teto.
+   rack: cabe a escada no teto. top: cor do teto de vinil, ou false para o teto sair sempre pintado.
+   band: faixas pretas do capo, de onde a onde na largura. bed: cacamba, em pixels a partir da traseira; floor e a altura do fundo, wall onde comeca a parede */
 const B = (name, wide, more) => ({ name, wide, ...more });
 export const BODIES = {
   'nissan-skyline-r34': B('Skyline GT-R R34', 86, { cut: [0, 26, 18, 18] }), 'toyota-supra-mk4': B('Supra', 87, { cut: [0, 28, 21, 18] }), 'dodge-charger-1970': B('Charger R/T', 93),
@@ -19,7 +21,16 @@ export const BODIES = {
   'porsche-992-gt3-rs': B('911 GT3 RS', 91, { cut: [0, 30, 21, 17], mid: true }), 'porsche-991-gt2-rs': B('911 GT2 RS', 90, { cut: [0, 30, 24, 17], mid: true }), 'porsche-carrera-gt': B('Carrera GT', 92, { cut: [0, 28, 18, 15], mid: true, back: 'grelha' }),
   'porsche-918': B('918 Spyder', 93, { cut: [0, 18, 20, 17], mid: true, back: 'grelha' }), 'nissan-gtr-r35': B('GT-R R35', 91, { cut: [0, 26, 19, 18] }), 'ford-mustang-2018': B('Mustang GT', 92), 'lamborghini-murcielago': B('Murciélago', 99, { mid: true, back: 'grelha' }),
   'mclaren-f1': B('McLaren F1', 87, { mid: true, back: 'grelha' }), 'ferrari-599': B('599 GTB', 94), 'vw-golf-mk7': B('Golf TDI', 86, { hatch: 26 }), 'dodge-ram-1994': B('Ram 2500', 97, { boxy: true, back: false, bed: { from: 5, to: 128, floor: 58, wall: 0.77, skin: 'liner', bows: 4 } }),
-  'mercedes-1113': B('Mercedes 1113', 113, { boxy: true, truck: true, back: false, bed: { from: 4, to: 199, floor: 80, wall: 0.80, skin: 'madeira', bows: 6 } }), 'scania-v8': B('Scania V8', 125, { boxy: true, truck: true, back: false, front: false, head: [0.12, 0.25] })
+  'mercedes-1113': B('Mercedes 1113', 113, { boxy: true, truck: true, back: false, bed: { from: 4, to: 199, floor: 80, wall: 0.80, skin: 'madeira', bows: 6 } }), 'scania-v8': B('Scania V8', 125, { boxy: true, truck: true, back: false, front: false, head: [0.12, 0.25] }),
+  // brasileiros
+  'chevrolet-opala-coupe': B('Opala Comodoro', 85, { top: [40, 39, 43] }), 'chevrolet-opala-sedan': B('Opala Diplomata', 85), 'chevrolet-omega-sedan': B('Omega CD', 84), 'chevrolet-omega-suprema': B('Omega Suprema', 84, { hatch: 18, rack: true }),
+  'chevrolet-kadett': B('Kadett GSi', 80, { cut: [0, 14, 20, 17], fixed: true, rack: true }), 'chevrolet-astra-99': B('Astra 1999', 82, { rack: true }), 'chevrolet-astra-gsi': B('Astra GSi', 82, { cut: [0, 13, 20, 19], fixed: true, rack: true }), 'chevrolet-chevette-73': B('Chevette tubarão', 75, { rack: true }),
+  'chevrolet-corsa-wind': B('Corsa Wind', 77, { hatch: 22, rack: true }), 'chevrolet-corsa-sedan': B('Corsa Sedan', 77, { rack: true }), 'chevrolet-corsa-c': B('Corsa 1.8', 79, { cut: [12, 24, 10, 1], fixed: true, hatch: 22, rack: true }), 'honda-civic-g10': B('Civic G10', 86),
+  'vw-gol-gti': B('Gol GTi', 77, { top: false, cut: [0, 13, 20, 16], fixed: [52, 53, 60], rack: true }), 'vw-voyage-quadrado': B('Voyage GLS', 77, { rack: true }), 'vw-voyage-g5': B('Voyage 1.6', 79, { rack: true }), 'vw-santana': B('Santana GLS', 81, { rack: true }),
+  'fiat-uno-turbo': B('Uno Turbo', 75, { cut: [14, 22, 9, 1], fixed: true, hatch: 20, rack: true }), 'fiat-uno-novo': B('Uno Way', 79, { hatch: 16, rack: true }), 'fiat-palio': B('Palio 1.8R', 78, { cut: [22, 31, 7, 1], fixed: true, hatch: 28, rack: true }), 'fiat-marea': B('Marea Turbo', 84, { rack: true }),
+  'vw-golf-mk4': B('Golf GTI mk4', 83, { cut: [18, 25, 9, 2], fixed: true, hatch: 26, rack: true }), 'ford-maverick-gt': B('Maverick GT', 86, { top: false, band: [0.20, 0.62] }), 'ford-escort-xr3': B('Escort XR3', 79, { cut: [0, 18, 24, 21], fixed: [44, 45, 50], rack: true }), 'ford-f1000': B('F-1000', 97, { boxy: true, back: false, bed: { from: 6, to: 106, floor: 47, wall: 0.77, skin: 'liner', bows: 4 } }),
+  'vw-jetta-gli': B('Jetta GLI', 86, { top: false }), 'vw-up-tsi': B('up! TSI', 79, { top: [36, 36, 41], cut: [13, 22, 9, 2], fixed: true, hatch: 22, rack: true }), 'chevrolet-cruze-sedan': B('Cruze LTZ', 87), 'chevrolet-cruze-hatch': B('Cruze Sport6', 87, { cut: [22, 30, 9, 4], fixed: true, hatch: 28 }),
+  'fiat-punto-tjet': B('Punto T-Jet', 81, { cut: [20, 30, 8, 1], fixed: true, hatch: 28, rack: true })
 };
 
 /* motor -> [carroceria, como sai de fabrica] */
@@ -39,7 +50,15 @@ export const CAR_OF = {
   'porsche-boxster-s': C('porsche-boxster-986', '#27506e', { finish: 'metalica' }), 'porsche-930-turbo': C('porsche-930', '#c8171d'), 'porsche-gt3-rs': C('porsche-992-gt3-rs', '#f0f1f3', { rimColor: '#c8171d' }), 'porsche-992-gt3-rs': C('porsche-992-gt3-rs', '#68b32e'), 'porsche-gt2-rs': C('porsche-991-gt2-rs', '#1f9ed1'),
   'porsche-carrera-gt': C('porsche-carrera-gt', '#b9bec6', { finish: 'metalica' }), 'porsche-918': C('porsche-918', '#a61420', { stripe: 'rali', stripeColor: '#f4f4f6' }), 'gtr-r35': C('nissan-gtr-r35', '#4a4f58', { finish: 'metalica' }),
   'corvette-v8-cam': C('chevrolet-corvette-c6', '#c8171d', { stripe: 'dupla', stripeColor: '#16161a', hood: 'cowl' }), 'mustang-v8-turbo': C('ford-mustang-2018', '#e8590c'), 'murcielago-lp640': C('lamborghini-murcielago', '#7fc41c', { finish: 'perolada', second: '#e6ff8a' }), 'mclaren-f1': C('mclaren-f1', '#f07a12'), 'ferrari-599': C('ferrari-599', '#c20d16'),
-  'vw-20-tdi': C('vw-golf-mk7', '#a9afb8', { finish: 'metalica' }), 'cummins-6bt': C('dodge-ram-1994', '#7c1a22', { finish: 'metalica' }), 'mb-om352': C('mercedes-1113', '#2b6cb0'), 'scania-v8': C('scania-v8', '#b3202a', { finish: 'metalica' })
+  'vw-20-tdi': C('vw-golf-mk7', '#a9afb8', { finish: 'metalica' }), 'cummins-6bt': C('dodge-ram-1994', '#7c1a22', { finish: 'metalica' }), 'mb-om352': C('mercedes-1113', '#2b6cb0'), 'scania-v8': C('scania-v8', '#b3202a', { finish: 'metalica' }),
+  // brasileiros
+  'gm-opala-41': C('chevrolet-opala-coupe', '#9a6a34', { finish: 'metalica' }), 'gm-opala-diplomata': C('chevrolet-opala-sedan', '#2c3138', { finish: 'metalica' }), 'gm-omega-30': C('chevrolet-omega-suprema', '#5d1620', { finish: 'metalica' }), 'gm-omega-41': C('chevrolet-omega-sedan', '#1f3b63', { finish: 'metalica' }),
+  'gm-kadett-gsi': C('chevrolet-kadett', '#f2f3f5'), 'gm-astra-8v': C('chevrolet-astra-99', '#aab1ba', { finish: 'metalica' }), 'gm-astra-gsi': C('chevrolet-astra-gsi', '#1c3f9c', { finish: 'metalica' }), 'gm-chevette-14': C('chevrolet-chevette-73', '#d98a1f'),
+  'gm-corsa-10': C('chevrolet-corsa-wind', '#1f7f78', { finish: 'metalica' }), 'gm-corsa-16': C('chevrolet-corsa-sedan', '#7d848e', { finish: 'metalica' }), 'gm-corsa-18': C('chevrolet-corsa-c', '#1b6fb8', { finish: 'metalica' }), 'honda-civic-15t': C('honda-civic-g10', '#f2f4f8', { finish: 'perolada', second: '#cfe0ff' }),
+  'vw-gol-gti': C('vw-gol-gti', '#1f3a7a', { finish: 'metalica' }), 'vw-voyage-ap': C('vw-voyage-quadrado', '#6d1a24', { finish: 'metalica' }), 'vw-voyage-16': C('vw-voyage-g5', '#17181c'), 'vw-santana-20': C('vw-santana', '#a99a78', { finish: 'metalica' }),
+  'fiat-uno-turbo': C('fiat-uno-turbo', '#f4c20d'), 'fiat-uno-fire': C('fiat-uno-novo', '#f2f4f8', { rack: 1 }), 'fiat-palio-18r': C('fiat-palio', '#c8171d'), 'fiat-marea-turbo': C('fiat-marea', '#3a3f47', { finish: 'metalica' }),
+  'vw-golf-18t': C('vw-golf-mk4', '#c9ced6', { finish: 'metalica' }), 'ford-maverick-302': C('ford-maverick-gt', '#e0591b', { stripe: 'lateral', stripeColor: '#16161a' }), 'ford-xr3-cht': C('ford-escort-xr3', '#c8171d'), 'ford-f1000-mwm': C('ford-f1000', '#7a3b1e', { finish: 'metalica' }),
+  'vw-jetta-gli': C('vw-jetta-gli', '#22262d', { finish: 'metalica' }), 'vw-up-tsi': C('vw-up-tsi', '#c0141c'), 'gm-cruze-14t': C('chevrolet-cruze-sedan', '#5a6068', { finish: 'metalica' }), 'gm-cruze-sport6': C('chevrolet-cruze-hatch', '#1b5fa8', { finish: 'metalica' }), 'fiat-punto-tjet': C('fiat-punto-tjet', '#f0b90b')
 };
 
 export const STOCK = {
@@ -47,10 +66,12 @@ export const STOCK = {
   vinyl: null, vinylColor: '#f2f4f8', vinylY: 0, vinylSize: 1, stripe: null, stripeColor: '#f2f4f8',
   rim: null, rimColor: '#c9ccd3', size: 1, tire: 0.74, caliper: '#c8171d',
   wing: 'original', flare: null, lip: null, skirt: null, diff: null, hood: null, tip: null,
-  ride: 0, rake: 0, camber: 0, track: 0, bed: null
+  ride: 0, rake: 0, camber: 0, track: 0, bed: null, rack: null
 };
 /* lona da cacamba; sem nada, ela anda aberta */
 export const TARPS = [{ id: null, name: 'Aberta' }, { id: 'preta', name: 'Lona preta', c: [44, 45, 52] }, { id: 'verde', name: 'Lona verde', c: [66, 84, 58] }, { id: 'bege', name: 'Lona bege', c: [168, 148, 112] }, { id: 'laranja', name: 'Lona laranja', c: [196, 98, 38] }];
+/* o que vai em cima do teto, na ordem de art/parts/teto */
+export const RACKS = ['Só o rack', 'Escada de alumínio', 'Escada extensível', 'Escada amarela', 'Escada de madeira', 'Kit do instalador'];
 const KEYS = Object.keys(STOCK);
 export const factory = (engine) => ({ ...STOCK, ...(CAR_OF[engine] || CAR_OF['generic-i4'])[1] });
 /** so o que existe, com a cara de fabrica daquele motor no que faltar */
@@ -75,8 +96,8 @@ export const ARCHES = [
   { t: 5, slots: [146, 176, 3] }, { t: 5.4, slots: [68, 112, 5] }, { t: 4.2, seam: 1, foot: 1 }, { t: 5.6, raw: 'plastico', blocks: 1 }, { t: 5.2, raw: 'plastico', bolts: [6, 2] }, { t: 6.4, bubble: 1 }, { t: 5.4, seam: 1, box: 0.85 }, { t: 4.8, raw: 'chapa', bolts: [5, 2] }
 ];
 /** pecas que vieram desenhadas com a frente para a esquerda, por folha. Em `aero` as saias comecam no 6: viram
-    a alta esculpida, a da falsa entrada, a de aleta e a de grelhas. Nos escapes, o side pipe e os zoomies */
-export const BACKWARD = { asas: [0, 1, 2, 5, 6, 9, 10, 11, 12, 14, 17, 20, 23], aero: [7, 8, 9, 13], escapes: [13, 15] };
+    a alta esculpida, a da falsa entrada, a de aleta e a de grelhas. Nos escapes, o side pipe */
+export const BACKWARD = { asas: [0, 1, 2, 5, 6, 9, 10, 11, 12, 14, 17, 20, 23], aero: [7, 8, 9, 13], escapes: [13] };
 export const FLARES = ['Friso fino', 'De rua', 'Largo', 'Parafusado', 'Quadrado', 'Plástico preto', 'Rebitado', 'Duplo', 'Com guelras', 'Com grelhas', 'Com saia', 'Off-road', 'Off-road parafusado', 'Bolha anos 70', 'Anguloso', 'Feito em casa'];
 export const LIPS = ['Fino', 'Fundo', 'Splitter com hastes', 'Duas peças', 'Ponta alta', 'Canards'];
 export const SKIRTS = ['Lâmina', 'Alta esculpida', 'Com falsa entrada', 'De pista com aleta', 'Em degrau', 'Com estribo', 'Tábua de carbono', 'Com grelhas'];

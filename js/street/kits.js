@@ -66,6 +66,8 @@ export function compose(src, id, look, parts, tip) {
   }
   /* sobra do contorno no alto do perfil: vira lataria como a de baixo, senao a beira do capo fica tracejada */
   for (let x = ML; x < ML + src.w; x++) { let t = -1; for (let z = H - 1; z >= 0; z--) if (d[at(x, z) + 3]) { t = z; break; } if (t < 12) continue; const b = at(x, t - 3); if (d[b + 3] !== CODE.paint) continue; for (let k = 0; k < 3; k++) { const i = at(x, t - k); if (d[i + 3] === CODE.paint ? d[i] < d[b] * 0.9 : d[i] + d[i + 1] + d[i + 2] < 190) { d.fill(d[b], i, i + 3); d[i + 3] = CODE.paint; } } }
+  /* teto de outra cor: a beirada dele, vista de lado, tambem */
+  if (Array.isArray(meta.top)) { const ts = []; for (let x = ML; x < ML + src.w; x++) { let t = -1; for (let z = H - 1; z >= 0; z--) if (d[at(x, z) + 3]) { t = z; break; } ts.push(t); } const peak = Math.max(...ts); ts.forEach((t, k) => { if (t < peak - 7) return; for (let n = 0; n < 4; n++) { const i = at(ML + k, t - n); if (d[i + 3] === CODE.paint) { d[i] = meta.top[0]; d[i + 1] = meta.top[1]; d[i + 2] = meta.top[2]; d[i + 3] = 255; } } }); }
   const lowest = (a, b) => { let m = 99; for (let x = a | 0; x < b; x++) for (let z = 0; z < 40; z++) if (has(x, z)) { m = Math.min(m, z); break; } return m === 99 ? 4 : m; };
   const top = (x) => { for (let z = H - 1; z >= 0; z--) if (has(x, z) && !p[(H - 1 - z) * W + x]) return z; return -1; };
   const rear = lowest(ML + 2, bx - br - 3), side = lowest(bx + br + 6, fx - fr - 6), nose = lowest(fx + fr + 4, ML + src.w - 3), tail = ML, end = ML + src.w - 1;
@@ -98,9 +100,12 @@ export function compose(src, id, look, parts, tip) {
     const A = parts.asas[look.wing], kind = WING_KIND[look.wing] || 'topo', big = meta.truck ? 1.3 : 1, flat = kind === 'deitada' || kind === 'barbatana', fin = kind === 'barbatana' ? 1.45 : 1, im = resize(A, A.w * (flat ? 0.36 : 0.34) * big * fin, A.h * (flat ? 0.34 : 0.46) * big * fin), c = meta.hatch ? tail + meta.hatch + im.w * 0.36 : meta.truck ? fx : tail + 2 + im.w / 2, x0 = Math.max(0, Math.round(c - im.w / 2)); let base = 999;
     if (flat) for (let i = 0; i < im.d.length; i += 4) if (im.d[i + 3] === CODE.paint && im.d[i] < 72) im.d.fill(90, i, i + 3); else if (im.d[i + 3] === 255 && im.d[i] + im.d[i + 1] + im.d[i + 2] < 130) { im.d.fill(90, i, i + 3); im.d[i + 3] = CODE.paint; }   // sem o contorno de dentro: a rampa ficava pontilhada
     if (flat) lay(im, x0, kind === 'barbatana' ? PART.fin : PART.tail); else { const hs = []; for (let x = x0 + im.w * 0.25 | 0; x < x0 + im.w * 0.9; x++) if (top(x) > 20) hs.push(top(x)); hs.sort((a, b) => a - b); if (hs.length) { base = hs[hs.length >> 1]; split(im, kind, 4, x0, base - 1); } }   // apoia na altura da tampa, e nao na lanterna
-  } else if (look.wing === 'original' && meta.cut) {   // a de fabrica ja esta no desenho: so se separa
+  } else if (look.wing === 'original' && meta.cut && !meta.fixed) {   // a de fabrica ja esta no desenho: so se separa
     const [x0, x1, a, c] = meta.cut, edge = (x) => a + (c - a) * (x - x0) / (x1 - x0); for (let x = x0; x <= Math.min(x1, src.w - 1); x++) { let n = 0, off = false; for (let y = 0; y < edge(x); y++) { const i = at(x + ML, src.h - 1 - y); if (!d[i + 3]) { off = n > 0; continue; } n++; p[i >> 2] = meta.solid ? PART.blade : !off && n <= 4 ? PART.blade : PART.post; } }
   }
+  /* ---- rack e escada: o desenho ja mostra a profundidade, entao e uma chapa fina na beira de ca do teto ---- */
+  const K = look.rack !== null && look.rack !== undefined && meta.rack && parts.teto && parts.teto[look.rack];
+  if (K) { let peak = 0, a = W, e = 0; for (let x = tail; x < end; x++) peak = Math.max(peak, top(x)); for (let x = tail; x < end; x++) if (top(x) >= peak - 2) { a = Math.min(a, x); e = Math.max(e, x); } const im = resize(K, K.w * 0.5, K.h * 0.5), c = Math.max((a + e) / 2, tail + im.w * 0.42), h = []; for (let x = c - im.w * 0.3 | 0; x < c + im.w * 0.3; x++) h.push(top(x)); h.sort((x, y) => x - y); put(im, c - im.w / 2, h[h.length >> 1] - 1, PART.rack, true); }
   /* ---- capo, ou a tampa do motor de quem o tem atras ---- */
   const hood = look.hood && HOOD[look.hood] && (hoods[look.hood] = hoods[look.hood] || grow(sketch(HOOD[look.hood]), GROW[look.hood]));
   if (hood && !meta.truck) { const c = tail + src.w * (meta.mid ? 0.235 : 0.765); lay(hood, c - hood.w / 2, PART.hood); }
@@ -188,7 +193,7 @@ export function compose(src, id, look, parts, tip) {
   /* luzes, para o brilho de noite e o do freio */
   const spot = (code, a, b) => { let n = 0, sx = 0, sz = 0; for (let x = a | 0; x < b; x++) for (let z = 0; z < src.h; z++) if (d[at(x, z) + 3] === code) { n++; sx += x; sz += z; } return n > 2 ? { x: sx / n, z: sz / n } : null; };
   const lamps = { tail: spot(CODE.lamp, tail, tail + src.w * 0.2) || { x: tail + 4, z: src.h * 0.52 }, head: spot(CODE.lamp, tail + src.w * 0.8, end + 1) || { x: end - 7, z: src.h * 0.44 } };
-  return { art: { w: W, h: H, d, p, b }, car: { wheels, wide: meta.wide, ox: tail, len: src.w, high: src.h, boxy: !!meta.boxy, stripe, poke: F ? 1 : 0, front: meta.front, back: meta.back, hatch: meta.hatch, up: pipe.part === 'up', cabin: !!cop, bed: meta.bed ? { a: tail + meta.bed.from, b: tail + meta.bed.to, floor: meta.bed.floor, wall: meta.bed.wall, skin: meta.bed.skin, bows: meta.bed.bows, tarp: (TARPS.find((t) => t.id === look.bed) || {}).c || null } : null }, lamps, pipe, bar, clear: Math.min(rear, side, nose) };
+  return { art: { w: W, h: H, d, p, b }, car: { wheels, wide: meta.wide, ox: tail, len: src.w, high: src.h, boxy: !!meta.boxy, stripe, poke: F ? 1 : 0, front: meta.front, back: meta.back, hatch: meta.hatch, up: pipe.part === 'up', top: meta.top, band: meta.band, lid: meta.fixed && !meta.hatch && look.wing === 'original' ? { x: tail + meta.cut[1] - 1, c: Array.isArray(meta.fixed) ? meta.fixed : null } : null, cabin: !!cop, bed: meta.bed ? { a: tail + meta.bed.from, b: tail + meta.bed.to, floor: meta.bed.floor, wall: meta.bed.wall, skin: meta.bed.skin, bows: meta.bed.bows, tarp: (TARPS.find((t) => t.id === look.bed) || {}).c || null } : null }, lamps, pipe, bar, clear: Math.min(rear, side, nose) };
 }
 
 /** a roda de fabrica, recortada do proprio desenho. O centro e o do aro, medido pela borda clara dele:

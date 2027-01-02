@@ -227,6 +227,8 @@ export const MATCH = {
   'u2-350z-rachel': 'tuner05', 'u2-g35': 'tuner05',
   'cb-db9-wolf': 'supercarro16', 'cb-rx7-kenji': 'tuner05', 'cb-charger-angie': 'muscle05', 'cb-lemans-darius': 'supercarro16', 'cb-corvette-cross': 'pista05',
   'gm-vectra-8v': 'jdm93', 'gm-vectra-16v': 'jdm93', 'gm-vectra-v6': 'jdm93', 'golf-vr6': 'jdm93', 'ap-chevette': 'esportivo73', 'alfa-busso': 'esportivo73',
+  'gm-opala-41': 'esportivo73', 'gm-opala-diplomata': 'esportivo73', 'gm-omega-30': 'jdm93', 'gm-omega-41': 'jdm93', 'gm-kadett-gsi': 'digital89', 'gm-astra-8v': 'jdm93', 'gm-astra-gsi': 'jdm93', 'gm-chevette-14': 'fusca68', 'gm-corsa-10': 'jdm93', 'gm-corsa-16': 'jdm93', 'gm-corsa-18': 'jdm93',
+  'vw-gol-gti': 'esportivo73', 'vw-voyage-ap': 'esportivo73', 'vw-voyage-16': 'sedan25', 'vw-santana-20': 'esportivo73', 'vw-golf-18t': 'jdm93', 'fiat-uno-turbo': 'jdm93', 'fiat-uno-fire': 'jdm93', 'fiat-palio-18r': 'tuner05', 'fiat-marea-turbo': 'jdm93', 'ford-maverick-302': 'muscle05', 'ford-xr3-cht': 'esportivo73', 'ford-f1000-mwm': 'caminhao75', 'honda-civic-15t': 'sedan25', 'vw-jetta-gli': 'sedan25', 'vw-up-tsi': 'sedan25', 'gm-cruze-14t': 'sedan25', 'gm-cruze-sport6': 'sedan25', 'fiat-punto-tjet': 'tuner05',
   'bmw-m3-e30': 'esportivo73', 'bmw-m3-e46': 'jdm93', 'bmw-m5-e60': 'supercarro16', 'bmw-m5-f90': 'sedan25', 'bmw-m3-g80': 'sedan25',
   'porsche-boxster-s': 'esportivo73', 'mw-cayman-baron': 'tuner05', 'porsche-930-turbo': 'esportivo73', 'porsche-gt3-rs': 'pista05', 'porsche-992-gt3-rs': 'pista05', 'porsche-gt2-rs': 'supercarro16', 'porsche-carrera-gt': 'esportivo73', 'porsche-918': 'supercarro16',
   'gtr-r35': 'supercarro16', 'murcielago-lp640': 'supercarro16', 'mclaren-f1': 'pista05', 'ferrari-599': 'supercarro16'

@@ -12,12 +12,14 @@ import { presetsFor, tidy, buildProfile } from '../setup/parts.js';
 
 const any = (l) => l[Math.random() * l.length | 0], maybe = (p) => Math.random() < p, span = (a, b) => a + (b - a) * Math.random();
 const KINDS = {
-  jdm: ['vf-skyline-r34', 'vf-supra-brian', 'mw-supra-800', '2jz-gte', 'vf-s2000-suki', 'vf-nsx-mia', 'u2-350z-rachel', 'u2-g35', 'mw-evo-8', 'mw-rx7-bridge', 'cb-rx7-kenji', '1jz-gte', 'gtr-r35'],
-  euro: ['mw-m3-gtr', 'bmw-m3-e30', 'bmw-m3-e46', 'bmw-m5-e60', 'bmw-m5-f90', 'bmw-m3-g80', 'mw-cayman-baron', 'porsche-boxster-s', 'porsche-930-turbo', 'porsche-gt3-rs', 'porsche-992-gt3-rs', 'porsche-gt2-rs', 'alfa-busso', 'vw-20-tdi'],
+  jdm: ['vf-skyline-r34', 'vf-supra-brian', 'mw-supra-800', '2jz-gte', 'vf-s2000-suki', 'vf-nsx-mia', 'u2-350z-rachel', 'u2-g35', 'mw-evo-8', 'mw-rx7-bridge', 'cb-rx7-kenji', '1jz-gte', 'gtr-r35', 'honda-civic-15t'],
+  euro: ['mw-m3-gtr', 'bmw-m3-e30', 'bmw-m3-e46', 'bmw-m5-e60', 'bmw-m5-f90', 'bmw-m3-g80', 'mw-cayman-baron', 'porsche-boxster-s', 'porsche-930-turbo', 'porsche-gt3-rs', 'porsche-992-gt3-rs', 'porsche-gt2-rs', 'alfa-busso', 'vw-20-tdi', 'vw-golf-18t', 'vw-jetta-gli'],
   luxo: ['mw-gallardo-v10', 'cb-lemans-darius', 'cb-db9-wolf', 'porsche-carrera-gt', 'porsche-918', 'murcielago-lp640', 'mclaren-f1', 'ferrari-599'],
-  muscle: ['vf-charger-toretto', 'cb-charger-angie', 'mw-mustang-sc', 'mustang-v8-turbo', 'cb-corvette-cross', 'corvette-v8-cam', 'cummins-6bt'],
-  rua: ['generic-i4', 'ap-chevette', 'gm-vectra-8v', 'gm-vectra-16v', 'gm-vectra-v6', 'golf-vr6'], pesado: ['mb-om352', 'scania-v8']
+  muscle: ['vf-charger-toretto', 'cb-charger-angie', 'mw-mustang-sc', 'mustang-v8-turbo', 'cb-corvette-cross', 'corvette-v8-cam', 'cummins-6bt', 'ford-maverick-302', 'gm-opala-41', 'gm-opala-diplomata', 'ford-f1000-mwm'],
+  rua: ['generic-i4', 'ap-chevette', 'gm-vectra-8v', 'gm-vectra-16v', 'gm-vectra-v6', 'golf-vr6', 'gm-omega-30', 'gm-omega-41', 'gm-kadett-gsi', 'gm-astra-8v', 'gm-astra-gsi', 'gm-chevette-14', 'gm-corsa-10', 'gm-corsa-16', 'gm-corsa-18', 'vw-gol-gti', 'vw-voyage-ap', 'vw-voyage-16', 'vw-santana-20', 'fiat-uno-turbo', 'fiat-uno-fire', 'fiat-palio-18r', 'fiat-marea-turbo', 'ford-xr3-cht', 'vw-up-tsi', 'gm-cruze-14t', 'gm-cruze-sport6', 'fiat-punto-tjet'],
+  pesado: ['mb-om352', 'scania-v8']
 };
+const pickup = (id) => { const b = BODIES[CAR_OF[id][0]]; return !!b.bed && !b.truck; };
 export const kindOf = (id) => Object.keys(KINDS).find((k) => KINDS[k].includes(id)) || 'rua';
 
 /* [pintura, acabamento, cores de roda que vao bem, cor de detalhe] */
@@ -39,15 +41,16 @@ const LOUD = { 8: [K, '#f0720e', '#3a3f47'], 9: ['#c9ced6', W], 10: [W, '#c9ced6
 export function outfit(id, night) {
   const kind = kindOf(id), base = factory(id); if (kind === 'pesado') return { ...base, paint: any(COLORS.pesado)[0], finish: 'solida', bed: maybe(0.5) ? any(['verde', 'bege', 'laranja', 'preta']) : null };
   if (maybe(0.16)) return base;   // alguns andam como sairam da fabrica
-  const [paint, finish, rims, accent] = any(COLORS[kind]), look = { ...STOCK, paint, finish, second: accent, caliper: any(['#c8171d', '#c8171d', '#f4c20d', GUN]), glass: maybe(0.4) ? 'fume' : 'original' }, r = Math.random(), level = id === 'cummins-6bt' ? 0 : r < 0.36 ? 0 : r < 0.80 ? 1 : 2, stockWing = !!BODIES[CAR_OF[id][0]].cut;
-  Object.assign(look, { rim: maybe(0.82) ? any(RIMS[kind]) : null, rimColor: any(rims), size: Number(span(0.99, 1.05).toFixed(2)), tire: Number(span(kind === 'muscle' ? 0.62 : 0.72, kind === 'muscle' ? 0.72 : 0.82).toFixed(2)), ride: id === 'cummins-6bt' ? Math.round(span(0, 9)) : -Math.round(span(1, 2 + level * 2)) });
+  const [paint, finish, rims, accent] = any(COLORS[kind]), look = { ...STOCK, paint, finish, second: accent, caliper: any(['#c8171d', '#c8171d', '#f4c20d', GUN]), glass: maybe(0.4) ? 'fume' : 'original' }, r = Math.random(), level = pickup(id) ? 0 : r < 0.36 ? 0 : r < 0.80 ? 1 : 2, stockWing = !!BODIES[CAR_OF[id][0]].cut;
+  Object.assign(look, { rim: maybe(0.82) ? any(RIMS[kind]) : null, rimColor: any(rims), size: Number(span(0.99, 1.05).toFixed(2)), tire: Number(span(kind === 'muscle' ? 0.62 : 0.72, kind === 'muscle' ? 0.72 : 0.82).toFixed(2)), ride: pickup(id) ? Math.round(span(0, 9)) : -Math.round(span(1, 2 + level * 2)) });
   if (level) {
     if (!stockWing || maybe(0.35)) look.wing = any(WINGS[kind][level - 1]); look.lip = level === 2 ? any([2, 3, 5]) : any([0, 1]); look.skirt = level === 2 ? any([3, 6]) : any([0, 1]); if (level === 2 || maybe(0.4)) look.diff = level === 2 ? 1 : any([0, 2]);
     if (level === 2 && kind !== 'luxo') { look.flare = any(kind === 'muscle' ? [2] : [1, 2, 3, 6]); look.track = Math.round(span(1, 3)); look.camber = Math.round(span(0, 3)); }
     if (kind === 'jdm' && maybe(0.25)) look.hood = 'grelhas';
   }
-  if (id === 'cummins-6bt' && maybe(0.35)) look.bed = any(['preta', 'preta', 'bege']);
-  if (kind === 'muscle') { const h = Math.random(); look.hood = h < 0.10 && id !== 'cummins-6bt' ? 'blower' : h < 0.34 ? 'cowl' : h < 0.5 ? 'tomada' : null; if (maybe(0.5)) { look.stripe = any(['dupla', 'dupla', 'larga', 'lateral']); look.stripeColor = accent; } return look; }
+  if (/uno/.test(id) && maybe(0.55)) look.rack = any([1, 1, 2, 3, 4, 5]);   // Uno com escada
+  if (pickup(id) && maybe(0.35)) look.bed = any(['preta', 'preta', 'bege']);
+  if (kind === 'muscle') { const h = Math.random(); look.hood = h < 0.10 && !pickup(id) ? 'blower' : h < 0.34 ? 'cowl' : h < 0.5 ? 'tomada' : null; if (maybe(0.5)) { look.stripe = any(['dupla', 'dupla', 'larga', 'lateral']); look.stripeColor = accent; } return look; }
   /* uma coisa chamativa, no maximo */
   const loud = Object.keys(LOUD).filter((v) => LOUD[v].includes(paint)), g = Math.random();
   if (kind === 'jdm') { if (g < 0.16 && loud.length) look.vinyl = Number(any(loud)); else if (g < 0.34) { look.vinyl = any([0, 2, 3, 5, 6]); look.vinylColor = accent; } else if (g < 0.42) { look.stripe = 'rali'; look.stripeColor = accent; } } else if (kind === 'euro' && g < 0.14) { look.stripe = any(['lateral', 'dupla']); look.stripeColor = accent; } else if (kind === 'rua' && g < 0.10) { look.stripe = 'lateral'; look.stripeColor = accent; }

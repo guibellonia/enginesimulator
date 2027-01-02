@@ -4,19 +4,29 @@ from PIL import Image
 
 LUM = np.array([.3, .59, .11])
 
+def flood(ok):
+    """tudo o que esta marcado e encosta na borda da imagem"""
+    H, W = ok.shape; seen = np.zeros_like(ok); seen[0], seen[-1], seen[:, 0], seen[:, -1] = ok[0], ok[-1], ok[:, 0], ok[:, -1]
+    while True:   # varre nas quatro direcoes ate parar de crescer: bem mais rapido que pixel a pixel
+        n = seen.sum()
+        for ax, rev in ((0, 0), (0, 1), (1, 0), (1, 1)):
+            v = seen if not rev else np.flip(seen, ax); k = ok if not rev else np.flip(ok, ax); v = v if ax == 0 else v.T; k = k if ax == 0 else k.T
+            for i in range(1, v.shape[0]): v[i] |= v[i - 1] & k[i]
+        if seen.sum() == n: return seen
+
 def load(path):
-    """RGBA com alfa limpo: o que o gerador deixou meio transparente vira cheio ou vazio"""
+    """RGBA com alfa limpo. Se veio com fundo, tira: cor lisa qualquer, branco, xadrez ou a chave magenta.
+    Ninguem precisa apagar fundo na mao antes de mandar a imagem."""
     a = np.array(Image.open(path).convert('RGBA'))
-    if (a[..., 3] > 250).mean() > .97:                       # veio com fundo branco ou xadrez: tira a partir das bordas
-        from collections import deque
-        rgb = a[..., :3].astype(int); lo = (rgb.min(2) > 225) & (rgb.max(2) - rgb.min(2) < 14); H, W = lo.shape; seen = np.zeros_like(lo); q = deque()
-        for x in range(W): q += [(0, x), (H - 1, x)]
-        for y in range(H): q += [(y, 0), (y, W - 1)]
-        while q:
-            y, x = q.popleft()
-            if 0 <= y < H and 0 <= x < W and lo[y, x] and not seen[y, x]: seen[y, x] = True; q += [(y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)]
-        a[seen, 3] = 0
-    return a
+    if (a[..., 3] > 250).mean() <= .97: return a
+    rgb = a[..., :3].astype(int); ring = np.concatenate([rgb[:6].reshape(-1, 3), rgb[-6:].reshape(-1, 3), rgb[:, :6].reshape(-1, 3), rgb[:, -6:].reshape(-1, 3)]); mid = np.median(ring, 0)
+    if min(mid[0], mid[2]) - mid[1] > 90:                    # magenta: sai em todo lugar, e a borda misturada com ele tambem
+        pink = np.minimum(rgb[..., 0], rgb[..., 2]) - rgb[..., 1]; out = pink > 46; near = pink > 12
+        for _ in range(2): p = np.pad(out, 1); out |= near & (p[:-2, 1:-1] | p[2:, 1:-1] | p[1:-1, :-2] | p[1:-1, 2:])
+        a[out, 3] = 0; return a
+    lo = (rgb.min(2) > 225) & (rgb.max(2) - rgb.min(2) < 14)   # branco, ou xadrez claro
+    if lo.reshape(-1)[:: 97].mean() < .15 or np.abs(mid - 255).max() > 40: lo = np.abs(rgb - mid).max(2) < 26
+    a[flood(lo), 3] = 0; return a
 
 def boxes(mask, min_area, join=1):
     """ilhas da mascara, com uma folga para juntar pedacos soltos da mesma peca"""

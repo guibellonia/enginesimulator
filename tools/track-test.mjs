@@ -63,7 +63,7 @@ for (const b of ENGINE_PROFILES.filter((p) => !want.length || want.some((w) => p
 
     /* ---- passada na mao: gas, troca perto do corte, freio ---- */
     watch.setMode('manual'); until(r, watch, () => watch.phase === 'armado', 5); r.ph.setControls({ gear: 0, throttle: 1 }); let g = 0;
-    const t1 = r.ph.time; while (r.ph.time - t1 < (p.drivetrain.mass > 2500 ? 50 : 9)) { r.tick(watch); if (r.ph.rpm > p.engine.limiterRpm * 0.97 && r.ph.shiftTimer <= 0 && r.ph.clutch > 0.98 && !r.ph.slip && r.ph.gear === g && g < p.drivetrain.gearRatios.length - 1) r.ph.setControls({ gear: ++g }); }
+    const t1 = r.ph.time; while (r.ph.time - t1 < (p.drivetrain.mass > 2500 ? 50 : Math.max(9, (m.v60 ? m.v60.t : 5) * 1.6))) { r.tick(watch); if (r.ph.rpm > p.engine.limiterRpm * 0.97 && r.ph.shiftTimer <= 0 && r.ph.clutch > 0.98 && !r.ph.slip && r.ph.gear === g && g < p.drivetrain.gearRatios.length - 1) r.ph.setControls({ gear: ++g }); }
     const going = watch.phase; r.ph.setControls({ throttle: 0, brake: 1 }); until(r, watch, () => watch.phase === 'armado', 40); const man = watch.run;
     if (going !== 'valendo' || watch.phase !== 'armado' || !man || man.mode !== 'manual') say(`manual: ${going} -> ${watch.phase}`);
     else if (m.v60 && !(splitsOf(man).v60 && splitsOf(man).v60.t < m.v60.t * 2.3)) say('manual nao marcou 0 a 60');

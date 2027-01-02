@@ -3,10 +3,38 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Unlimited Speed</title>
-<meta name="description" content="Jogo de corrida em pixel art com motor simulado de verdade: escolha o carro, troque as peças, ouça a diferença e chame para o racha.">
+<title>Unlimited Speed | Jogo de corrida grátis no navegador</title>
+<meta name="description" content="Unlimited Speed é um jogo de corrida em pixel art, grátis e direto no navegador. Monte o motor, ouça o ronco mudar, personalize o carro e fuja da polícia nos rachas.">
+<link rel="canonical" href="https://enginesimulator-ten.vercel.app/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Unlimited Speed">
+<meta property="og:title" content="Unlimited Speed">
+<meta property="og:description" content="Jogo de corrida em pixel art, grátis e direto no navegador. Monte o motor, personalize o carro e saia para o racha.">
+<meta property="og:url" content="https://enginesimulator-ten.vercel.app/">
+<meta property="og:image" content="https://enginesimulator-ten.vercel.app/art/capa.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Logo do Unlimited Speed e um carro em pixel art correndo de noite em Tóquio">
+<meta property="og:locale" content="pt_BR">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    { "@type": "WebSite", "@id": "https://enginesimulator-ten.vercel.app/#site", "name": "Unlimited Speed", "alternateName": "UnlimitedSpeed", "url": "https://enginesimulator-ten.vercel.app/", "inLanguage": "pt-BR" },
+    {
+      "@type": ["VideoGame", "WebApplication"], "@id": "https://enginesimulator-ten.vercel.app/#jogo", "name": "Unlimited Speed", "url": "https://enginesimulator-ten.vercel.app/", "isPartOf": { "@id": "https://enginesimulator-ten.vercel.app/#site" },
+      "description": "Unlimited Speed é um jogo de corrida em pixel art, grátis e direto no navegador. Monte o motor, ouça o ronco mudar, personalize o carro e fuja da polícia nos rachas.",
+      "image": "https://enginesimulator-ten.vercel.app/art/capa.jpg",
+      "screenshot": ["https://enginesimulator-ten.vercel.app/art/telas/unlimited-speed-corrida-toquio.webp", "https://enginesimulator-ten.vercel.app/art/telas/unlimited-speed-oficina.webp", "https://enginesimulator-ten.vercel.app/art/telas/unlimited-speed-garagem.webp"],
+      "genre": ["Corrida", "Simulador de motor"], "playMode": "SinglePlayer", "gamePlatform": "Navegador", "applicationCategory": "GameApplication", "operatingSystem": "Any",
+      "browserRequirements": "Requer JavaScript", "inLanguage": "pt-BR", "isAccessibleForFree": true, "offers": { "@type": "Offer", "price": "0", "priceCurrency": "BRL" }
+    }
+  ]
+}
+</script>
 <meta name="theme-color" content="#0c1226">
-<link rel="icon" type="image/png" href="art/icone.png">
+<link rel="icon" type="image/png" sizes="152x152" href="art/icone.png">
 <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="tablets.css">
 <link rel="stylesheet" href="street.css">
@@ -227,6 +255,8 @@
     <p id="title-note" class="tt-note"></p>
     <p id="overlay-msg" class="tt-msg" role="alert"></p>
   </div>
+  <a class="tt-about" href="sobre/">Sobre o jogo</a>
+  <noscript><p class="tt-msg">Unlimited Speed é um jogo de corrida em pixel art que roda no navegador. Para jogar, ative o JavaScript. Veja como é em <a href="sobre/">Sobre o jogo</a>.</p></noscript>
   <p class="tt-car"><b id="title-car"></b><span id="title-spec"></span></p>
   <p class="tt-keys"><span class="keys-only"><kbd>↑</kbd> <kbd>↓</kbd> escolhe</span><span class="keys-only"><kbd>Enter</kbd> abre</span><span class="pad-only"><kbd>▲</kbd> <kbd>▼</kbd> escolhe</span><span class="pad-only"><kbd>A</kbd> abre</span></p>
 </section>

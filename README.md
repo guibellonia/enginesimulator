@@ -1,5 +1,7 @@
 # Unlimited Speed
 
+**Jogue agora: <https://enginesimulator-ten.vercel.app>**
+
 Jogo de corrida em pixel art em cima de um simulador de som de motor por **modelagem
 física**, rodando no navegador, a gasolina e a diesel. Não há nenhuma amostra gravada nem oscilador
 gerando o timbre do motor: o som nasce de pulsos de pressão propagados numa rede
@@ -723,6 +725,8 @@ js/ui/title.js  brand.css       tela de título com a rua atrás, menu e as core
 oficina.css                    a Oficina: motor em 3D, força em cima dele e bancada de peças
 js/ui/segments.js              botões inclinados no lugar da caixa de seleção do navegador
 js/ui/logo.js  art/logo.png    a marca em camadas; o rotor é vetor (tools/logo.py corta a arte)
+sobre/index.html  sobre.css    página "Sobre o jogo", para quem chega pelo Google (tools/sobre.mjs escreve a lista de carros)
+robots.txt  sitemap.xml        o que o Google lê primeiro; a imagem de compartilhamento é art/capa.jpg
 js/ui/catalog.js               catálogo de motores: busca, filtros, ficha, amostra
 js/ui/gamepad.js               controle de Xbox
 js/audio/engine-audio.js       ponte com o AudioWorklet

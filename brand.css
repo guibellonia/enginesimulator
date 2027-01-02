@@ -65,6 +65,8 @@ footer kbd { font: 700 italic 13px/1 var(--b-font); color: var(--b-silver); back
 .tt-msg { max-width: 46ch; margin-left: clamp(0px, 2vw, 30px); padding: 10px 16px; background: var(--b-ink); border-left: 4px solid var(--b-red); font-size: 15px; } .tt-msg:empty { display: none; }
 .tt-car { position: absolute; right: clamp(16px, 4vw, 64px); bottom: 22px; text-align: right; text-shadow: 0 2px 0 var(--b-ink), 0 0 10px var(--b-ink); } .tt-car b { display: block; font: 700 italic 24px/1.1 var(--b-font); text-transform: uppercase; } .tt-car span { font-size: 14px; }
 .tt-keys { position: absolute; left: clamp(16px, 4.4vw, 72px); bottom: 24px; margin-left: clamp(0px, 2vw, 30px); padding-left: 22px; display: flex; gap: 18px; font-size: 13px; } .title kbd { color: inherit; background: var(--b-ink); border-color: currentColor; }
+.tt-about { position: absolute; right: clamp(8px, calc(4vw - 8px), 56px); top: 10px; padding: 8px; color: var(--b-silver); font: 600 italic 15px/1 var(--b-font); text-transform: uppercase; text-decoration: none; text-shadow: 0 1px 0 var(--b-ink), 0 0 8px var(--b-ink); } .tt-about:hover { color: var(--b-teal); } .tt-about:focus-visible { outline: 2px solid var(--b-silver); }
+noscript .tt-msg { position: absolute; left: 5vw; top: 40vh; } noscript a { color: var(--b-teal); }
 .title.busy .tt-item:not(.on), .title.busy .tt-note { opacity: .25; }
 @media (max-width: 720px), (max-aspect-ratio: 1/1) { .tt-keys { display: none; } .tt-side { left: 5vw; right: 5vw; } .tt-item { min-width: min(264px, 80vw); } }
 @media (max-height: 560px) { .tt-side { gap: 10px; top: 12px; } .tt-item { padding-block: 4px 6px; font-size: 20px; } .tt-keys { display: none; } }

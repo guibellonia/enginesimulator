@@ -11,6 +11,7 @@ import { PoliceAudio } from '../audio/police-audio.js';
 import { Garage } from './garage.js';
 import { tidyStreet, slim, CAR_OF, BODIES, TIPS, tipOf } from './data.js';
 import { label, width, write } from './type.js';
+import { Logo } from '../ui/logo.js';
 import { dragPlan, speedAt } from '../track/plan.js';
 import { PARTS, optionsOf, chosen } from '../setup/parts.js';
 
@@ -30,8 +31,8 @@ export class Street {
     const root = this.root = el('section', 'street'); root.id = 'street'; root.hidden = true; root.setAttribute('aria-label', 'Street view');
     this.cv = el('canvas'); this.cv.setAttribute('role', 'img'); this.cv.setAttribute('aria-label', 'Seu carro na estrada, visto de lado'); this.out = this.cv.getContext('2d', { alpha: false }); this.inner = document.createElement('canvas'); this.g = this.inner.getContext('2d', { alpha: false });
     const bar = el('div', 'st-bar'); this.places = el('div', 'st-places'); this.places.setAttribute('role', 'group'); this.places.setAttribute('aria-label', 'Lugar'); for (const p of PLACES) { const b = el('button', 'st-btn', p.name); b.type = 'button'; b.dataset.id = p.id; b.addEventListener('click', () => this.travel(p.id)); this.places.append(b); }
-    const acts = el('div', 'st-acts'); this.btnAuto = this.button('', () => this.setAuto(!this.auto)); this.btnGarage = this.button('Garagem', () => this.tune()); this.btnGarage.classList.add('go'); acts.append(this.btnAuto, this.btnGarage, this.button('Motor', () => app.catalog()), this.button('Sair', () => this.toggle(false))); bar.append(this.places, acts);
-    this.left = el('div', 'st-left'); this.right = el('div', 'st-right'); this.cog = el('div', 'st-gear'); this.cog.setAttribute('aria-hidden', 'true'); this.wait = el('p', 'st-wait', 'Abrindo a estrada'); this.hints = el('p', 'st-hints');
+    const acts = el('div', 'st-acts'); this.btnAuto = this.button('', () => this.setAuto(!this.auto)); this.btnGarage = this.button('Garagem', () => this.tune()); this.btnGarage.classList.add('go'); acts.append(this.btnAuto, this.btnGarage, this.button('Motor', () => app.catalog()), this.button('Menu', () => this.quit())); bar.append(this.places, acts);
+    this.left = el('div', 'st-left'); this.right = el('div', 'st-right'); this.cog = el('div', 'st-gear'); this.cog.setAttribute('aria-hidden', 'true'); this.wait = el('div', 'st-wait'); this.waitLogo = new Logo('turbo', ''); this.waitLogo.spin = this.waitLogo.to = 24; this.waitText = el('p', '', 'Abrindo a estrada'); this.wait.append(this.waitLogo.cv, this.waitText); this.hints = el('p', 'st-hints');
     this.hints.innerHTML = '<span class="keys-only"><kbd>W</kbd> acelera <kbd>S</kbd> freia <kbd>↑</kbd> <kbd>↓</kbd> faixa <kbd>Q</kbd> <kbd>E</kbd> marcha <kbd>G</kbd> garagem <kbd>L</kbd> lugar <kbd>Esc</kbd> sai</span><span class="pad-only"><kbd>RT</kbd> acelera <kbd>LT</kbd> freia <kbd>▲</kbd> <kbd>▼</kbd> faixa <kbd>LB</kbd> <kbd>RB</kbd> marcha <kbd>R3</kbd> garagem <kbd>◄</kbd> <kbd>►</kbd> lugar <kbd>B</kbd> sai</span>';
     root.append(this.cv, bar, this.left, this.right, this.hints, this.wait); document.body.append(root);
     this.me = { x: 0, y: 2, lane: 2, v: 0, len: 4.5, profile: app.profile, nudge: (d) => { this.me.lane = clamp(Math.round(this.me.y) + d, 0, 3); } };
@@ -51,8 +52,10 @@ export class Street {
     /* os relogios e os pedais sao os mesmos do painel: mudam de lugar e voltam depois */
     const c = document.querySelector('#cluster'), p = document.querySelector('.pedals'); this.homes = [[c, c.parentNode, c.nextSibling], [p, p.parentNode, p.nextSibling]]; this.left.append(c); this.right.append(this.cog, p); A.cluster.resize(); this.size();
     this.wait.hidden = false; this.ready = false; A.audio.setPace(true);
-    try { await this.shop.open(); await this.changed(); await this.travel(this.place); this.wait.hidden = true; this.ready = true; if (!A.tele().running) A.start(); this.radio.load(); } catch (e) { console.error(e); this.wait.textContent = 'Não consegui carregar a arte da estrada. Recarregue a página.'; }
+    try { await this.shop.open(); await this.changed(); await this.travel(this.place); this.wait.hidden = true; this.ready = true; if (!A.tele().running) A.start(); this.radio.load(); } catch (e) { console.error(e); this.waitText.textContent = 'Não consegui carregar a arte da estrada. Recarregue a página.'; }
   }
+  /** daqui se volta ao menu; a tecla V continua indo direto ao painel */
+  quit() { this.toggle(false); this.app.menu(); }
   leave() { this.garage.show(false); this.open = false; this.root.hidden = true; document.documentElement.classList.remove('on-street'); for (const [n, parent, next] of this.homes) parent.insertBefore(n, next); this.app.cluster.resize(); this.traffic.silence(); this.radio.stop(); this.app.audio.setTunnel(0); this.app.audio.setPace(false); this.app.left(); }
 
   async travel(id) { if (this.traffic.police.chase) { this.say('Despiste a polícia antes', '', 1.8); return; } this.place = PLACES.some((p) => p.id === id) ? id : 'deserto'; keep('rua-lugar', this.place); [...this.places.children].forEach((b) => b.setAttribute('aria-pressed', b.dataset.id === this.place)); this.scenes = this.scenes || {}; const s = this.scenes[this.place] = this.scenes[this.place] || await new Scene(this.shop, this.place).load(); if (s.id !== this.place) return; this.scene = s; if (this.ride) this.dressMe(); this.traffic.relight(s.light, s.id); this.traffic.police.prep().catch(() => {}); this.say(s.name, '', 2.2); }
@@ -100,11 +103,11 @@ export class Street {
   /** teclas que sao daqui; devolve true quando usou */
   key(k) {
     if (k === 'v') { this.toggle(); return true; } if (!this.open) return false; if (this.garage.open && this.garage.key(k)) return true;
-    const act = { arrowup: () => this.steer(-1), arrowdown: () => this.steer(1), g: () => this.tune(), escape: () => this.toggle(false), l: () => this.next(1), d: () => {}, t: () => {}, c: () => {} }[k]; if (act) { act(); return true; } if (/^([1-9nqe]|arrowleft|arrowright)$/.test(k)) this.setAuto(false); return false;   // mexeu na marcha: o cambio passa a ser manual
+    const act = { arrowup: () => this.steer(-1), arrowdown: () => this.steer(1), g: () => this.tune(), escape: () => this.quit(), l: () => this.next(1), d: () => {}, t: () => {}, c: () => {} }[k]; if (act) { act(); return true; } if (/^([1-9nqe]|arrowleft|arrowright)$/.test(k)) this.setAuto(false); return false;   // mexeu na marcha: o cambio passa a ser manual
   }
   press(name, how = {}) {
     if (!this.open) { if (name === 'up' && !how.stick && !how.again) { this.toggle(true); return true; } return false; } if (this.garage.open) return this.garage.press(name);
-    const act = { up: () => { if (!how.again) this.steer(-1); }, down: () => { if (!how.again) this.steer(1); }, rs: () => this.tune(), left: () => this.next(-1), right: () => this.next(1), b: () => this.toggle(false), ls: () => this.setAuto(!this.auto) }[name]; if (act) { act(); return true; } if (name === 'lb' || name === 'rb' || name === 'y') this.setAuto(false); return false;
+    const act = { up: () => { if (!how.again) this.steer(-1); }, down: () => { if (!how.again) this.steer(1); }, rs: () => this.tune(), left: () => this.next(-1), right: () => this.next(1), b: () => this.quit(), ls: () => this.setAuto(!this.auto) }[name]; if (act) { act(); return true; } if (name === 'lb' || name === 'rb' || name === 'y') this.setAuto(false); return false;
   }
   side(d) { if (this.open && this.garage.open) this.garage.side(d); }
 
@@ -119,7 +122,7 @@ export class Street {
 
   /* ---------------- um quadro ---------------- */
   frame(now, dt, t) {
-    if (!this.open) return; if (!this.ready || !this.scene || !this.ride) return; const A = this.app, me = this.me; this.gearbox(t, now); const S = A.cluster.skin; if (S !== this.skin) { this.skin = S; this.left.classList.toggle('plate', !!S.screen && !S.over); A.cluster.resize(); } this.cog.textContent = t.gear < 0 ? 'N' : t.gear + 1;
+    if (!this.open) return; if (!this.wait.hidden) this.waitLogo.frame(dt); if (!this.ready || !this.scene || !this.ride) return; const A = this.app, me = this.me; this.gearbox(t, now); const S = A.cluster.skin; if (S !== this.skin) { this.skin = S; this.left.classList.toggle('plate', !!S.screen && !S.over); A.cluster.resize(); } this.cog.textContent = t.gear < 0 ? 'N' : t.gear + 1;
     const v0 = this.v; this.v += (t.speed / 3.6 - this.v) * (1 - Math.exp(-dt * 16)); if (this.v < 0.03) this.v = 0; const a = dt ? (this.v - v0) / dt : 0; this.acc = (this.acc || 0) + (a - (this.acc || 0)) * Math.min(1, dt * 7); me.v = this.v; me.x += this.v * dt; this.x = me.x * M; const R = this.ride.sets[0].r / M; this.angle += this.v / R * dt; this.push = (this.push || 0) + (t.burn > 0 ? t.wheel : this.v) / R * dt;
     const dy = me.lane - me.y, move = clamp(dy * 3.2, -1, 1) * 2.5 * Math.min(1, this.v / 7) * dt; me.y += Math.abs(move) > Math.abs(dy) ? dy : move; this.turn = (this.turn || 0) + (clamp(dy * 1.7, -1, 1) * Math.min(1, this.v / 7) - (this.turn || 0)) * Math.min(1, dt * 8); if (Math.abs(this.turn) < 0.02) this.turn = 0;
     this.traffic.step(dt, now / 1000); for (const e of this.traffic.events) this.event(e); this.radio.tick(this.traffic.police.sirens(), !!this.traffic.police.chase, dt);

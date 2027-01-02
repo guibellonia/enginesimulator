@@ -1,0 +1,68 @@
+/*
+ * A cara do jogo: marinho, prata, teal e um fio de vermelho, tirados da marca.
+ * Vale para o titulo, a rua, a garagem e o catalogo. O painel nao entra: la
+ * quem manda na cor e o interior de cada carro.
+ */
+@font-face { font-family: 'Chakra Petch'; font-style: italic; font-weight: 600; font-display: swap; src: url(fonts/chakra-petch-600-italic.woff2) format('woff2'); }
+@font-face { font-family: 'Chakra Petch'; font-style: italic; font-weight: 700; font-display: swap; src: url(fonts/chakra-petch-700-italic.woff2) format('woff2'); }
+:root {
+  --b-ink: #0c1226; --b-night: #0a0d1c; --b-sheet: #10152a; --b-key: #1d2542; --b-line: #33405f; --b-silver: #e3e9ef; --b-steel: #a3b0c2; --b-teal: #0be0c8; --b-red: #e2223a;
+  --b-chrome: linear-gradient(#9fadbd, #d4dce4 46%, #fff 46% 56%, #b9c5d1 56%, #dfe6ec);
+  --b-font: 'Chakra Petch', var(--font);
+}
+.logo { display: block; height: auto; }
+
+/* ---------------- cabecalho ---------------- */
+.brand { padding: 0; border: 0; background: none; border-radius: 4px; } .brand .logo { width: 170px; }
+#btn-street { height: 34px; padding: 0 20px; border: 0; background: none; color: var(--b-ink); font: 700 italic 15px/1 var(--b-font); text-transform: uppercase; position: relative; isolation: isolate; }
+#btn-street::before { content: ''; position: absolute; inset: 0; z-index: -1; transform: skewX(-14deg); background: var(--b-teal); box-shadow: inset 0 -3px 0 var(--b-red); } #btn-street:hover { background: none; } #btn-street:hover::before { background: #5cf0de; }
+
+/* ---------------- tela de titulo ---------------- */
+.title { position: fixed; inset: 0; z-index: 20; overflow: hidden; background: var(--b-night); color: var(--b-silver); color-scheme: dark; user-select: none; --accent: var(--b-teal); }
+.title.hidden { display: none; }
+.title > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.tt-side { position: absolute; left: clamp(16px, 4.4vw, 72px); top: clamp(20px, 6vh, 64px); display: grid; justify-items: start; gap: clamp(16px, 4vh, 40px); }
+#title-menu { display: grid; gap: 4px; justify-items: start; margin-left: clamp(0px, 2vw, 30px); }
+.tt-item { position: relative; isolation: isolate; min-width: 264px; padding: 7px 40px 9px 22px; border: 0; background: none; text-align: left; color: var(--b-silver); font: 700 italic clamp(22px, 3.6vh, 32px)/1 var(--b-font); text-transform: uppercase; text-shadow: 0 2px 0 var(--b-ink), 0 0 10px var(--b-ink); transition: translate .12s ease-out; }
+.tt-item::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--b-teal); box-shadow: inset 0 -4px 0 var(--b-red); transform: skewX(-14deg) scaleX(0); transform-origin: 0 50%; transition: transform .14s ease-out; }
+.tt-item.on { color: var(--b-ink); text-shadow: none; translate: 14px 0; } .tt-item.on::before { transform: skewX(-14deg); }
+.tt-item:focus-visible { outline: none; } .tt-item:focus-visible::before { box-shadow: inset 0 -4px 0 var(--b-red), 0 0 0 2px var(--b-silver); }
+.tt-note { min-height: 1.4em; margin-left: clamp(0px, 2vw, 30px); padding-left: 22px; font-size: 16px; text-shadow: 0 1px 0 var(--b-ink), 0 0 8px var(--b-ink); }
+.tt-msg { max-width: 46ch; margin-left: clamp(0px, 2vw, 30px); padding: 10px 16px; background: var(--b-ink); border-left: 4px solid var(--b-red); font-size: 15px; } .tt-msg:empty { display: none; }
+.tt-car { position: absolute; right: clamp(16px, 4vw, 64px); bottom: 22px; text-align: right; text-shadow: 0 2px 0 var(--b-ink), 0 0 10px var(--b-ink); } .tt-car b { display: block; font: 700 italic 24px/1.1 var(--b-font); text-transform: uppercase; } .tt-car span { font-size: 14px; }
+.tt-keys { position: absolute; left: clamp(16px, 4.4vw, 72px); bottom: 24px; margin-left: clamp(0px, 2vw, 30px); padding-left: 22px; display: flex; gap: 18px; font-size: 13px; } .title kbd { color: inherit; background: var(--b-ink); border-color: currentColor; }
+.title.busy .tt-item:not(.on), .title.busy .tt-note { opacity: .25; }
+@media (max-width: 720px), (max-aspect-ratio: 1/1) { .tt-keys { display: none; } .tt-side { left: 5vw; right: 5vw; } .tt-item { min-width: min(264px, 80vw); } }
+@media (max-height: 560px) { .tt-side { gap: 10px; top: 12px; } .tt-item { padding-block: 4px 6px; font-size: 20px; } .tt-keys { display: none; } }
+
+.wipe { position: fixed; inset: 0; z-index: 60; overflow: hidden; pointer-events: none; } .wipe i { position: absolute; inset: 0 -25%; transform: translateX(-130%); background: var(--b-teal); } .wipe i:nth-child(2) { background: var(--b-red); } .wipe i:nth-child(3) { background: var(--b-ink); }
+
+/* ---------------- rua ---------------- */
+.street { --accent: var(--b-teal); --accentInk: var(--b-ink); --sb: #0c1226e0; --si: var(--b-silver); --sm: var(--b-steel); --sl: #a3b0c24d; background: var(--b-night); }
+.st-bar { inset: 12px 24px auto; } .st-places, .st-acts { gap: 8px; }
+.street .st-btn { position: relative; isolation: isolate; border: 0; padding: 0 18px; background: none; font: 600 italic 15px/1 var(--b-font); text-transform: uppercase; }
+.street .st-btn::before { content: ''; position: absolute; inset: 0; z-index: -1; transform: skewX(-14deg); background: var(--sb); transition: background .12s; } .street .st-btn:hover::before { background: #2a3558; }
+.street .st-places [aria-pressed="true"] { color: var(--b-ink); background: none; font-weight: 700; } .street .st-places [aria-pressed="true"]::before { background: var(--b-chrome); }
+.street .st-btn.go { color: var(--b-ink); background: none; font-weight: 700; } .street .st-btn.go::before { background: var(--b-teal); box-shadow: inset 0 -3px 0 var(--b-red); } .street .st-btn.go:hover::before { background: #5cf0de; }
+.st-wait { background: var(--b-night); align-content: center; gap: 20px; font: 600 italic 20px/1.2 var(--b-font); text-transform: uppercase; } .st-wait .logo { width: 152px; }
+.st-gear { font-family: var(--b-font); font-style: italic; }
+
+/* garagem */
+.st-garage { background: #10152af5; border-top: 3px solid var(--b-teal); } .sg-head { border-color: var(--b-line); }
+.sg-tabs { gap: 4px; padding: 0 8px; } .sg-tabs button { position: relative; isolation: isolate; font: 600 italic 15px/1 var(--b-font); text-transform: uppercase; }
+.street .sg-tabs [aria-selected="true"], .street .sg-tabs [aria-pressed="true"] { color: var(--b-ink); background: none; font-weight: 700; } .sg-tabs :is([aria-selected="true"], [aria-pressed="true"])::before { content: ''; position: absolute; inset: 0; z-index: -1; transform: skewX(-14deg); background: var(--b-chrome); }
+.street .sg-acts .st-btn { background: none; } .sg-acts .st-btn::before { background: var(--b-key); }
+.sg-name span { font: 600 italic 15px/1.2 var(--b-font); text-transform: uppercase; }
+.sg-card { border-radius: 0; background: var(--b-key); clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px); } .sg-card:hover { background: #2a3558; }
+.sg-card.cur, .sg-card:focus-visible { outline-offset: -3px; } .sg-chip { border-radius: 3px; background: var(--b-key); } .sg-chip:hover { background: #2a3558; }
+
+/* ---------------- catalogo ---------------- */
+.catalog {
+  --con: var(--b-sheet); --well: var(--b-sheet); --conInk: var(--b-silver); --conMuted: var(--b-steel); --line: var(--b-line); --ctl: var(--b-key); --ctlInk: var(--b-silver); --ctlEdge: #46557a;
+  --accent: var(--b-teal); --accentInk: var(--b-ink); color-scheme: dark; border: 0; border-top: 3px solid var(--b-teal); border-radius: 0;
+}
+.catalog::backdrop { background: rgb(6 8 18 / .66); }
+.catalog :is(.cat-list h3, .cat-detail h2, .go) { font-family: var(--b-font); font-style: italic; font-weight: 700; text-transform: uppercase; } .cat-list h3 { font-size: 17px; }
+.catalog .go { border-radius: 3px; }
+.cat-pick { grid-template-columns: 124px minmax(0, 1fr) auto auto; } .cat-car { width: 124px; height: 46px; display: block; } .cat-detail .cat-car { width: 100%; height: auto; aspect-ratio: 124 / 46; margin: -4px 0 14px; image-rendering: pixelated; }
+@media (max-width: 720px) { .cat-pick { grid-template-columns: 96px minmax(0, 1fr) auto; } .cat-car { width: 96px; height: 36px; } }

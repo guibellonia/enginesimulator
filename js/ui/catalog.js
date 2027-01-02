@@ -54,8 +54,10 @@ const ICON = {
 };
 
 export class Catalog {
-  constructor({ engines, onPick, onHear }) {
-    this.engines = engines; this.on = { onPick, onHear };
+  constructor({ engines, onPick, onHear, onArt }) {
+    this.engines = engines; this.on = { onPick, onHear, onArt };
+    /* so desenha os carros que chegam a aparecer, um por quadro, para a lista abrir na hora */
+    this.todo = []; this.seen = new IntersectionObserver((list) => { for (const e of list) { if (!e.isIntersecting) continue; this.seen.unobserve(e.target); this.todo.push(e.target); } this.paint(); }, { root: $('#cat-list'), rootMargin: '120px' });
     this.box = $('#catalog'); this.list = $('#cat-list'); this.search = $('#cat-search'); this.detail = $('#cat-detail');
     this.reset(); this.mine = []; this.current = null; this.hearing = null;
     this.search.addEventListener('input', () => {
@@ -119,11 +121,11 @@ export class Catalog {
     chips($('#cat-air'), AIR, 'air');
 
     const show = all.filter((i) => fits(i)); this.shown = show;
-    this.list.innerHTML = ''; let last = null;
+    this.seen.disconnect(); this.todo = []; this.list.innerHTML = ''; let last = null;
     for (const i of show) {
       if (i.brand !== last) { this.list.appendChild(el('h3', '', i.brand)); last = i.brand; }
       const row = el('div', 'cat-row'); row.dataset.id = i.id; row.classList.toggle('on', i.id === this.current);
-      const pick = el('button', 'cat-pick'); pick.type = 'button'; pick.innerHTML = rhythm(i.p, 112, 30);
+      const pick = el('button', 'cat-pick'); pick.type = 'button'; pick.append(this.art(i, 124, 46)); this.seen.observe(pick.firstChild);
       if (i.id === this.current) pick.setAttribute('aria-current', 'true');
       const name = el('span', 'cat-name'); name.append(el('b', '', i.name), el('span', '', i.spec)); pick.append(name, el('span', 'cat-set', i.group), el('span', 'cat-cv', `${nf(i.k.cv)} cv`));
       pick.addEventListener('click', () => { this.hide(); this.on.onPick(i.id); });
@@ -140,6 +142,15 @@ export class Catalog {
     this.look(show.some((i) => i.id === this.current) ? this.current : show.length ? show[0].id : null);
   }
 
+  /** tela do carro; `own` e a pintura de uma montagem salva */
+  art(i, w, h) { const c = el('canvas', 'cat-car'); c.width = w * 2; c.height = h * 2; c.setAttribute('aria-hidden', 'true'); c.item = i; return c; }
+  draw(c) { const i = c.item, my = i.id.startsWith('my:'), base = my ? this.engines.find((p) => p.id === this.mine.find((m) => 'my:' + m.id === i.id).base) || this.engines[0] : i.p; return this.on.onArt(base, my ? i.id : null, c).catch(() => {}); }
+  async paint() {
+    if (this.painting) return; this.painting = true;
+    while (this.todo.length && this.open) { const c = this.todo.shift(); if (c.isConnected) await this.draw(c); await new Promise((r) => requestAnimationFrame(r)); }
+    this.painting = false;
+  }
+
   row(id) { return [...this.list.querySelectorAll('.cat-row')].find((r) => r.dataset.id === id); }
 
   /** ficha ao lado: acompanha o mouse, o foco e o controle */
@@ -151,7 +162,7 @@ export class Catalog {
     for (const [k, v] of [['Potência', `${nf(i.k.cv)} cv a ${nf(i.k.cvRpm)}`], ['Torque', `${nf(i.k.nm)} Nm a ${nf(i.k.nmRpm)}`], ['Corte', `${nf(p.engine.limiterRpm)} rpm`], ['Tipo', `${i.layout}, ${p.engine.fuel === 'diesel' ? 'diesel ' : ''}${i.air.toLowerCase()}`]]) fig.append(el('dt', '', k), el('dd', '', v));
     const beat = el('figure'); beat.innerHTML = rhythm(p, 268, vee(p) ? 92 : 62, true) + '<figcaption>Ordem de ignição em duas voltas</figcaption>';
     const pow = el('figure'); pow.innerHTML = curve(p) + '<figcaption>Potência até o corte</figcaption>';
-    d.append(el('h2', '', i.name)); if (p.role) d.append(el('p', 'cat-role', p.role)); d.append(el('p', '', p.description), beat, fig, pow);
+    const car = this.art(i, 124, 46); this.draw(car); d.append(car, el('h2', '', i.name)); if (p.role) d.append(el('p', 'cat-role', p.role)); d.append(el('p', '', p.description), beat, fig, pow);
   }
 
   marks() {

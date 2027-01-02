@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Servidor local do simulador.
+Servidor local do Unlimited Speed.
 
     python server.py            # http://localhost:8000
     python server.py 8080       # outra porta
@@ -50,7 +50,7 @@ class Server(socketserver.ThreadingTCPServer):
 if __name__ == "__main__":
     url = f"http://localhost:{PORT}/"
     with Server(("127.0.0.1", PORT), Handler) as httpd:
-        print(f"\n  Simulador de som de motor")
+        print(f"\n  Unlimited Speed")
         print(f"  servindo {ROOT}")
         print(f"  -> {url}   (Ctrl+C para parar)\n")
         try:

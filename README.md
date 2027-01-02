@@ -1,7 +1,7 @@
-# Simulador de Som de Motor
+# Unlimited Speed
 
-Simulador de som de motor de combustão interna por **modelagem física**, rodando
-no navegador, a gasolina e a diesel. Não há nenhuma amostra gravada nem oscilador
+Jogo de corrida em pixel art em cima de um simulador de som de motor por **modelagem
+física**, rodando no navegador, a gasolina e a diesel. Não há nenhuma amostra gravada nem oscilador
 gerando o timbre do motor: o som nasce de pulsos de pressão propagados numa rede
 de guias de onda digitais que representa o escapamento de verdade. Os únicos tons
 são os assobios do turbo, e eles tremem e respiram como no turbo de verdade.
@@ -723,6 +723,8 @@ js/ui/catalog.js               catálogo de motores: busca, filtros, ficha, amos
 js/ui/gamepad.js               controle de Xbox
 js/audio/engine-audio.js       ponte com o AudioWorklet
 js/audio/engine-processor.js   DSP + física (roda na thread de áudio)
+js/ui/title.js  brand.css       tela de título com a rua atrás, menu e as cores da marca
+js/ui/logo.js  art/logo.png    a marca em camadas; o rotor é vetor (tools/logo.py corta a arte)
 js/audio/impulse.js            gerador das respostas ao impulso
 js/setup/parts.js              peças da oficina: o que cada uma muda no motor
 js/setup/looks.js              aparência: acabamentos, marcas e cara de fábrica (dados)

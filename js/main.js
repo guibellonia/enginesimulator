@@ -19,6 +19,9 @@ import { Catalog } from './ui/catalog.js';
 import { Pad } from './ui/gamepad.js';
 import { Track } from './track/track.js';
 import { Street } from './street/street.js';
+import { Title } from './ui/title.js';
+import { Logo } from './ui/logo.js';
+import { CAR_OF, tidyStreet, tipOf } from './street/data.js';
 
 const $ = (sel) => document.querySelector(sel);
 const audio = new EngineAudio();
@@ -44,6 +47,7 @@ const keepMine = () => { try { localStorage.setItem('meus-motores', JSON.stringi
 /* ---------------- estado dos controles ---------------- */
 const ctl = { gear: -1, ignition: false, starter: false };
 let street = null;  // a estrada vista de lado
+let title = null;   // a tela de titulo
 let track = null;   // dinamometro e cronometro: enquanto medem, quem dirige sao eles
 
 let telemetry = {
@@ -67,9 +71,6 @@ const els = {
   btnEngine: $('#btn-engine'),
   engineDesc: $('#engine-desc'),
   status: $('#status'),
-  overlay: $('#overlay'),
-  overlayBtn: $('#overlay-btn'),
-  overlayMsg: $('#overlay-msg'),
   info: $('#info-line'),
   turboSlider: $('#turbo-slider'),
   knockSlider: $('#knock-slider'),
@@ -185,6 +186,7 @@ function applyProfileToUi() {
   tablet.set(base, setup, profile, saved, lookNow());
   if (track) track.changed();
   if (street) street.changed();
+  if (title) title.changed();
   applySkin();
   const turbo = !!(profile.turbo && profile.turbo.enabled);
   els.turboSlider.style.display = turbo ? '' : 'none';
@@ -418,6 +420,8 @@ window.addEventListener('keydown', async (e) => {
   setInput('keys');
   const k = e.key.toLowerCase();
   if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (title.open) { if (title.key(k)) e.preventDefault(); return; }   // Enter e espaco ja sao do botao em foco
+  if (k === 'escape' && !street.open && !track.open && !tablet.open) { title.show(); return; }
   if (street.key(k)) { e.preventDefault(); return; }
   if (!street.open && track.key(k)) { e.preventDefault(); return; }
   if (THROTTLE_KEYS.includes(k)) {
@@ -471,7 +475,7 @@ async function padBoot() {
   if (audio.ready) { audio.resume().catch(() => {}); return true; }
   const u = navigator.userActivation;
   if (u && !u.hasBeenActive) {
-    els.overlayMsg.textContent = 'Controle conectado. Falta um clique na página: o navegador só libera o som depois dele.';
+    title.tell('Controle conectado. Falta um clique na página: o navegador só libera o som depois dele.');
     return false;
   }
   await boot();
@@ -504,7 +508,9 @@ const pad = new Pad({
     setInput('pad');
     if (catalog.open) { if (PAD_LIST[name]) PAD_LIST[name](); return; }
     if (cabin.open) { if (PAD_CABIN[name]) PAD_CABIN[name](); return; }
+    if (title.open) { if (name === 'up') title.key('arrowup'); else if (name === 'down') title.key('arrowdown'); else if ((name === 'a' || name === 'start') && await padBoot()) title.go(); return; }
     if (name === 'back') { catalog.show(); return; }
+    if (name === 'b' && !street.open && !track.open && !tablet.open) { title.show(); return; }
     if (name === 'up' && !street.open && !(await padBoot())) return;   // entrar na rua liga o som
     if (street.press(name, how)) return;
     if (street.open && (name === 'left' || name === 'right' || name === 'ls')) return;
@@ -514,7 +520,7 @@ const pad = new Pad({
   onRelease: (name) => { if (name === 'a') starterRelease(); },
   onSide: (d) => { if (!catalog.open && !cabin.open) street.side(d); },
   onPedals: (gas, stop) => {
-    if (gas || stop) { setInput('pad'); padBoot(); }
+    if (title.open) { gas = stop = 0; } else if (gas || stop) { setInput('pad'); padBoot(); }
     throttle.pad = gas; brake.pad = stop;
     throttle.tick(0); brake.tick(0);
   },
@@ -615,6 +621,7 @@ els.btnBackfire.addEventListener('click', async () => {
   audio.backfire(1);
 });
 
+const drawn = new Map();   // carros ja desenhados para o catalogo
 const shifter = new Shifter($('#shifter'), setGear);
 const catalog = new Catalog({
   engines: ENGINE_PROFILES,
@@ -623,6 +630,15 @@ const catalog = new Catalog({
     if (!p) { audio.stopPreview(); return; }
     await boot();
     audio.preview(p, done);
+  },
+  /* o desenho do carro na lista, com a pintura que ele tem na rua */
+  onArt: async (p, own, cv) => {
+    const look = tidyStreet(p.id, street.looks[own || p.id]), key = p.id + JSON.stringify(look); let done = drawn.get(key);
+    if (!done) {
+      await street.shop.open(); const src = await street.shop.body((CAR_OF[p.id] || CAR_OF['generic-i4'])[0]);
+      done = document.createElement('canvas'); done.width = cv.width; done.height = cv.height; street.stamp(look, done, p.id, src, null); drawn.set(key, done);
+    }
+    cv.getContext('2d').drawImage(done, 0, 0);
   }
 });
 const tablet = new Tablet({
@@ -658,11 +674,23 @@ track = new Track({
 street = new Street({
   audio, boot, cluster, engines: ENGINE_PROFILES,
   base: () => base, setup: () => setup, profile: () => profile, key: () => (saved ? 'my:' + saved.id : base.id), tele: () => telemetry,
-  gear: () => ctl.gear, setGear, install: installParts, pick: chooseEngine, catalog: () => catalog.show(), rumble: (a, b, ms) => pad.rumble(a, b, ms),
+  gear: () => ctl.gear, setGear, install: installParts, pick: chooseEngine, catalog: () => catalog.show(), menu: () => title.show(), rumble: (a, b, ms) => pad.rumble(a, b, ms),
   start: () => { setIgnition(true); setStarter(true); starterAutoUntil = performance.now() + 4000; },
   closeOthers: () => { track.close(); tablet.toggle(false); }, left: () => onResize()
 });
 $('#btn-street').addEventListener('click', () => street.toggle());
+title = new Title({
+  shop: street.shop, boot: () => boot(),
+  car: () => ({ engine: base.id, look: tidyStreet(base.id, street.looks[saved ? 'my:' + saved.id : base.id]), tip: tipOf(setup), name: saved ? saved.name : base.car, note: saved ? `${base.car}, ${base.spec}` : base.spec }),
+  items: [
+    { id: 'correr', name: 'Correr', note: 'A rua, os rachas e a polícia', load: () => street.toggle(true) },
+    { id: 'garagem', name: 'Garagem', note: 'Pintura, vinil, rodas e kits do seu carro', load: () => street.toggle(true), go: () => street.tune() },
+    { id: 'oficina', name: 'Oficina', note: 'O motor aberto: troque as peças e ouça a diferença', go: () => tablet.toggle(true) },
+    { id: 'carros', name: 'Carros', note: `${ENGINE_PROFILES.length} motores, separados por marca`, stay: true, go: () => catalog.show() },
+    { id: 'painel', name: 'Painel', note: 'Instrumentos, câmbio, dinamômetro e cronômetro' }
+  ]
+});
+const mark = new Logo('tudo', 'Unlimited Speed, abrir o menu'); $('#btn-menu').append(mark.cv); $('#btn-menu').addEventListener('click', () => title.show());
 applyProfileToUi();
 
 /* ---------------- inicializacao do audio ---------------- */
@@ -685,27 +713,21 @@ async function boot() {
         if (g !== ctl.gear) { ctl.gear = g; shifter.place(g); }
       };
       audio.onProcessorError = () => {
-        els.overlayMsg.textContent = 'O processador de áudio parou. Recarregue a página (F5).';
-        els.overlay.classList.remove('hidden');
-        els.overlay.classList.add('error');
+        title.fail('O processador de áudio parou. Recarregue a página (F5).');
       };
       audio.setMix(mix);
       audio.setTune(tune);
       audio.setEcu(ecu);
       audio.setConvolution(conv.wet);
       audio.setControls({ gear: ctl.gear, ignition: ctl.ignition, throttle: 0, brake: 0 });
-      els.overlay.classList.add('hidden');
     } catch (err) {
-      els.overlayMsg.textContent = err.message;
-      els.overlay.classList.remove('hidden');
-      els.overlay.classList.add('error');
+      title.fail(err.message);
       booting = null;
       throw err;
     }
   })();
   return booting;
 }
-els.overlayBtn.addEventListener('click', () => boot().catch(() => {}));
 
 /* ---------------- laco principal ---------------- */
 let last = performance.now();
@@ -734,6 +756,8 @@ function loop(now) {
   const t = telemetry;
   feel(t, now);
   const sens = senders.step(t, dt);
+  title.frame(dt);
+  if (!title.open && !street.open) { mark.speed(t.running ? 3 + 70 * (t.turbo ? t.rotor : t.rpm / profile.engine.limiterRpm * 0.5) : t.ignition ? 2 : 0); mark.frame(dt); }   // a turbina da marca gira com a do motor
   cluster.draw(t, sens);
   cabin.frame(t, sens);
   if (!street.open) scope.draw(audio.waveform());
@@ -765,7 +789,8 @@ window.SIM = {
   get perfil() { return profile; },
   senders, cabin, tablet,
   get pista() { return track; },
-  get rua() { return street; }
+  get rua() { return street; },
+  get titulo() { return title; }
 };
 
 const onResize = () => { cluster.resize(); scope.resize(); if (cabin.open) cabin.stage.resize(); };

@@ -42,8 +42,6 @@ button { cursor: pointer; }
   background: var(--tx-top), var(--top); color: var(--topInk);
   box-shadow: inset 0 -10px 14px -10px rgb(0 0 0 / .45);
 }
-.brand { display: flex; align-items: center; gap: 12px; }
-h1 { font-size: 17px; font-weight: 600; line-height: 1.15; }
 .desc { color: var(--topMuted); font-size: 13px; line-height: 1.4; max-width: 78ch; text-wrap: pretty; }
 .picks { display: flex; gap: 16px; }
 .pick { display: grid; gap: 4px; font-size: 12px; color: var(--topMuted); }
@@ -66,7 +64,6 @@ optgroup, option { background: var(--ctl); color: var(--ctlInk); }
 }
 .catalog:popover-open { display: grid; grid-template-rows: auto minmax(0, 1fr); }
 .catalog::backdrop { background: rgb(0 0 0 / .45); }
-:root[data-skin="sedan25"] .catalog { background: var(--con); }
 .catalog button { border: 0; background: none; border-radius: 5px; }
 .catalog svg path { fill: none; stroke: currentColor; stroke-width: 2; }
 .catalog svg .base { stroke: var(--line); stroke-width: 1; }
@@ -97,7 +94,6 @@ optgroup, option { background: var(--ctl); color: var(--ctlInk); }
 .cat-list { overflow: auto; padding: 0 16px 24px; scrollbar-gutter: stable; overscroll-behavior: contain; }
 .cat-list h3 { position: sticky; top: 0; z-index: 1; margin: 0; padding: 16px 8px 8px; font-size: 13px; font-weight: 600; background: inherit; color: var(--conInk); }
 .catalog .cat-list { background: var(--well); }
-:root[data-skin="sedan25"] .catalog .cat-list { background: var(--con); }
 .cat-row { display: flex; align-items: center; border-radius: 6px; }
 .cat-row.look { background: color-mix(in oklab, currentColor 9%, transparent); }
 .cat-pick { flex: 1; min-width: 0; display: grid; grid-template-columns: 112px minmax(0, 1fr) auto auto; align-items: center; gap: 16px; padding: 8px; text-align: left; }
@@ -107,7 +103,6 @@ optgroup, option { background: var(--ctl); color: var(--ctlInk); }
 .cat-name b { font-size: 14px; font-weight: 600; } .cat-name span { font-size: 12.5px; color: var(--conMuted); }
 .cat-name > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cat-row.on .cat-name b { color: var(--accent); }
-:is(:root[data-skin="sedan25"], :root[data-paper]) :is(.cat-row.on .cat-name b, .cat-row.on .rhythm, .cat-row.look .rhythm) { color: color-mix(in oklab, var(--accent) 55%, #000); }
 :root[data-paper] #scope { background: #14171a; }
 :root[data-paper] .on .sw-state, :root[data-paper] .fader .val { color: var(--conInk); }
 .cat-cv { font-size: 14px; min-width: 56px; text-align: right; } .cat-set { font-size: 12.5px; color: var(--conMuted); white-space: nowrap; }
@@ -336,15 +331,6 @@ footer { margin-top: auto; padding: 8px var(--pad) 16px; font-size: 12.5px; colo
 :root[data-input="pad"] .keys-only, :root[data-input="keys"] .pad-only { display: none; }
 kbd { font: 600 12px/1 var(--font); color: var(--conInk); border: 1px solid var(--line); border-radius: 3px; padding: 2px 6px; background: var(--well); }
 
-/* ---------------- antes do primeiro clique ---------------- */
-.overlay { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 16px; background: rgb(0 0 0 / .62); }
-.overlay.hidden { display: none; }
-.overlay-card { max-width: 400px; padding: 32px; border-radius: 8px; background: var(--con); color: var(--conInk); }
-.overlay-card h2 { font-size: 21px; line-height: 1.2; }
-.overlay-card p { margin: 8px 0 24px; color: var(--conMuted); font-size: 15px; }
-#overlay-btn { height: 44px; padding: 0 24px; border: 0; border-radius: 5px; background: var(--accent); color: var(--accentInk); font-weight: 600; font-size: 15px; }
-#overlay-btn:hover { background: color-mix(in oklab, var(--accent) 88%, #fff); }
-
 /* ================= detalhes de cada interior ================= */
 
 /* Fusca: chapa pintada com friso cromado, botoes de marfim */
@@ -501,7 +487,6 @@ body { padding-bottom: 50px; }
 @media (max-width: 720px) {
   :root { --pad: 16px; }
   .top { grid-template-columns: 1fr; gap: 12px; }
-  h1 { max-width: none; }
   .picks { flex-direction: column; } #btn-engine, #btn-interior { width: 100%; }
   .catalog { inset: 8px 0 auto; width: calc(100vw - 16px); height: calc(100dvh - 16px); }
   .cat-top { padding: 12px 16px; } .cat-body { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); }

@@ -189,6 +189,9 @@ mudam o valor, `X` volta a categoria ao original e `Y` sorteia.
   de rua brasileiros. O Uno novo já sai com uma, e convive com todas as outras peças.
 - **Para-lamas** (`kits.js`, tabela `ARCHES` em `data.js`). O alargado não muda a forma do carro: é uma aba
   que acompanha a roda, com a claridade da lataria vizinha e no máximo metade da chapa que existe ali.
+- **Farol e lanterna param no canto.** Virado, a última coluna do desenho se repete pela largura do carro, e a luz
+  virava uma faixa. `ends`, em `stack.js`, troca essas alturas pela cor da lataria. Uma versão com grade, farol e
+  placa próprios por carro foi testada e descartada: nesse ângulo a ponta tem 8 pixels, e ficava desconexa.
 - **Aerofólios e capôs** (`solid.js`, `wing.js`, `hood.js`). São modelos em três dimensões escritos em código:
   lâmina com perfil, placa, suporte, parafuso, trama de carbono. Um pintor pequeno desenha cada um no ângulo do
   carro, com o dobro dos pixels dele, e o mesmo modelo, em 3/4, é o ícone da garagem. As asas altas têm a

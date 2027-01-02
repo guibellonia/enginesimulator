@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" class="on-title">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="tablets.css">
 <link rel="stylesheet" href="street.css">
 <link rel="stylesheet" href="brand.css">
+<link rel="stylesheet" href="oficina.css">
 </head>
 <body>
 
@@ -24,8 +25,8 @@
       <button id="btn-street" type="button">Correr</button>
     </div>
     <div class="pick">
-      <span id="engine-label">Motor</span>
-      <button id="btn-engine" type="button" popovertarget="catalog" aria-describedby="engine-label"></button>
+      <span id="engine-label">Carro</span>
+      <button id="btn-engine" type="button" popovertarget="catalog" aria-describedby="engine-label"><canvas id="car-art" width="248" height="92" aria-hidden="true"></canvas><span><b id="car-name"></b><small id="car-spec"></small></span></button>
     </div>
     <div class="pick">
       <span id="interior-label">Interior</span>
@@ -102,44 +103,10 @@
     <div class="bay shift">
       <h2>Câmbio</h2>
       <div id="shifter"></div>
-      <div class="ecu" id="ecu-block">
-        <h2>Injeção e turbo</h2>
-        <label class="sel" id="row-bov"><span>Alívio do turbo</span>
-          <select id="bov-mode">
-            <option value="valve">Válvula (pshhh)</option>
-            <option value="flutter">Flutter (stututu)</option>
-            <option value="none">Nenhum</option>
-          </select>
-        </label>
-        <label class="range" id="row-flutter"><span>Cadência</span>
-          <input type="range" data-ecu="flutterRate" min="0.3" max="2.5" step="0.01"><b class="val"></b></label>
-        <label class="sel" id="row-remap"><span>Remap</span>
-          <select id="remap-mode">
-            <option value="original">De fábrica</option>
-            <option value="pops">Pops and bangs</option>
-            <option value="borbulha">Borbulhado</option>
-          </select>
-        </label>
-        <label class="sel" id="row-backfire"><span>Backfire</span>
-          <select id="backfire-mode">
-            <option value="off">Desligado</option>
-            <option value="overrun">Estala no corte</option>
-            <option value="antilag">Anti-lag</option>
-            <option value="2step">2-step (largada)</option>
-            <option value="3step">3-step (andando)</option>
-          </select>
-        </label>
-        <label class="range" id="row-pop"><span>Intensidade</span>
-          <input type="range" data-ecu="popIntensity" min="0" max="2" step="0.01"><b class="val"></b></label>
-        <label class="range" id="row-2step"><span>Giro do 2-step</span>
-          <input type="range" data-ecu="twoStepRpm" min="1500" max="7000" step="50"><b class="val"></b></label>
-        <label class="range" id="row-3step"><span>Giro do 3-step</span>
-          <input type="range" data-ecu="threeStepRpm" min="2000" max="8000" step="50"><b class="val"></b></label>
-        <button id="btn-backfire" type="button" class="bang">Estourar o escapamento</button>
-      </div>
     </div>
 
-    <div class="bay sound">
+    <div class="bay side">
+    <div class="sound plate">
       <div class="eq">
         <fieldset><legend>Mixagem</legend>
           <label class="fader"><b class="val"></b><input type="range" data-mix="master" min="0" max="2" step="0.01"><span>Volume</span></label>
@@ -166,6 +133,42 @@
       </div>
       <canvas id="scope" role="img" aria-label="Forma de onda da saída"></canvas>
     </div>
+    <div class="ecu plate" id="ecu-block">
+      <h2>Injeção e turbo</h2>
+      <div class="sel" id="row-bov"><span>Alívio do turbo</span>
+        <select id="bov-mode" data-name="Alívio do turbo">
+          <option value="valve" data-short="Pshhh">Válvula (pshhh)</option>
+          <option value="flutter" data-short="Stututu">Flutter (stututu)</option>
+          <option value="none">Nenhum</option>
+        </select>
+      </div>
+      <label class="range" id="row-flutter"><span>Cadência</span>
+        <input type="range" data-ecu="flutterRate" min="0.3" max="2.5" step="0.01"><b class="val"></b></label>
+      <div class="sel" id="row-remap"><span>Remap</span>
+        <select id="remap-mode" data-name="Remap">
+          <option value="original">De fábrica</option>
+          <option value="pops" data-short="Pops">Pops and bangs</option>
+          <option value="borbulha" data-short="Borbulha">Borbulhado</option>
+        </select>
+      </div>
+      <div class="sel" id="row-backfire"><span>Backfire</span>
+        <select id="backfire-mode" data-name="Backfire">
+          <option value="off">Desligado</option>
+          <option value="overrun" data-short="No corte">Estala no corte</option>
+          <option value="antilag">Anti-lag</option>
+          <option value="2step" data-short="2-step">2-step (largada)</option>
+          <option value="3step" data-short="3-step">3-step (andando)</option>
+        </select>
+      </div>
+      <label class="range" id="row-pop"><span>Intensidade</span>
+        <input type="range" data-ecu="popIntensity" min="0" max="2" step="0.01"><b class="val"></b></label>
+      <label class="range" id="row-2step"><span>Giro do 2-step</span>
+        <input type="range" data-ecu="twoStepRpm" min="1500" max="7000" step="50"><b class="val"></b></label>
+      <label class="range" id="row-3step"><span>Giro do 3-step</span>
+        <input type="range" data-ecu="threeStepRpm" min="2000" max="8000" step="50"><b class="val"></b></label>
+      <button id="btn-backfire" type="button" class="bang">Estourar o escapamento</button>
+    </div>
+    </div>
   </section>
 </main>
 
@@ -190,6 +193,7 @@
       <canvas id="engine3d" role="img" aria-label="Motor em corte, com as peças escolhidas em movimento"></canvas>
       <div id="part-labels" class="part-labels" aria-hidden="true"></div>
       <div class="view-tools" role="group" aria-label="Vista do motor"><button id="view-cut" type="button" aria-pressed="false">Fechar o motor</button><button id="view-all" type="button">Ver tudo</button><button id="view-names" type="button" aria-pressed="false">Nomes</button><button id="view-wide" type="button" aria-pressed="false">Ampliar</button></div>
+      <div class="figures"><p id="r-cv"></p><p id="r-nm"></p><p id="r-rpm"></p></div>
       <canvas id="cutaway" width="1280" height="400" role="img" aria-label="Motor em corte, com as peças escolhidas em movimento"></canvas>
     </div>
     <div class="presets"><span>Receitas prontas</span><div id="presets" role="group" aria-label="Receitas prontas"></div></div>
@@ -200,7 +204,6 @@
         <div id="choices" class="options"></div>
       </div>
       <div class="result">
-        <div class="figures"><p id="r-cv"></p><p id="r-nm"></p><p id="r-rpm"></p></div>
         <div class="chart-head">
           <div class="toggle"><button type="button" data-metric="1">Potência</button><button type="button" data-metric="2">Torque</button></div>
           <p id="legend" class="legend"><span class="k0">original</span><span class="k1">o seu</span></p>

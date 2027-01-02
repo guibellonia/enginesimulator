@@ -132,7 +132,7 @@ export class Stage {
   constructor(canvas) {
     const gl = this.gl = canvas.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance' }); if (!gl) throw new Error('sem WebGL2');
     this.c = canvas; this.hdr = !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float')); gl.getExtension('OES_texture_float_linear');
-    this.tier = this.hdr ? 3 : 0; this.slow = 0; this.scale = 1; this.back = [0.0056, 0.0072, 0.0092];
+    this.tier = this.hdr ? 3 : 0; this.slow = 0; this.scale = 1; this.back = [0.0042, 0.0062, 0.0150];
     const prog = (v, f) => { const p = gl.createProgram(), sh = [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]].map(([t, src]) => { const h = gl.createShader(t); gl.shaderSource(h, src); gl.compileShader(h); gl.attachShader(p, h); return h; }); gl.linkProgram(p); return { p, sh, u: null }; };
     this.par = gl.getExtension('KHR_parallel_shader_compile');
     this.pr = { main: prog(VS, FS), dep: prog(VS, DF), glow: prog(GV, GF), pts: prog(PV, PF), floor: prog(FV, FF), ao: prog(QV, AO), blur: prog(QV, BL), comp: prog(QV, CO) };

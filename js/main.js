@@ -21,6 +21,7 @@ import { Track } from './track/track.js';
 import { Street } from './street/street.js';
 import { Title } from './ui/title.js';
 import { Logo } from './ui/logo.js';
+import { segments } from './ui/segments.js';
 import { CAR_OF, tidyStreet, tipOf } from './street/data.js';
 
 const $ = (sel) => document.querySelector(sel);
@@ -69,6 +70,9 @@ const els = {
   ignition: $('#btn-ignition'),
   starter: $('#btn-starter'),
   btnEngine: $('#btn-engine'),
+  carName: $('#car-name'),
+  carSpec: $('#car-spec'),
+  carArt: $('#car-art'),
   engineDesc: $('#engine-desc'),
   status: $('#status'),
   info: $('#info-line'),
@@ -174,7 +178,7 @@ const brake = new Pedal({
 
 function applyProfileToUi() {
   const id = saved ? 'my:' + saved.id : base.id;
-  els.btnEngine.textContent = saved ? saved.name : `${base.car}, ${base.spec}`;
+  els.carName.textContent = saved ? saved.name : base.car; els.carSpec.textContent = saved ? `${base.car}, ${base.spec}` : base.spec; paintCar();
   try { localStorage.setItem('motor', id); } catch (_) { /* sem armazenamento */ }
   catalog.set(id, mine);
   els.engineDesc.textContent = profile.description;
@@ -325,7 +329,6 @@ function applySkin() {
   Object.assign(root.dataset, { skin: skin.id, shift: skin.shift, start: skin.start });
   root.style.colorScheme = skin.light ? 'light' : 'dark';
   root.toggleAttribute('data-paper', !!skin.paper);   // console trocado por um material claro
-  root.style.setProperty('--tab', skin.light ? '#e08a48' : skin.vars.accent);   // o tablet e sempre escuro
   cluster.setSkin(skin);
 }
 
@@ -621,7 +624,18 @@ els.btnBackfire.addEventListener('click', async () => {
   audio.backfire(1);
 });
 
-const drawn = new Map();   // carros ja desenhados para o catalogo
+const drawn = new Map();   // carros ja desenhados
+/** o carro desenhado, com a pintura que ele tem na rua: no catalogo e no cabecalho */
+async function drawCar(p, own, cv) {
+  const turn = cv.turn = (cv.turn || 0) + 1;   // trocou de carro antes de este chegar: vale o ultimo
+  const look = tidyStreet(p.id, street.looks[own || p.id]), key = p.id + JSON.stringify(look); let done = drawn.get(key);
+  if (!done) {
+    await street.shop.open(); const src = await street.shop.body((CAR_OF[p.id] || CAR_OF['generic-i4'])[0]);
+    done = document.createElement('canvas'); done.width = cv.width; done.height = cv.height; street.stamp(look, done, p.id, src, null); drawn.set(key, done);
+  }
+  if (cv.turn !== turn) return; const g = cv.getContext('2d'); g.clearRect(0, 0, cv.width, cv.height); g.drawImage(done, 0, 0);
+}
+function paintCar() { if (street) drawCar(base, saved ? 'my:' + saved.id : null, els.carArt).catch(() => {}); }
 const shifter = new Shifter($('#shifter'), setGear);
 const catalog = new Catalog({
   engines: ENGINE_PROFILES,
@@ -632,14 +646,7 @@ const catalog = new Catalog({
     audio.preview(p, done);
   },
   /* o desenho do carro na lista, com a pintura que ele tem na rua */
-  onArt: async (p, own, cv) => {
-    const look = tidyStreet(p.id, street.looks[own || p.id]), key = p.id + JSON.stringify(look); let done = drawn.get(key);
-    if (!done) {
-      await street.shop.open(); const src = await street.shop.body((CAR_OF[p.id] || CAR_OF['generic-i4'])[0]);
-      done = document.createElement('canvas'); done.width = cv.width; done.height = cv.height; street.stamp(look, done, p.id, src, null); drawn.set(key, done);
-    }
-    cv.getContext('2d').drawImage(done, 0, 0);
-  }
+  onArt: drawCar
 });
 const tablet = new Tablet({
   onParts: installParts,
@@ -676,9 +683,10 @@ street = new Street({
   base: () => base, setup: () => setup, profile: () => profile, key: () => (saved ? 'my:' + saved.id : base.id), tele: () => telemetry,
   gear: () => ctl.gear, setGear, install: installParts, pick: chooseEngine, catalog: () => catalog.show(), menu: () => title.show(), rumble: (a, b, ms) => pad.rumble(a, b, ms),
   start: () => { setIgnition(true); setStarter(true); starterAutoUntil = performance.now() + 4000; },
-  closeOthers: () => { track.close(); tablet.toggle(false); }, left: () => onResize()
+  closeOthers: () => { track.close(); tablet.toggle(false); }, left: () => { onResize(); paintCar(); }
 });
 $('#btn-street').addEventListener('click', () => street.toggle());
+paintCar(); for (const q of [els.bovMode, els.remapMode, els.backfireMode]) segments(q);
 title = new Title({
   shop: street.shop, boot: () => boot(),
   car: () => ({ engine: base.id, look: tidyStreet(base.id, street.looks[saved ? 'my:' + saved.id : base.id]), tip: tipOf(setup), name: saved ? saved.name : base.car, note: saved ? `${base.car}, ${base.spec}` : base.spec }),

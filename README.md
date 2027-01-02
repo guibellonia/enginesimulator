@@ -719,12 +719,14 @@ js/ui/instruments.js           aro, chapa, ponteiro, vidro, hodômetro, sete seg
 js/ui/materials.js             couro, carbono, alumínio, madeira, gerados por código
 js/ui/shifter.js  lamps.js     câmbio e luzes-espia
 js/ui/gauges.js                osciloscópio
+js/ui/title.js  brand.css       tela de título com a rua atrás, menu e as cores da marca
+oficina.css                    a Oficina: motor em 3D, força em cima dele e bancada de peças
+js/ui/segments.js              botões inclinados no lugar da caixa de seleção do navegador
+js/ui/logo.js  art/logo.png    a marca em camadas; o rotor é vetor (tools/logo.py corta a arte)
 js/ui/catalog.js               catálogo de motores: busca, filtros, ficha, amostra
 js/ui/gamepad.js               controle de Xbox
 js/audio/engine-audio.js       ponte com o AudioWorklet
 js/audio/engine-processor.js   DSP + física (roda na thread de áudio)
-js/ui/title.js  brand.css       tela de título com a rua atrás, menu e as cores da marca
-js/ui/logo.js  art/logo.png    a marca em camadas; o rotor é vetor (tools/logo.py corta a arte)
 js/audio/impulse.js            gerador das respostas ao impulso
 js/setup/parts.js              peças da oficina: o que cada uma muda no motor
 js/setup/looks.js              aparência: acabamentos, marcas e cara de fábrica (dados)
